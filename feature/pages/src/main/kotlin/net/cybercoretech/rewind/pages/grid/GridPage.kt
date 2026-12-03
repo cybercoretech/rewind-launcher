@@ -16,6 +16,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -110,6 +111,8 @@ fun GridPage(
     /** Whether the app picker is showing. Owned by the caller; the page asks to close it through [onPickerOpenChange]. */
     pickerOpen: Boolean = false,
     onPickerOpenChange: (Boolean) -> Unit = {},
+    /** True while this page shows an overlay of its own (open folder, item menu, app picker); the caller then pauses the drawer swipes. */
+    onOverlayChange: (Boolean) -> Unit = {},
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -142,6 +145,12 @@ fun GridPage(
     // An item removed from outside (e.g. its app was uninstalled) takes its menu with it.
     LaunchedEffect(menuItem == null) { if (menuItem == null) menuItemId = null }
     LaunchedEffect(openFolder == null) { if (openFolder == null) folderMenuKey = null }
+    val overlayOpen = openFolder != null || menuItem != null || pickerOpen
+    val currentOnOverlayChange by rememberUpdatedState(onOverlayChange)
+    DisposableEffect(overlayOpen) {
+        currentOnOverlayChange(overlayOpen)
+        onDispose { currentOnOverlayChange(false) }
+    }
     fun showFull() { scope.launch { snackbarHost.showSnackbar(fullMessage) } }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val pageSize = IntSize(constraints.maxWidth, constraints.maxHeight)

@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.cybercoretech.rewind.pages.R
+import net.cybercoretech.rewind.pages.consumeNestedScrollLeftovers
 
 /** One row of the menu. [hint] is a second line that also becomes part of the row's accessibility description. */
 class MenuAction(val label: String, val tag: String, val hint: String? = null, val onClick: () -> Unit)
@@ -45,7 +46,7 @@ fun ItemMenu(
 ) {
     BackHandler(onBack = onDismiss)
     val closeLabel = stringResource(R.string.grid_menu_close)
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize().consumeNestedScrollLeftovers(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxSize().testTag("item-menu-scrim").background(Color.Black.copy(alpha = 0.55f))
                 .semantics { role = Role.Button; contentDescription = closeLabel }

@@ -15,6 +15,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,8 +69,10 @@ class HomeActions(
     val openWallpaperChooser: () -> Boolean,
 )
 
-/** Subtle scrim over the wallpaper so light text stays readable. */
-private val WallpaperScrim = Color.Black.copy(alpha = 0.3f)
+/** Opacity of the black scrim over the wallpaper; the contrast test pins it against a white wallpaper. */
+const val HomeScrimAlpha = 0.6f
+
+private val WallpaperScrim = Color.Black.copy(alpha = HomeScrimAlpha)
 
 /**
  * The whole home screen: the pages over the wallpaper, and on top of them, one at a time, the app drawer
@@ -98,12 +102,24 @@ fun HomeScreen(
     var sheetPageId by remember { mutableStateOf<String?>(null) }
     var pickerPageId by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    // Bumped on every open so a reopen during the exit animation gets a fresh drawer (empty query, own focus).
+    var drawerGeneration by remember { mutableIntStateOf(0) }
+    // Pages that show an overlay of their own (folder, item menu, picker, pinned list): the swipes pause meanwhile.
+    var overlayPages by remember { mutableStateOf(emptySet<String>()) }
+    fun pageOverlay(id: String, open: Boolean) { overlayPages = if (open) overlayPages + id else overlayPages - id }
+
+    // A page that went away (or is no longer a grid) takes its sheet and picker with it.
+    LaunchedEffect(config) {
+        if (pickerPageId?.let { id -> config.pages.firstOrNull { it.id == id }?.content !is GridContent } == true) pickerPageId = null
+        if (sheetPageId?.let { id -> config.pages.none { it.id == id } } == true) sheetPageId = null
+    }
 
     LaunchedEffect(Unit) {
         homePressed.collect {
             drawerOpen = false
             drawerMenuKey = null
             sheetPageId = null
+            pickerPageId = null
             settingsOpen = false
             pager.animateToHome(latestConfig)
         }
@@ -114,6 +130,7 @@ fun HomeScreen(
     val wallpaperFailed = stringResource(R.string.wallpaper_failed)
     fun openDrawer(search: Boolean) {
         drawerSearch = search
+        drawerGeneration++
         drawerOpen = true
     }
 
@@ -126,6 +143,7 @@ fun HomeScreen(
             onDismissNotice = actions.dismissNotice,
             onSwipeUp = { openDrawer(search = false) },
             onSwipeDown = { openDrawer(search = true) },
+            swipeEnabled = overlayPages.isEmpty() && pickerPageId == null && !drawerOpen,
         ) { page ->
             when (val content = page.content) {
                 is ListContent -> ListPage(
@@ -144,6 +162,7 @@ fun HomeScreen(
                     swipeDirs = setOf(SwipeDir.RIGHT), // LEFT has no action, so it stays with the pager
                     leftHanded = config.scrollerSide == Side.LEFT,
                     onLongPressEmpty = { sheetPageId = page.id },
+                    onOverlayChange = { pageOverlay(page.id, it) },
                 )
                 is GridContent -> GridPage(
                     content = content,
@@ -165,6 +184,7 @@ fun HomeScreen(
                     pickerApps = ui.visible,
                     pickerOpen = pickerPageId == page.id,
                     onPickerOpenChange = { open -> pickerPageId = if (open) page.id else null },
+                    onOverlayChange = { pageOverlay(page.id, it) },
                     snackbarHost = remember(page.id) { SnackbarHostState() },
                 )
             }
@@ -176,17 +196,19 @@ fun HomeScreen(
             exit = fadeOut() + slideOutVertically { it / 8 },
         ) {
             // The drawer covers the pages; its own taps are settled here so nothing underneath reacts.
-            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
-                AppDrawer(
-                    visible = ui.visible,
-                    style = config.drawerStyle,
-                    onLaunch = actions.launch,
-                    onLongPress = { drawerMenuKey = it },
-                    onClose = { drawerOpen = false },
-                    icons = icons,
-                    scrollerSide = config.scrollerSide,
-                    focusSearch = drawerSearch,
-                )
+            key(drawerGeneration) {
+                Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
+                    AppDrawer(
+                        visible = ui.visible,
+                        style = config.drawerStyle,
+                        onLaunch = actions.launch,
+                        onLongPress = { drawerMenuKey = it },
+                        onClose = { drawerOpen = false },
+                        icons = icons,
+                        scrollerSide = config.scrollerSide,
+                        focusSearch = drawerSearch,
+                    )
+                }
             }
         }
 

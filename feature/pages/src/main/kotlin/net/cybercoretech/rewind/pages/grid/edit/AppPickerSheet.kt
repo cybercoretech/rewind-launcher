@@ -47,6 +47,7 @@ import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.pages.AppImage
 import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.pages.R
+import net.cybercoretech.rewind.pages.consumeNestedScrollLeftovers
 import net.cybercoretech.rewind.pages.tileTag
 
 /** The apps whose label contains [query] (plain substring, case ignored), alphabetical by label. */
@@ -72,7 +73,7 @@ internal fun AppPickerSheet(
     var query by remember { mutableStateOf("") }
     val rows = remember(apps, query) { pickerRows(apps, query) }
     val closeLabel = stringResource(R.string.picker_close)
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+    Box(modifier.fillMaxSize().consumeNestedScrollLeftovers(), contentAlignment = Alignment.BottomCenter) {
         Box(
             Modifier.fillMaxSize().testTag("picker-scrim").background(Color.Black.copy(alpha = 0.55f))
                 .semantics { role = Role.Button; contentDescription = closeLabel }

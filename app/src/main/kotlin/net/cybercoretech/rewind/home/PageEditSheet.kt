@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,7 +70,7 @@ fun PageEditSheet(
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
         )
         Column(
-            Modifier.testTag("page-edit-sheet").padding(12.dp).fillMaxWidth()
+            Modifier.testTag("page-edit-sheet").navigationBarsPadding().padding(12.dp).fillMaxWidth()
                 .background(Color(0xFF1B1B20), RoundedCornerShape(24.dp)).padding(vertical = 12.dp)
                 .verticalScroll(rememberScrollState()),
         ) {

@@ -53,10 +53,12 @@ fun PageHost(
     onSwipeUp: () -> Unit = {},
     /** Swipe down on a page: open the drawer with the search field focused. */
     onSwipeDown: () -> Unit = {},
+    /** False while an overlay is open (a picker, folder, menu, pinned list ...): the swipes then do nothing. */
+    swipeEnabled: Boolean = true,
     pageContent: @Composable (Page) -> Unit,
 ) {
     val config = state.config
-    Column(modifier.fillMaxSize().drawerSwipe(onSwipeUp, onSwipeDown)) {
+    Column(modifier.fillMaxSize().drawerSwipe(onSwipeUp, onSwipeDown, swipeEnabled)) {
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { index ->
             val page = config.pages[index]
             Box(Modifier.fillMaxSize()) {

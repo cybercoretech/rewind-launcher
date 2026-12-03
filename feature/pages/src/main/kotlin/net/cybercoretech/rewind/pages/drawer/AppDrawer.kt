@@ -22,7 +22,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalFocusManager
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,19 +93,30 @@ fun AppDrawer(
     scrollerSide: Side = Side.RIGHT,
     focusSearch: Boolean = false,
 ) {
-    BackHandler(onBack = onClose)
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val currentOnClose by rememberUpdatedState(onClose)
+    // Closing or launching must not leave the keyboard or the focus behind.
+    val dismissInput = {
+        keyboard?.hide()
+        focusManager.clearFocus(force = true)
+    }
+    DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
+    BackHandler {
+        dismissInput()
+        currentOnClose()
+    }
     val locale = Locale.getDefault()
     var query by remember { mutableStateOf("") }
     val results = remember(query, visible) { AppSearch.rank(query, visible, locale) }
     val searching = query.isNotBlank()
     val currentOnLaunch by rememberUpdatedState(onLaunch)
-    val currentOnClose by rememberUpdatedState(onClose)
     val launch: (AppKey, Rect?) -> Unit = { key, bounds ->
+        dismissInput()
         currentOnLaunch(key, bounds)
         currentOnClose()
     }
     val focus = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(focusSearch) {
         if (focusSearch) {
             focus.requestFocus()
@@ -171,8 +186,7 @@ private fun DrawerList(
     }
     val headerIndex = remember(lines) { lines.withIndex().filter { it.value is DrawerLine.Header }.map { it.index } }
     val state: LazyListState = rememberLazyListState()
-    var touched by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(touched) { touched?.let { headerIndex.getOrNull(it) }?.let { state.scrollToItem(it) } }
+    val scope = rememberCoroutineScope()
     val edge = ScrollerWidth + 8.dp
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().testTag("drawer-list"), state) {
@@ -192,7 +206,8 @@ private fun DrawerList(
         if (sections.isNotEmpty()) {
             WaveScroller(
                 letters = sections.map { it.letter },
-                onTouch = { index, _ -> touched = index },
+                // Every touch jumps, so the same letter works again after scrolling away from it.
+                onTouch = { index, _ -> index?.let { headerIndex.getOrNull(it) }?.let { line -> scope.launch { state.scrollToItem(line) } } },
                 onLift = {},
                 modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd),
                 leftHanded = leftHanded,

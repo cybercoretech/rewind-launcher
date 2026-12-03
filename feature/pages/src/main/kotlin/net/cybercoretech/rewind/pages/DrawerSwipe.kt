@@ -34,10 +34,11 @@ private val FlickMinDistance = 16.dp
  * They are detected only from what nobody else used, so scrolling keeps working. For a scrollable (the favourites
  * list) that is the nested-scroll leftover once it reached its end; for areas that do not scroll, a plain vertical
  * drag nobody consumed. A drag or fling that a scrollable, the pager, the wave scroller or a grid edit drag
- * consumed never counts. Nothing is consumed here.
+ * consumed never counts. Nothing is consumed here. While [enabled] is false (an overlay is open) nothing fires.
  */
 @Composable
-fun Modifier.drawerSwipe(onSwipeUp: () -> Unit, onSwipeDown: () -> Unit): Modifier {
+fun Modifier.drawerSwipe(onSwipeUp: () -> Unit, onSwipeDown: () -> Unit, enabled: Boolean = true): Modifier {
+    val on by rememberUpdatedState(enabled)
     val up by rememberUpdatedState(onSwipeUp)
     val down by rememberUpdatedState(onSwipeDown)
     val density = LocalDensity.current
@@ -50,7 +51,7 @@ fun Modifier.drawerSwipe(onSwipeUp: () -> Unit, onSwipeDown: () -> Unit): Modifi
             var fired = false
 
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.UserInput || available.y == 0f || fired) return Offset.Zero
+                if (!on || source != NestedScrollSource.UserInput || available.y == 0f || fired) return Offset.Zero
                 if (leftover != 0f && (leftover > 0f) != (available.y > 0f)) leftover = 0f
                 leftover += available.y
                 if (abs(leftover) >= distancePx) {
@@ -62,7 +63,7 @@ fun Modifier.drawerSwipe(onSwipeUp: () -> Unit, onSwipeDown: () -> Unit): Modifi
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
                 // A fling the list used (even partly) is scrolling, not a swipe.
-                if (!fired && consumed.y == 0f && abs(available.y) >= velocityPx && abs(leftover) >= flickPx) {
+                if (on && !fired && consumed.y == 0f && abs(available.y) >= velocityPx && abs(leftover) >= flickPx) {
                     if (available.y < 0f) up() else down()
                 }
                 leftover = 0f
@@ -86,13 +87,13 @@ fun Modifier.drawerSwipe(onSwipeUp: () -> Unit, onSwipeDown: () -> Unit): Modifi
                 tracker.addPosition(change.uptimeMillis, change.position)
                 total += change.positionChange()
                 val vertical = abs(total.y) > abs(total.x)
-                if (!fired && vertical && abs(total.y) >= distancePx) {
+                if (on && !fired && vertical && abs(total.y) >= distancePx) {
                     fired = true
                     if (total.y < 0f) up() else down()
                 }
                 if (!change.pressed) {
                     val v = tracker.calculateVelocity().y
-                    if (!fired && vertical && abs(total.y) >= flickPx && abs(v) >= velocityPx) {
+                    if (on && !fired && vertical && abs(total.y) >= flickPx && abs(v) >= velocityPx) {
                         if (v < 0f) up() else down()
                     }
                     break
@@ -100,4 +101,15 @@ fun Modifier.drawerSwipe(onSwipeUp: () -> Unit, onSwipeDown: () -> Unit): Modifi
             }
         }
     }
+}
+
+/**
+ * Swallows the nested-scroll leftovers of what is inside, so a drag or fling a sheet's list could not use never
+ * reaches [drawerSwipe] (or any other ancestor). Put on the root of an overlay drawn inside a page.
+ */
+fun Modifier.consumeNestedScrollLeftovers(): Modifier = nestedScroll(LeftoverSink)
+
+private object LeftoverSink : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset = available
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = available
 }

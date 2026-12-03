@@ -44,8 +44,18 @@ import net.cybercoretech.rewind.model.AppKey
 
 private const val UNAVAILABLE_ALPHA = 0.4f
 
+/** Opacity of white secondary home text (date, notification previews). */
+const val HomeSecondaryTextAlpha = 0.85f
+
 /** Colour of the soft dark halo behind light home text, so it reads on any wallpaper (as Launcher3 does). */
 val HomeShadowColor = Color.Black.copy(alpha = 0.6f)
+
+/** The soft shadow alone, for home text whose colour and size the caller sets. */
+@Composable
+fun homeShadow(): TextStyle {
+    val density = LocalDensity.current.density
+    return TextStyle(shadow = Shadow(HomeShadowColor, offset = Offset(0f, 1f * density), blurRadius = 4f * density))
+}
 
 /** Home label text; the shadow (1 dp down, 4 dp blur; [density] converts to the px Shadow wants) keeps it legible. */
 fun homeLabelStyle(color: Color = Color.White, density: Float = 1f): TextStyle = TextStyle(

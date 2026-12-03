@@ -19,6 +19,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import net.cybercoretech.rewind.pages.HomeSecondaryTextAlpha
+import net.cybercoretech.rewind.pages.homeShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -63,7 +65,7 @@ fun ListHeader(
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd"), locale)
     }
     Column(modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Text(now.format(timeFormat), color = Color.White, fontSize = 48.sp, modifier = Modifier.testTag("header-time"))
-        Text(now.format(dateFormat), color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp, modifier = Modifier.testTag("header-date"))
+        Text(now.format(timeFormat), color = Color.White, fontSize = 48.sp, style = homeShadow(), modifier = Modifier.testTag("header-time"))
+        Text(now.format(dateFormat), color = Color.White.copy(alpha = HomeSecondaryTextAlpha), fontSize = 16.sp, style = homeShadow(), modifier = Modifier.testTag("header-date"))
     }
 }

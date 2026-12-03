@@ -3,6 +3,8 @@ package net.cybercoretech.rewind.pages.drawer
 import android.content.Context
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasTestTag
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.core.app.ApplicationProvider
 import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.catalog.ProfileKind
@@ -51,12 +54,19 @@ class AppDrawerTest {
     private val longPressed = mutableListOf<AppKey>()
     private var closed = 0
 
+    private var hides = 0
+    private val keyboard = object : androidx.compose.ui.platform.SoftwareKeyboardController {
+        override fun show() {}
+        override fun hide() { hides++ }
+    }
+
     private fun show(
         style: DrawerStyle = DrawerStyle.LIST,
         side: Side = Side.RIGHT,
         focusSearch: Boolean = false,
         list: List<AppEntry> = apps,
     ) = rule.setContent {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalSoftwareKeyboardController provides keyboard) {
         AppDrawer(
             visible = list.sortedBy { it.label },
             style = style,
@@ -66,6 +76,7 @@ class AppDrawerTest {
             scrollerSide = side,
             focusSearch = focusSearch,
         )
+        }
     }
 
     private fun rowTag(label: String) = key(label.lowercase()).drawerRowTag()
@@ -167,6 +178,57 @@ class AppDrawerTest {
         val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
         assertTrue("scroller on the right edge", scroller.right > root.width * 3f / 4f)
     }
+
+    @Test fun launchingHidesTheKeyboard() {
+        show(focusSearch = true)
+        rule.onNodeWithTag(rowTag("Maps")).performClick()
+        assertTrue("keyboard hidden on launch", hides >= 1)
+    }
+
+    @Test fun enterHidesTheKeyboard() {
+        show(focusSearch = true)
+        rule.onNodeWithTag("drawer-search").performTextInput("ca")
+        rule.onNodeWithTag("drawer-search").performImeAction()
+        assertTrue("keyboard hidden on Enter", hides >= 1)
+    }
+
+    @Test fun backHidesTheKeyboard() {
+        show(focusSearch = true)
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertTrue("keyboard hidden on Back", hides >= 1)
+        assertEquals(1, closed)
+    }
+
+    @Test fun leavingTheCompositionHidesTheKeyboard() {
+        var show by androidx.compose.runtime.mutableStateOf(true)
+        rule.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalSoftwareKeyboardController provides keyboard) {
+                if (show) AppDrawer(visible = apps, style = DrawerStyle.LIST, onLaunch = { _, _ -> }, onLongPress = {})
+            }
+        }
+        rule.runOnIdle { show = false }
+        rule.waitForIdle()
+        assertTrue(hides >= 1)
+    }
+
+    @Test fun theSameLetterCanJumpAgainAfterScrollingAway() {
+        val many = ('A'..'D').flatMap { c -> (1..10).map { AppEntry(key("$c$it".lowercase()), "$c app $it", ProfileKind.PERSONAL) } }
+        show(list = many)
+        fun headerTop(c: Char) = rule.onAllNodesWithTag("drawer-header-$c").fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.top
+        fun touchLetter(c: Char) {
+            val scroller = rule.onNodeWithTag("scroller").fetchSemanticsNode().boundsInRoot
+            val y = rule.onNodeWithTag("letter-$c").fetchSemanticsNode().boundsInRoot.center.y - scroller.top
+            rule.onNodeWithTag("scroller").performTouchInput { down(androidx.compose.ui.geometry.Offset(width / 2f, y)); up() }
+            rule.waitForIdle()
+        }
+        touchLetter('C')
+        val first = headerTop('C')!!
+        rule.onNodeWithTag("drawer-list").performTouchInput { swipeDown(startY = height * 0.2f, endY = height * 0.9f) }
+        rule.waitForIdle()
+        val away = headerTop('C')
+        assertTrue("scrolled away: $first -> $away", away == null || away > first + 50f)
+        touchLetter('C')
+        assertEquals(first, headerTop('C')!!, 1f)
+    }
 }
-
-

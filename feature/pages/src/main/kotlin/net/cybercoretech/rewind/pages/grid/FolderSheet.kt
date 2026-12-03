@@ -46,6 +46,7 @@ import net.cybercoretech.rewind.model.FolderItem
 import net.cybercoretech.rewind.pages.AppIcon
 import net.cybercoretech.rewind.pages.AppImage
 import net.cybercoretech.rewind.pages.IconLoader
+import net.cybercoretech.rewind.pages.consumeNestedScrollLeftovers
 import net.cybercoretech.rewind.pages.grid.edit.consumingLongPress
 import net.cybercoretech.rewind.pages.homeLabelStyle
 
@@ -109,7 +110,7 @@ internal fun FolderSheet(
 ) {
     BackHandler(onBack = onDismiss)
     val closeLabel = stringResource(R.string.grid_close_folder)
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize().consumeNestedScrollLeftovers(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxSize().testTag("folder-scrim").background(Color.Black.copy(alpha = 0.55f))
                 .semantics { role = Role.Button; contentDescription = closeLabel }

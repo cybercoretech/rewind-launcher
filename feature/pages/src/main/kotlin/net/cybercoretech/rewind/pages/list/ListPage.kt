@@ -24,7 +24,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import net.cybercoretech.rewind.pages.consumeNestedScrollLeftovers
+import net.cybercoretech.rewind.pages.homeShadow
+import net.cybercoretech.rewind.pages.HomeSecondaryTextAlpha
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.setValue
@@ -82,6 +86,8 @@ fun ListPage(
     is24Hour: Boolean? = null,
     /** A long press on the header or on empty space below the rows; never on a row or the scroller. */
     onLongPressEmpty: () -> Unit = {},
+    /** True while the pinned full section list is open; the caller then pauses the drawer swipes. */
+    onOverlayChange: (Boolean) -> Unit = {},
 ) {
     val favourites = remember(content, apps) { content.favourites.mapNotNull { apps[it] } }
     val sections = remember(visible) { AlphabetIndex.build(visible, Locale.getDefault()) }
@@ -94,6 +100,12 @@ fun ListPage(
     // A big section the finger lifted off: shown as a full tappable list until dismissed.
     var pinned by remember { mutableStateOf<Section?>(null) }
     BackHandler(enabled = pinned != null) { pinned = null }
+    val currentOnOverlayChange by rememberUpdatedState(onOverlayChange)
+    val pinnedOpen = pinned != null
+    DisposableEffect(pinnedOpen) {
+        currentOnOverlayChange(pinnedOpen)
+        onDispose { currentOnOverlayChange(false) }
+    }
 
     val currentOnLongPressEmpty by rememberUpdatedState(onLongPressEmpty)
     Box(
@@ -111,7 +123,7 @@ fun ListPage(
         }
         pinned?.let { section ->
             Box(
-                Modifier.fillMaxSize().testTag("full-scrim")
+                Modifier.fillMaxSize().consumeNestedScrollLeftovers().testTag("full-scrim")
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { pinned = null },
             )
             SectionList(
@@ -121,6 +133,7 @@ fun ListPage(
                     onLaunch(key, bounds)
                 },
                 modifier = Modifier
+                    .consumeNestedScrollLeftovers()
                     .align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd)
                     .padding(start = ScrollerWidth + 16.dp, end = ScrollerWidth + 16.dp, top = 24.dp, bottom = 24.dp)
                     .fillMaxWidth(0.7f)
@@ -229,7 +242,7 @@ private fun FavouriteRow(
                 top = 8.dp, bottom = 8.dp,
             ),
     ) {
-        Text(app.label, color = Color.White, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(app.label, color = Color.White, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = homeShadow())
         if (preview != null) {
             Row(
                 Modifier.fillMaxWidth().padding(top = 2.dp),
@@ -238,13 +251,13 @@ private fun FavouriteRow(
             ) {
                 Text(
                     previewLine(preview),
-                    color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp,
+                    color = Color.White.copy(alpha = HomeSecondaryTextAlpha), fontSize = 14.sp, style = homeShadow(),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).testTag(app.key.previewTag())
                         .clickable(role = Role.Button) { onOpenPreview(preview.sbnKey) },
                 )
                 if (preview.count > 1) {
-                    Text("+${preview.count - 1}", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                    Text("+${preview.count - 1}", color = Color.White.copy(alpha = HomeSecondaryTextAlpha), fontSize = 12.sp, style = homeShadow())
                 }
             }
         }
