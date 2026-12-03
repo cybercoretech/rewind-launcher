@@ -1,6 +1,6 @@
 # Agent handoff: Rewind Launcher
 
-**Updated:** 2026-12-02
+**Updated:** 2026-12-03
 
 ## State
 - Design spec rev 3 (approved; rev 3 adds the Scanline app icon and the Rewind icon pack): `docs/superpowers/specs/2026-12-02-rewind-launcher-design.md`.
@@ -9,9 +9,11 @@
 
 - M0 tasks 1-6 done on `feat/m0-scaffold` (scaffold, privacy gate, model, data, adapters, alphabet index and search); whole-branch review + fix wave done (CI line green locally). M0 PR open.
 
+- M1 complete on `feat/m1-home` (Tasks 7-14): list page with wave scroller, notification previews, grid page with folders and editing, drawer with search, page edit sheet, settings, onboarding. PR pending (controller pushes). Emulator smoke on Rewind_Smoke_API_36 (API 36 only); S25 checks in `docs/device-checks.md`.
+
 ## Next
-1. M0 PR from `feat/m0-scaffold`; wait for the owner's merge.
-2. Then M1 on `feat/m1-home` (Tasks 7-14), cut from `main`.
+1. M1 PR: wait for the owner's merge.
+2. M2 plan: themes and the Rewind icon pack.
 
 App icon: "Scanline" (concept C), source `design/icon/rewind-icon-preview.svg`. Spec rev 3 adds the Rewind icon pack (M2).
 

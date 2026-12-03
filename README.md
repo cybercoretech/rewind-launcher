@@ -2,7 +2,7 @@
 
 > A home screen that feels like your favourite old machine, with the control of a modern power launcher.
 
-**Status:** 🧱 M0 complete: builds, home activity, privacy gate and core model. No UI yet.
+**Status:** 📱 M1 complete: List and Grid pages, drawer with search, onboarding and settings. Themes come in M2.
 
 ## ✨ What it will do
 
@@ -14,6 +14,18 @@
 - 🔒 **Private:** no INTERNET permission, no ads, no trackers, no account.
 
 All themes are original styles inspired by an era. None copies a real product.
+
+## 📸 Screenshots (M1, API 36 emulator)
+
+| List page | Wave scroller | Grid page |
+|---|---|---|
+| ![List page](docs/screenshots/m1/list.png) | ![Scroller drag](docs/screenshots/m1/scroller-drag.png) | ![Grid page](docs/screenshots/m1/grid.png) |
+
+| Drawer | Search | Page edit sheet | Onboarding |
+|---|---|---|---|
+| ![Drawer](docs/screenshots/m1/drawer.png) | ![Search](docs/screenshots/m1/search.png) | ![Edit sheet](docs/screenshots/m1/edit-sheet.png) | ![Onboarding](docs/screenshots/m1/onboarding.png) |
+
+Phone checks for the owner: [`docs/device-checks.md`](docs/device-checks.md).
 
 ## 📚 Docs
 

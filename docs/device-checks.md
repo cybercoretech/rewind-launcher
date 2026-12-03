@@ -1,0 +1,23 @@
+# Device checks for the owner's Galaxy S25
+
+Emulator: Rewind_Smoke_API_36, API 36 only (controller ruling R19; API 30 was not run). These checks need the real phone. Tick each box after trying it.
+
+## Spec section 10 checklist
+
+- [ ] **Gesture navigation and recents:** set Rewind as home, then swipe up and hold for recents, swipe from the edges for back, and check the animations. A third-party launcher may not get the system recents animation; accept the system default if it cannot be fixed.
+- [ ] **Notification access:** turn it on from onboarding, then confirm previews appear under the favourite apps on the List page.
+- [ ] **Secure Folder / Private Space:** check how apps in both appear in the drawer and search (Android 15+ Private Space, Samsung Secure Folder).
+- [ ] **Good Lock / Home Up:** with both installed, make sure nothing conflicts with Rewind (gestures, recents, home screen layout).
+- [ ] **Battery exemption:** leave Rewind as default home for a day and confirm One UI does not kill it (check Settings, Battery, Background usage limits).
+- [ ] **120 Hz scroller smoothness:** drag the wave scroller on the List page and confirm it holds 120 Hz with no dropped frames.
+
+## Device-only items found during M1
+
+- [ ] Haptic tick on the scroller when the finger passes a letter.
+- [ ] Finger feel of the long-press versus the pager swipe on the Grid page.
+- [ ] Wallpaper scrim readability on a light wallpaper (List page text, status bar).
+- [ ] Edge-to-edge insets on every page under 3-button navigation (top clock and grid row 1 under the status bar, dock above the nav bar).
+- [ ] Keyboard show and hide in drawer search (no jump, list stays visible).
+- [ ] Tapping a notification preview opens it.
+- [ ] Home role prompt: the system dialog to make Rewind the default home appears and works.
+- [ ] Android 12+ splash with a transparent window: no white flash when opening Rewind from recents.
