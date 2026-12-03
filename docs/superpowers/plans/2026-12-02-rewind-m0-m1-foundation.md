@@ -18,7 +18,7 @@
 - **Never use AccessibilityService.** No Device Admin. No lock-screen gesture, no weather, no Nova import (spec rev 2 non-goals).
 - No names, assets or layouts from Nova, Niagara or any real product; original work only.
 - GPL-3.0-or-later. Vendored files keep the provenance header above.
-- Portrait only in M0/M1 (`android:screenOrientation="portrait"` on the home activity).
+- Portrait only in M0/M1 (`android:screenOrientation="portrait"` on the home activity, with `tools:ignore="DiscouragedApi,LockedOrientationActivity"` so CI lint passes).
 - Config is one JSON document, `files/config.json`, schema `1`.
 - Robolectric tests run with animations disabled (Ghostdeck lesson). Emulator runs are headless: `-no-window -gpu swiftshader_indirect`.
 - Every commit message ends with the footer line `👻 Code & Design by Darkstardevx 🤖 Generated with Claude Code` followed by the `Co-Authored-By` trailer. Branch + PR per milestone; **M1 starts only after the M0 PR is merged** (no stacked PRs).
@@ -45,7 +45,7 @@ Theme engine, packs, fonts, icon packs and the Rewind icon pack (M2); widgets, w
 - Create: `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/wrapper/*`, `gradlew`, `gradlew.bat` (copy wrapper from Ghostdeck), `LICENSE` (GPL-3.0 text from Ghostdeck), `.gitignore`
 - Create: `core/model/build.gradle.kts`, `core/data/build.gradle.kts`, `core/apps/build.gradle.kts`, `feature/pages/build.gradle.kts`, `app/build.gradle.kts`, `app/proguard-rules.pro`
 - Create: `app/src/main/AndroidManifest.xml`, `app/src/main/kotlin/net/cybercoretech/rewind/MainActivity.kt`, `app/src/main/kotlin/net/cybercoretech/rewind/RewindApp.kt`
-- Create: `app/src/main/res/drawable/ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml`, `design/icon/README.md`
+- Create: `app/src/main/res/drawable/ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`, `app/src/main/res/mipmap-anydpi/ic_launcher.xml`, `ic_launcher_round.xml`, `design/icon/README.md`
 - Test: `app/src/test/kotlin/net/cybercoretech/rewind/HomeIntentTest.kt`, `app/src/test/kotlin/net/cybercoretech/rewind/LauncherIconTest.kt`
 
 **Interfaces:**
@@ -54,7 +54,7 @@ Theme engine, packs, fonts, icon packs and the Rewind icon pack (M2); widgets, w
 - [ ] **Step 1:** Copy Ghostdeck's wrapper, root `build.gradle.kts` plugin versions, `settings.gradle.kts` (rootProject.name = "Rewind", the five modules above) and module build files; rename signing env vars to `REWIND_RELEASE_*` and version properties to `rewindVersionCode`/`rewindVersionName` (`1` / `0.0.1`). `:core:model`, `:core:data` = Kotlin JVM; `:core:apps`, `:feature:pages` = Android library (namespace `net.cybercoretech.rewind.apps` / `.pages`).
 - [ ] **Step 2: Write failing tests**
   - `HomeIntentTest.homeIntentResolvesToMainActivity`: `Intent(ACTION_MAIN).addCategory(CATEGORY_HOME)` resolved by Robolectric's PackageManager → `MainActivity`.
-  - `LauncherIconTest.adaptiveIconHasMonochromeLayer`: parse `mipmap-anydpi-v26/ic_launcher.xml` as XML; assert it has `background`, `foreground` and `monochrome` children.
+  - `LauncherIconTest.adaptiveIconHasMonochromeLayer`: parse `mipmap-anydpi/ic_launcher.xml` as XML; assert it has `background`, `foreground` and `monochrome` children.
   - `LauncherIconTest.manifestHasNoInternet`: merged manifest permissions don't contain `android.permission.INTERNET`.
 - [ ] **Step 3:** Run `./gradlew :app:testDebugUnitTest` → FAIL (classes/resources missing).
 - [ ] **Step 4:** Implement `MainActivity` showing an empty black Compose surface; manifest with the comment `<!-- Privacy Charter: this APK must never declare android.permission.INTERNET. -->`. Build the icon as vector drawables from `design/icon/rewind-icon-preview.svg` on the 108×108 canvas: background `#040308`; foreground = the two chevron paths (`M54 36 L32 53 L54 70 Z`, `M77 36 L55 53 L77 70 Z`) with the diagonal gradient `#22e6ff` → `#9b6bff` → `#ff2bd6` and seven scanline gaps (1.1 high at y = 40, 44 … 64) cut out as path subtraction; the glow is approximated with a second, 20 % alpha, slightly larger copy of the chevrons (vector drawables have no blur). Monochrome = the chevrons only, solid white. `design/icon/README.md` records the colours and safe-zone check (chevrons span x 32–77, y 36–70, inside 21–87).

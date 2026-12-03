@@ -2,7 +2,7 @@
 
 > A home screen that feels like your favourite old machine, with the control of a modern power launcher.
 
-**Status:** 📝 design stage. The spec is written and waiting for review; no code yet.
+**Status:** 🧱 M0 complete: builds, home activity, privacy gate and core model. No UI yet.
 
 ## ✨ What it will do
 

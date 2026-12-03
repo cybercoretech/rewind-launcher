@@ -1,0 +1,108 @@
+package net.cybercoretech.rewind.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ConfigTest {
+    private fun key(i: Int) = AppKey("pkg$i", "pkg$i.Main", 0)
+
+    private fun list(id: String = "p1") = Page(id, ListContent(listOf(key(0))))
+
+    private fun grid(id: String = "p2", vararg items: GridItem, columns: Int = 5, rows: Int = 6) =
+        Page(id, GridContent(columns, rows, items.toList()))
+
+    private fun config(
+        pages: List<Page> = listOf(list()),
+        home: String = "p1",
+        limit: Int = 12,
+        schema: Int = 1,
+    ) = RewindConfig(schema = schema, pages = pages, homePageId = home, favouritesLimit = limit)
+
+    @Test fun roundTripsThroughJson() {
+        val cfg = RewindConfig(
+            pages = listOf(
+                list(),
+                grid(
+                    "p2",
+                    AppItem("a", Cell(0, 0), key(1)),
+                    FolderItem("f", Cell(2, 0), "Folder", listOf(key(2), key(3))),
+                ),
+            ),
+            homePageId = "p1",
+            dock = listOf(key(4)),
+            drawerStyle = DrawerStyle.GRID,
+        )
+        val text = RewindJson.encodeToString(RewindConfig.serializer(), cfg)
+        assertEquals(cfg, RewindJson.decodeFromString(RewindConfig.serializer(), text))
+        assertEquals(true, text.contains("\"type\":\"grid\"") || text.contains("\"type\": \"grid\""))
+        assertEquals(true, text.contains("\"drawerStyle\":\"grid\""))
+    }
+
+    @Test fun validConfigHasNoError() {
+        assertNull(config().validationError())
+        assertNull(config(pages = listOf(list(), grid("p2", AppItem("a", Cell(8, 10), key(1))))).validationError())
+    }
+
+    @Test fun validationRejects() {
+        val folderOne = FolderItem("f", Cell(0, 0), "F", listOf(key(1)))
+        val cases = mapOf(
+            "no pages" to config(pages = emptyList()),
+            "home missing" to config(home = "x"),
+            "duplicate page ids" to config(pages = listOf(list("p1"), list("p1"))),
+            "outside right" to config(pages = listOf(list(), grid("p2", AppItem("a", Cell(9, 0), key(1))))),
+            "outside bottom" to config(pages = listOf(list(), grid("p2", AppItem("a", Cell(0, 11), key(1))))),
+            "negative" to config(pages = listOf(list(), grid("p2", AppItem("a", Cell(-1, 0), key(1))))),
+            "overlap" to config(
+                pages = listOf(list(), grid("p2", AppItem("a", Cell(0, 0), key(1)), AppItem("b", Cell(1, 1), key(2)))),
+            ),
+            "small folder" to config(pages = listOf(list(), grid("p2", folderOne))),
+            "limit zero" to config(limit = 0),
+            "limit 31" to config(limit = 31),
+            "schema 2" to config(schema = 2),
+        )
+        for ((name, cfg) in cases) assertNotNull(name, cfg.validationError())
+    }
+
+    @Test fun rejectsHugeCellWithoutOverflow() {
+        val huge = config(
+            pages = listOf(list(), grid("p2", AppItem("a", Cell(Int.MAX_VALUE, 0, 2, 2), key(1)))),
+        )
+        assertNotNull(huge.validationError())
+    }
+
+    @Test fun rejectsBadGridSize() {
+        for (columns in listOf(0, 13)) {
+            val cfg = config(pages = listOf(list(), grid("p2", columns = columns)))
+            assertNotNull("columns $columns", cfg.validationError())
+        }
+        for (rows in listOf(0, 13)) {
+            val cfg = config(pages = listOf(list(), grid("p2", rows = rows)))
+            assertNotNull("rows $rows", cfg.validationError())
+        }
+    }
+
+    @Test fun touchingItemsDoNotOverlap() {
+        val cfg = config(
+            pages = listOf(list(), grid("p2", AppItem("a", Cell(0, 0), key(1)), AppItem("b", Cell(2, 0), key(2)))),
+        )
+        assertNull(cfg.validationError())
+    }
+
+    @Test fun defaultConfigIsValid() {
+        val cfg = defaultConfig(List(20) { key(it) })
+        assertEquals(2, cfg.pages.size)
+        assertEquals(cfg.pages[0].id, cfg.homePageId)
+        assertEquals(12, (cfg.pages[0].content as ListContent).favourites.size)
+        assertEquals(5, cfg.dock.size)
+        assertNull(cfg.validationError())
+    }
+
+    @Test fun defaultConfigWithFewDefaultsUsesWhatItHas() {
+        val cfg = defaultConfig(List(3) { key(it) })
+        assertEquals(3, (cfg.pages[0].content as ListContent).favourites.size)
+        assertEquals(3, cfg.dock.size)
+        assertNull(cfg.validationError())
+    }
+}

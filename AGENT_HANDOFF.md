@@ -7,10 +7,11 @@
 - `main` pushed to https://github.com/cybercoretech/rewind-launcher (first commit 774842e, 2026-12-02). Further changes go through branch + PR.
 - Site name `rewind-launcher.pages.dev` was free on 2026-12-02. Re-check before the first deploy (no Pages project exists yet).
 
+- M0 tasks 1-6 done on `feat/m0-scaffold` (scaffold, privacy gate, model, data, adapters, alphabet index and search); whole-branch review + fix wave done (CI line green locally). M0 PR open.
+
 ## Next
-1. Owner reviews the M0+M1 plan (`docs/superpowers/plans/2026-12-02-rewind-m0-m1-foundation.md`) and picks an execution method.
-2. M0 on `feat/m0-scaffold` (Tasks 1–6), PR, wait for merge.
-3. M1 on `feat/m1-home` (Tasks 7–14).
+1. M0 PR from `feat/m0-scaffold`; wait for the owner's merge.
+2. Then M1 on `feat/m1-home` (Tasks 7-14), cut from `main`.
 
 App icon: "Scanline" (concept C), source `design/icon/rewind-icon-preview.svg`. Spec rev 3 adds the Rewind icon pack (M2).
 
