@@ -29,7 +29,33 @@ data class RewindConfig(
     val showGridLabels: Boolean = true,
     /** False until first-run onboarding is finished or skipped; old files without the field decode as false. */
     val onboarded: Boolean = false,
+    val packId: String = "neon-grid",
+    /** Encoded [IconChoice]: "rewind", "system" or "pack:<packageName>". */
+    val iconChoice: String = "rewind",
+    val reducedMotion: Boolean = false,
+    val plainFont: Boolean = false,
 )
+
+sealed interface IconChoice {
+    data object Rewind : IconChoice
+    data object System : IconChoice
+    data class External(val packageName: String) : IconChoice
+
+    fun encode(): String = when (this) {
+        Rewind -> "rewind"
+        System -> "system"
+        is External -> "pack:$packageName"
+    }
+
+    companion object {
+        fun parse(s: String): IconChoice? = when {
+            s == "rewind" -> Rewind
+            s == "system" -> System
+            s.startsWith("pack:") && s.length > 5 -> External(s.removePrefix("pack:"))
+            else -> null
+        }
+    }
+}
 
 val RewindJson: Json = Json {
     ignoreUnknownKeys = false
@@ -49,6 +75,7 @@ fun RewindConfig.validationError(): String? {
     if (favouritesLimit !in FAVOURITES_RANGE) return "favouritesLimit $favouritesLimit is outside 1..30"
     val ids = pages.map { it.id }
     ids.groupBy { it }.entries.firstOrNull { it.value.size > 1 }?.let { return "duplicate page id '${it.key}'" }
+    if (IconChoice.parse(iconChoice) == null) return "iconChoice '$iconChoice' is not rewind, system or pack:<package>"
     if (homePageId !in ids) return "homePageId '$homePageId' is not a page"
     for (page in pages) {
         val grid = page.content as? GridContent ?: continue

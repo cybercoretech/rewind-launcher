@@ -3,6 +3,7 @@ package net.cybercoretech.rewind.model
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ConfigTest {
@@ -122,5 +123,25 @@ class ConfigTest {
         assertEquals(3, (cfg.pages[0].content as ListContent).favourites.size)
         assertEquals(3, cfg.dock.size)
         assertNull(cfg.validationError())
+    }
+
+    @Test fun m1FileDecodesWithM2Defaults() {
+        val m1 = """{"schema":1,"pages":[{"id":"p1","content":{"type":"list","favourites":[]}}],"homePageId":"p1"}"""
+        val cfg = RewindJson.decodeFromString(RewindConfig.serializer(), m1)
+        assertEquals("neon-grid", cfg.packId)
+        assertEquals("rewind", cfg.iconChoice)
+        assertEquals(false, cfg.reducedMotion)
+        assertEquals(false, cfg.plainFont)
+    }
+
+    @Test fun badIconChoiceIsInvalid() {
+        for (bad in listOf("pack:", "bogus")) {
+            val err = config().copy(iconChoice = bad).validationError()
+            assertNotNull(bad, err)
+            assertTrue(err!!, err.contains("iconChoice"))
+        }
+        assertNull(config().copy(iconChoice = "pack:com.example.icons").validationError())
+        assertEquals(IconChoice.External("a.b"), IconChoice.parse("pack:a.b"))
+        assertEquals("system", IconChoice.System.encode())
     }
 }
