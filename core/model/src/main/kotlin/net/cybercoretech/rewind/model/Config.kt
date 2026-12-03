@@ -10,6 +10,13 @@ enum class DrawerStyle {
     @SerialName("grid") GRID,
 }
 
+/** Which screen edge the letter scroller sits on. */
+@Serializable
+enum class Side {
+    @SerialName("left") LEFT,
+    @SerialName("right") RIGHT,
+}
+
 @Serializable
 data class RewindConfig(
     val schema: Int = 1,
@@ -18,6 +25,8 @@ data class RewindConfig(
     val dock: List<AppKey> = emptyList(),
     val drawerStyle: DrawerStyle = DrawerStyle.LIST,
     val favouritesLimit: Int = 12,
+    val scrollerSide: Side = Side.RIGHT,
+    val showGridLabels: Boolean = true,
 )
 
 val RewindJson: Json = Json {

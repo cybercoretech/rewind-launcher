@@ -33,11 +33,25 @@ class ConfigTest {
             homePageId = "p1",
             dock = listOf(key(4)),
             drawerStyle = DrawerStyle.GRID,
+            scrollerSide = Side.LEFT,
+            showGridLabels = false,
         )
         val text = RewindJson.encodeToString(RewindConfig.serializer(), cfg)
         assertEquals(cfg, RewindJson.decodeFromString(RewindConfig.serializer(), text))
         assertEquals(true, text.contains("\"type\":\"grid\"") || text.contains("\"type\": \"grid\""))
         assertEquals(true, text.contains("\"drawerStyle\":\"grid\""))
+        assertEquals(true, text.contains("\"scrollerSide\":\"left\""))
+        assertEquals(Side.LEFT, RewindJson.decodeFromString(RewindConfig.serializer(), text).scrollerSide)
+        assertEquals(false, RewindJson.decodeFromString(RewindConfig.serializer(), text).showGridLabels)
+    }
+
+    @Test fun oldJsonWithoutNewFieldsGetsDefaults() {
+        val old = """{"schema":1,"pages":[{"id":"p1","content":{"type":"list","favourites":[]}}],"homePageId":"p1","dock":[],"drawerStyle":"grid","favouritesLimit":7}"""
+        val cfg = RewindJson.decodeFromString(RewindConfig.serializer(), old)
+        assertEquals(Side.RIGHT, cfg.scrollerSide)
+        assertEquals(true, cfg.showGridLabels)
+        assertEquals(DrawerStyle.GRID, cfg.drawerStyle)
+        assertEquals(7, cfg.favouritesLimit)
     }
 
     @Test fun validConfigHasNoError() {
