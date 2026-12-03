@@ -1,0 +1,95 @@
+package net.cybercoretech.rewind.model
+
+private const val DOCK_SIZE = 5
+private const val OVERFLOW_FOLDER = "More"
+
+enum class PageType { LIST, GRID }
+
+/** Adds an empty page after page [after] (at the end when null). An unknown [after] changes nothing. */
+fun RewindConfig.addPage(type: PageType, after: String?): RewindConfig {
+    val at = if (after == null) pages.size else pages.indexOfFirst { it.id == after }.let { if (it < 0) return this else it + 1 }
+    val content = when (type) {
+        PageType.LIST -> ListContent(emptyList())
+        PageType.GRID -> GridContent(items = emptyList())
+    }
+    return copy(pages = pages.take(at) + Page(ItemIds.new(), content) + pages.drop(at))
+}
+
+/** The last page cannot be removed; removing the home page makes the first remaining page home. */
+fun RewindConfig.removePage(id: String): RewindConfig {
+    if (pages.size <= 1 || pages.none { it.id == id }) return this
+    val rest = pages.filterNot { it.id == id }
+    return copy(pages = rest, homePageId = if (homePageId == id) rest.first().id else homePageId)
+}
+
+/** Moves page [id] to [toIndex] (clamped to the page range); home follows by id. */
+fun RewindConfig.movePage(id: String, toIndex: Int): RewindConfig {
+    val page = pages.firstOrNull { it.id == id } ?: return this
+    val rest = pages.filterNot { it.id == id }
+    val at = toIndex.coerceIn(0, rest.size)
+    return copy(pages = rest.take(at) + page + rest.drop(at))
+}
+
+fun RewindConfig.setHome(id: String): RewindConfig = if (pages.any { it.id == id }) copy(homePageId = id) else this
+
+fun RewindConfig.setShowDock(id: String, show: Boolean): RewindConfig =
+    editPage(id) { it.copy(showDock = show) }
+
+/**
+ * List to grid fills 2x2 cells in reading order; apps beyond the grid go into a final "More" folder
+ * that takes the last cell. Grid to list orders by (y, x), flattens folders in place and drops repeats.
+ */
+fun RewindConfig.convertPage(id: String, to: PageType): RewindConfig = editPage(id) { page ->
+    when (val content = page.content) {
+        is ListContent -> if (to == PageType.GRID) page.copy(content = content.toGrid()) else page
+        is GridContent -> if (to == PageType.LIST) page.copy(content = content.toList()) else page
+    }
+}
+
+fun RewindConfig.addFavourite(pageId: String, key: AppKey): RewindConfig = editList(pageId) { favs ->
+    if (key in favs || favs.size >= favouritesLimit) favs else favs + key
+}
+
+fun RewindConfig.removeFavourite(pageId: String, key: AppKey): RewindConfig = editList(pageId) { favs -> favs - key }
+
+fun RewindConfig.moveFavourite(pageId: String, from: Int, to: Int): RewindConfig = editList(pageId) { favs ->
+    if (from !in favs.indices) return@editList favs
+    val rest = favs.filterIndexed { i, _ -> i != from }
+    rest.take(to.coerceIn(0, rest.size)) + favs[from] + rest.drop(to.coerceIn(0, rest.size))
+}
+
+/** Keeps the first [DOCK_SIZE] distinct keys. */
+fun RewindConfig.setDock(keys: List<AppKey>): RewindConfig = copy(dock = keys.distinct().take(DOCK_SIZE))
+
+private fun RewindConfig.editPage(id: String, edit: (Page) -> Page): RewindConfig {
+    if (pages.none { it.id == id }) return this
+    val edited = pages.map { if (it.id == id) edit(it) else it }
+    return if (edited == pages) this else copy(pages = edited)
+}
+
+private fun RewindConfig.editList(pageId: String, edit: (List<AppKey>) -> List<AppKey>): RewindConfig =
+    editPage(pageId) { page ->
+        val list = page.content as? ListContent ?: return@editPage page
+        val out = edit(list.favourites)
+        if (out == list.favourites) page else page.copy(content = ListContent(out))
+    }
+
+private fun ListContent.toGrid(): GridContent {
+    val base = GridContent(items = emptyList())
+    val capacity = base.columns * base.rows
+    val keys = favourites.distinct()
+    fun cellAt(i: Int) = Cell(i % base.columns * 2, i / base.columns * 2)
+    val items: List<GridItem> = if (keys.size <= capacity) {
+        keys.mapIndexed { i, k -> AppItem(ItemIds.new(), cellAt(i), k) }
+    } else {
+        keys.take(capacity - 1).mapIndexed { i, k -> AppItem(ItemIds.new(), cellAt(i), k) } +
+            FolderItem(ItemIds.new(), cellAt(capacity - 1), OVERFLOW_FOLDER, keys.drop(capacity - 1))
+    }
+    return base.copy(items = items)
+}
+
+private fun GridContent.toList(): ListContent = ListContent(
+    items.sortedWith(compareBy({ it.cell.y }, { it.cell.x }))
+        .flatMap { if (it is FolderItem) it.apps else listOf((it as AppItem).key) }
+        .distinct(),
+)
