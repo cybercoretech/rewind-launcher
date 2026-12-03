@@ -2,7 +2,7 @@
 
 > A home screen that feels like your favourite old machine, with the control of a modern power launcher.
 
-**Status:** 📱 M1 complete: List and Grid pages, drawer with search, onboarding and settings. Themes come in M2.
+**Status:** 🎨 M2 implemented: four theme packs, framed icons, icon packs, dock and page editing, on top of the M1 List and Grid pages, drawer with search, onboarding and settings.
 
 ## ✨ What it will do
 
@@ -14,6 +14,29 @@
 - 🔒 **Private:** no INTERNET permission, no ads, no trackers, no account.
 
 All themes are original styles inspired by an era. None copies a real product.
+
+## 🎨 Themes
+
+Pick a pack in Settings or from the page sheet's Theme row. A pack changes colours, fonts, panels, page indicator, backdrop and icon frame together. Packs are plain JSON plus fonts (`feature/theme/src/main/assets/packs/`); a pack that fails validation falls back to Plain with a notice.
+
+| Pack | Look | Indicator | Icon frame |
+|---|---|---|---|
+| **Plain** | The M1 look: dark, system fonts, soft shadows | Dots | Rounded tile |
+| **Phosphor** | Green CRT terminal: scanlines, glow, VT323 and IBM Plex Mono, blinking block cursor | LED bars | Dark tile with a green outline and scanline-cut glyph |
+| **Neon Grid** | Synthwave: Orbitron and Exo 2, violet glow, horizon grid behind the dock | Dots | Dark rounded tile with a violet rim and a gradient glyph |
+| **Beveled** | 90s desktop: teal backdrop, grey 3D panels, navy title bars, Silkscreen | `001/002` counter | Raised grey bevel |
+
+Settings also has **Plain font** (system font in any pack) and **Reduce motion** (no cursor blink or other motion). The goldens for every pack and page type are in `app/src/test/screenshots/` and are checked by `PackScreenshotTest`.
+
+## 🧩 Icons
+
+Settings, Icons picks one of three sources:
+
+- **Rewind:** 20 original glyphs (phone, camera, browser, ...) tinted by the pack inside the pack's frame. An app is matched by its exact component, then its package, then the role it plays (the default dialer, camera, browser ...). Apps with no glyph show their own icon inside the frame.
+- **System:** each app's own icon, unframed.
+- **Icon pack:** any installed ADW/Nova-style icon pack. Anything the pack lacks falls back to the Rewind rule.
+
+Re-record the goldens after a look change with `./gradlew :app:recordRoborazziDebug`; `./gradlew :app:testDebugUnitTest` compares them with a 1 % threshold.
 
 ## 📸 Screenshots (M1, API 36 emulator)
 

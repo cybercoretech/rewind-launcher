@@ -1,7 +1,7 @@
 # Rewind Launcher: Design Spec
 
 > **Name:** **Rewind Launcher** **(owner, 2026-12-02)**. Name check on 2026-12-02: no Android launcher called Rewind was found on the web or F-Droid. Rewind.ai is an unrelated AI app in a different category. `rewind-launcher.pages.dev` had no DNS record (free) at the time of the check.
-> **Date:** 2026-12-02 · **Revision:** 3 (rev 2: owner answered the open questions: no weather add-on, no gesture screen lock, no Nova backup import, shared library named `rewind-ghost` · rev 3: app icon "Scanline" chosen, custom Rewind icon pack added, §6.5) · **Status:** approved by the owner (rev 2 merged as PR #1); rev 3 adds owner requests; M0 done, M1 complete on feat/m1-home (PR pending)
+> **Date:** 2026-12-02 · **Revision:** 3 (rev 2: owner answered the open questions: no weather add-on, no gesture screen lock, no Nova backup import, shared library named `rewind-ghost` · rev 3: app icon "Scanline" chosen, custom Rewind icon pack added, §6.5) · **Status:** approved by the owner (rev 2 merged as PR #1); rev 3 adds owner requests; M0 done, M1 complete (PR #4), M2 implemented on feat/m2-themes (PR pending)
 > **Owner:** darkstardevx · **Org:** cybercoretech · **Repo:** https://github.com/cybercoretech/rewind-launcher (public, created by the owner 2026-12-02) · **Site:** `rewind-launcher.pages.dev` (Cloudflare Pages)
 > **First device:** Samsung Galaxy S25 (One UI)
 

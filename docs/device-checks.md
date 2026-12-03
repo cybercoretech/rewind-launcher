@@ -29,3 +29,7 @@ Emulator: Rewind_Smoke_API_36, API 36 only (controller ruling R19; API 30 was no
 
 - [ ] Confirm the Samsung class names in `feature/theme/src/main/res/xml/rewind_appfilter.xml` on the S25 (Galaxy Store, Calculator, Samsung Notes, Voice Recorder, Samsung Wallet, Samsung Health, SmartThings). A wrong class still matches through the package fallback, so this only tidies the file.
 - [ ] Each of the 20 Rewind glyphs reads clearly at the real home-grid icon size under all three icon packs.
+- [ ] **120 Hz paging under each pack:** swipe between pages under Plain, Phosphor, Neon Grid and Beveled and confirm no dropped frames (Phosphor scanlines and Neon Grid lines are drawn every frame).
+- [ ] **Samsung appfilter class names:** for each package in `rewind_appfilter.xml`, run `adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER <pkg>` and compare the class with the file.
+- [ ] **Third-party icon pack:** install one free ADW/Nova icon pack, pick it under Settings, Icons, and confirm themed icons, the fallback for apps it lacks, and the switch back to Rewind.
+- [ ] **Neon Grid legibility:** with a bright wallpaper, confirm the horizon-grid lines behind the dock do not hurt the dock icons or the page indicator.
