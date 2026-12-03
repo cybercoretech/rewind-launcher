@@ -48,6 +48,7 @@ import net.cybercoretech.rewind.model.Side
 import net.cybercoretech.rewind.model.addFavourite
 import net.cybercoretech.rewind.model.firstFreeCell
 import net.cybercoretech.rewind.model.removeFavourite
+import net.cybercoretech.rewind.model.moveFavourite
 import net.cybercoretech.rewind.model.placeApp
 import net.cybercoretech.rewind.onboarding.OnboardingScreen
 import net.cybercoretech.rewind.onboarding.PlatformAccess
@@ -238,6 +239,7 @@ private fun HomeContent(
                     leftHanded = config.scrollerSide == Side.LEFT,
                     onLongPressEmpty = { sheetPageId = page.id },
                     onRowOptions = { favMenu = page.id to it },
+                    onMoveFavourite = { from, to -> actions.apply { it.moveFavourite(page.id, from, to) } },
                     onDismissPreview = actions.dismissPreview,
                     onOverlayChange = { pageOverlay(page.id, it) },
                     active = page.id == config.pages.getOrNull(pager.currentPage)?.id,

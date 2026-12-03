@@ -405,6 +405,7 @@ class ListPageTest {
     @Test fun rowHasAnOptionsCustomAction() {
         show()
         val actions = rule.onNodeWithTag(rowTag(phone)).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+            .filter { it.label == "Options" }
         assertEquals(1, actions.size)
         rule.runOnUiThread { actions[0].action() }
         assertEquals(listOf(phone), rowOptions)

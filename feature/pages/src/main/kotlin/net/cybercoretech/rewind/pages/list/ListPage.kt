@@ -21,7 +21,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.ui.layout.onSizeChanged
+import net.cybercoretech.rewind.pages.reorder.ReorderState
+import net.cybercoretech.rewind.pages.reorder.rememberReorderState
+import net.cybercoretech.rewind.pages.reorder.reorderable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -90,7 +95,7 @@ fun ListPage(
     onOpenPreview: (String) -> Unit = {},
     /** A horizontal swipe on a preview line: dismiss that notification (its key). */
     onDismissPreview: (String) -> Unit = {},
-    /** A long press (or the TalkBack options action) on a favourite row. */
+    /** A long press released without a drag (or the TalkBack options action) on a favourite row. */
     onRowOptions: (AppKey) -> Unit = {},
     clock: () -> ZonedDateTime = { ZonedDateTime.now() },
     leftHanded: Boolean = false,
@@ -102,10 +107,21 @@ fun ListPage(
     onOverlayChange: (Boolean) -> Unit = {},
     /** True while this page is the current one; the header's cursor blink restarts each time it turns true. */
     active: Boolean = true,
+    /** A drag-reorder or TalkBack move of a favourite: its index in [ListContent.favourites] before and after. */
+    onMoveFavourite: (from: Int, to: Int) -> Unit = { _, _ -> },
 ) {
     val favourites = remember(content, apps) { content.favourites.mapNotNull { apps[it] } }
     val sections = remember(visible) { AlphabetIndex.build(visible, Locale.getDefault()) }
     val letters = remember(sections) { sections.map { it.letter } }
+    val reorderState = rememberReorderState()
+    // Rows for apps that are hidden are skipped, so an index in [favourites] is mapped back to the stored list.
+    val currentOnMoveFavourite by rememberUpdatedState(onMoveFavourite)
+    val moveRow: (Int, Int) -> Unit = { from, to ->
+        val stored = content.favourites
+        val storedFrom = stored.indexOf(favourites.getOrNull(from)?.key)
+        val storedTo = stored.indexOf(favourites.getOrNull(to)?.key)
+        if (storedFrom >= 0 && storedTo >= 0) currentOnMoveFavourite(storedFrom, storedTo)
+    }
 
     var activeIndex by remember { mutableStateOf<Int?>(null) }
     var thumbY by remember { mutableFloatStateOf(0f) }
@@ -130,8 +146,8 @@ fun ListPage(
         Column(Modifier.fillMaxSize()) {
             ListHeader(clock, is24Hour = is24Hour, active = active)
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                items(favourites, key = { it.key.rowTag() }) { app ->
-                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions)
+                itemsIndexed(favourites, key = { _, it -> it.key.rowTag() }) { index, app ->
+                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions, index, favourites.size, reorderState, moveRow)
                 }
             }
         }
@@ -207,9 +223,16 @@ private fun FavouriteRow(
     onOpenPreview: (String) -> Unit,
     onDismissPreview: (String) -> Unit,
     onRowOptions: (AppKey) -> Unit,
+    index: Int,
+    count: Int,
+    reorderState: ReorderState,
+    onMove: (from: Int, to: Int) -> Unit,
 ) {
     val tokens = RewindTheme.current.tokens
     val optionsLabel = stringResource(R.string.list_row_options)
+    val moveUpLabel = stringResource(R.string.move_up)
+    val moveDownLabel = stringResource(R.string.move_down)
+    var extentPx by remember { mutableFloatStateOf(0f) }
     val thresholdPx = with(LocalDensity.current) { SwipeThreshold.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
     var previewDrag by remember { mutableFloatStateOf(0f) }
@@ -249,14 +272,28 @@ private fun FavouriteRow(
                     }
                 }
             }
-            .semantics { customActions = listOf(CustomAccessibilityAction(optionsLabel) { onRowOptions(app.key); true }) }
-            .combinedClickable(role = Role.Button, onLongClick = { onRowOptions(app.key) }) {
+            .onSizeChanged { extentPx = it.height.toFloat() }
+            .semantics {
+                customActions = buildList {
+                    add(CustomAccessibilityAction(optionsLabel) { onRowOptions(app.key); true })
+                    if (index > 0) add(CustomAccessibilityAction(moveUpLabel) { onMove(index, index - 1); true })
+                    if (index < count - 1) add(CustomAccessibilityAction(moveDownLabel) { onMove(index, index + 1); true })
+                }
+            }
+            // The long press belongs to the reorder gesture below (the options open on release), so the click
+            // handler claims it with a no-op: otherwise releasing would count as a tap and launch the app.
+            .combinedClickable(role = Role.Button, onLongClick = {}) {
                 val b = coords[0]?.takeIf { it.isAttached }?.let {
                     val pos = it.positionInWindow()
                     Rect(pos.x.toInt(), pos.y.toInt(), (pos.x + it.size.width).toInt(), (pos.y + it.size.height).toInt())
                 }
                 onLaunch(app.key, b)
             }
+            .reorderable(
+                index, count, Orientation.Vertical, extentPx, reorderState,
+                onMove = onMove,
+                onLongPressNoMove = { onRowOptions(app.key) },
+            )
             // The scroller's side gets the wider gap.
             .padding(
                 start = if (leftHanded) ScrollerWidth + 16.dp else 24.dp,
