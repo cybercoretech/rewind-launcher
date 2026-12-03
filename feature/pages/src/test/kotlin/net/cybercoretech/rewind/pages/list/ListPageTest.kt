@@ -7,10 +7,20 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performScrollToNode
+import android.content.Intent
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -37,7 +47,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35]) // Robolectric's SDK ceiling
 class ListPageTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
     @Before fun animationsOff() {
@@ -69,16 +79,23 @@ class ListPageTest {
     private fun show(
         favourites: List<AppKey> = listOf(phone, messages, hidden, calendar),
         previews: Map<String, NotificationPreview> = emptyMap(),
+        swipeDirs: Set<SwipeDir> = setOf(SwipeDir.LEFT, SwipeDir.RIGHT),
+        allApps: Map<AppKey, AppEntry> = apps,
+        allVisible: List<AppEntry> = visible,
+        is24Hour: Boolean? = false,
+        clockFn: () -> ZonedDateTime = clock,
     ) = rule.setContent {
         ListPage(
             content = ListContent(favourites),
-            apps = apps,
-            visible = visible,
+            apps = allApps,
+            visible = allVisible,
+            swipeDirs = swipeDirs,
+            is24Hour = is24Hour,
             previews = previews,
             onLaunch = { key, _ -> launched += key },
             onSwipeAction = { key, dir -> swipes += key to dir },
             onOpenPreview = { opened += it },
-            clock = clock,
+            clock = clockFn,
         )
     }
 
@@ -198,6 +215,110 @@ class ListPageTest {
         assertNotNull(rule.onNodeWithTag("header-time").fetchSemanticsNode())
         rule.onNodeWithTag("header-time").assertTextContainsAny("9:05")
         rule.onNodeWithTag("header-date").assertTextContainsAny("Dec")
+    }
+
+    @Test fun leftSwipeOnRowFallsThroughToPager() {
+        lateinit var pager: PagerState
+        rule.setContent {
+            pager = rememberPagerState { 2 }
+            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                if (page == 0) {
+                    ListPage(
+                        content = ListContent(listOf(phone)), apps = apps, visible = visible, previews = emptyMap(),
+                        onLaunch = { k, _ -> launched += k }, onSwipeAction = { k, d -> swipes += k to d }, clock = clock,
+                    )
+                }
+            }
+        }
+        rule.onNodeWithTag(rowTag(phone)).performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        assertEquals(1, pager.currentPage)
+        assertTrue(swipes.isEmpty())
+    }
+
+    @Test fun rightSwipeIsClaimedByRowNotPager() {
+        lateinit var pager: PagerState
+        rule.setContent {
+            pager = rememberPagerState(initialPage = 1) { 2 }
+            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                if (page == 1) {
+                    ListPage(
+                        content = ListContent(listOf(phone)), apps = apps, visible = visible, previews = emptyMap(),
+                        onLaunch = { k, _ -> launched += k }, onSwipeAction = { k, d -> swipes += k to d }, clock = clock,
+                    )
+                }
+            }
+        }
+        rule.onNodeWithTag(rowTag(phone)).performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        assertEquals(1, pager.currentPage)
+        assertEquals(listOf(phone to SwipeDir.RIGHT), swipes)
+    }
+
+    private val s12 = (1..12).map { AppEntry(AppKey("com.s$it", "Main", 0), "Sapp%02d".format(it), ProfileKind.PERSONAL) }
+    private val bigApps = apps + s12.associateBy { it.key }
+    private val bigVisible = (apps.values + s12).sortedBy { it.label }
+
+    private fun liftOffApp(letter: Char) {
+        rule.onNodeWithTag("scroller").performTouchInput { down(letterCenterInScroller(letter)) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("scroller").performTouchInput { up() }
+        rule.waitForIdle()
+    }
+
+    @Test fun bigSectionLiftKeepsFullListOpen() {
+        show(allApps = bigApps, allVisible = bigVisible)
+        liftOffApp('S')
+        rule.onNodeWithTag("full-list").assertExists()
+        val eleventh = s12[10].key
+        rule.onNodeWithTag("full-list").performScrollToNode(hasTestTag("full-${eleventh.packageName}/${eleventh.className}/0"))
+        rule.onNodeWithTag("full-${eleventh.packageName}/${eleventh.className}/0").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(eleventh), launched)
+        rule.onAllNodesWithTag("full-list").assertCountEquals(0)
+    }
+
+    @Test fun bigSectionFullListClosesOnOutsideTapAndBack() {
+        show(allApps = bigApps, allVisible = bigVisible)
+        liftOffApp('S')
+        rule.onNodeWithTag("full-scrim").performTouchInput { click(Offset(4f, 4f)) }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("full-list").assertCountEquals(0)
+        liftOffApp('S')
+        rule.onNodeWithTag("full-list").assertExists()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("full-list").assertCountEquals(0)
+        assertTrue(launched.isEmpty())
+    }
+
+    @Test fun smallSectionLiftElsewhereCloses() {
+        show(allApps = bigApps, allVisible = bigVisible)
+        liftOffApp('C')
+        rule.onAllNodesWithTag("full-list").assertCountEquals(0)
+        rule.onAllNodesWithTag("letter-popup").assertCountEquals(0)
+    }
+
+    @Test fun headerUses12HourFormat() {
+        show(is24Hour = false, clockFn = { ZonedDateTime.of(2026, 12, 2, 14, 5, 0, 0, ZoneOffset.UTC) })
+        rule.onNodeWithTag("header-time").assertTextContainsAny("2:05")
+        rule.onNodeWithTag("header-time").assertTextContainsAny("PM")
+    }
+
+    @Test fun headerUses24HourFormat() {
+        show(is24Hour = true, clockFn = { ZonedDateTime.of(2026, 12, 2, 14, 5, 0, 0, ZoneOffset.UTC) })
+        rule.onNodeWithTag("header-time").assertTextContainsAny("14:05")
+    }
+
+    @Test fun headerRefreshesOnTimeTick() {
+        var now = ZonedDateTime.of(2026, 12, 2, 14, 5, 0, 0, ZoneOffset.UTC)
+        show(is24Hour = true, clockFn = { now })
+        rule.onNodeWithTag("header-time").assertTextContainsAny("14:05")
+        now = now.plusMinutes(1)
+        rule.runOnUiThread { rule.activity.sendBroadcast(Intent(Intent.ACTION_TIME_TICK)) }
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        rule.waitForIdle()
+        rule.onNodeWithTag("header-time").assertTextContainsAny("14:06")
     }
 
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextContainsAny(s: String) {

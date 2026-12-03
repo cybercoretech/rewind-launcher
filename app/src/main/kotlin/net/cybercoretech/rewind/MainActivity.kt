@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 onOpenPreview = NotificationPreviews::open,
+                                swipeDirs = setOf(SwipeDir.RIGHT), // LEFT has no action, so it stays with the pager
                             )
                             else -> Text(page.id, color = Color.White) // Task 10 replaces this placeholder
                         }

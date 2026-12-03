@@ -1,8 +1,15 @@
 package net.cybercoretech.rewind.pages.list
 
 import android.graphics.Rect
+import net.cybercoretech.rewind.search.Section
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -68,6 +76,8 @@ fun ListPage(
     onOpenPreview: (String) -> Unit = {},
     clock: () -> ZonedDateTime = { ZonedDateTime.now() },
     leftHanded: Boolean = false,
+    swipeDirs: Set<SwipeDir> = setOf(SwipeDir.RIGHT),
+    is24Hour: Boolean? = null,
 ) {
     val favourites = remember(content, apps) { content.favourites.mapNotNull { apps[it] } }
     val sections = remember(visible) { AlphabetIndex.build(visible, Locale.getDefault()) }
@@ -77,28 +87,52 @@ fun ListPage(
     var thumbY by remember { mutableFloatStateOf(0f) }
     var rootTop by remember { mutableFloatStateOf(0f) }
     val rowBounds = remember { HashMap<AppKey, Rect>() }
+    // A big section the finger lifted off: shown as a full tappable list until dismissed.
+    var pinned by remember { mutableStateOf<Section?>(null) }
+    BackHandler(enabled = pinned != null) { pinned = null }
 
     Box(
         modifier.fillMaxSize().onGloballyPositioned { rootTop = it.positionInWindow().y },
     ) {
         Column(Modifier.fillMaxSize()) {
-            ListHeader(clock)
+            ListHeader(clock, is24Hour = is24Hour)
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 items(favourites, key = { it.key.rowTag() }) { app ->
-                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], onLaunch, onSwipeAction, onOpenPreview)
+                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, onLaunch, onSwipeAction, onOpenPreview)
                 }
             }
+        }
+        pinned?.let { section ->
+            Box(
+                Modifier.fillMaxSize().testTag("full-scrim")
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { pinned = null },
+            )
+            SectionList(
+                section = section,
+                onLaunch = { key, bounds ->
+                    pinned = null
+                    onLaunch(key, bounds)
+                },
+                modifier = Modifier
+                    .align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd)
+                    .padding(start = ScrollerWidth + 16.dp, end = ScrollerWidth + 16.dp, top = 24.dp, bottom = 24.dp)
+                    .fillMaxWidth(0.7f)
+                    .heightIn(max = 420.dp),
+            )
         }
         if (letters.isNotEmpty()) {
             WaveScroller(
                 letters = letters,
                 onTouch = { index, window ->
+                    if (index != null) pinned = null
                     activeIndex = index
                     if (index != null) thumbY = window.y
                 },
                 onLift = { window ->
                     val hit = rowBounds.entries.firstOrNull { it.value.contains(window.x.toInt(), window.y.toInt()) }
+                    val section = activeIndex?.let { sections.getOrNull(it) }
                     if (hit != null) onLaunch(hit.key, hit.value)
+                    else if (section != null && section.apps.size > POPUP_MAX_APPS) pinned = section
                 },
                 modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd),
                 leftHanded = leftHanded,
@@ -130,6 +164,7 @@ private fun Modifier.centeredOn(centerY: Float): Modifier = layout { measurable,
 private fun FavouriteRow(
     app: AppEntry,
     preview: NotificationPreview?,
+    swipeDirs: Set<SwipeDir>,
     onLaunch: (AppKey, Rect?) -> Unit,
     onSwipeAction: (AppKey, SwipeDir) -> Unit,
     onOpenPreview: (String) -> Unit,
@@ -142,17 +177,35 @@ private fun FavouriteRow(
             .testTag(app.key.rowTag())
             .onGloballyPositioned { coords[0] = it }
             .graphicsLayer { translationX = drag / 3f }
-            .pointerInput(app.key, thresholdPx) {
-                detectHorizontalDragGestures(
-                    onDragStart = { drag = 0f },
-                    onDragEnd = {
-                        if (drag <= -thresholdPx) onSwipeAction(app.key, SwipeDir.LEFT)
-                        else if (drag >= thresholdPx) onSwipeAction(app.key, SwipeDir.RIGHT)
+            .pointerInput(app.key, thresholdPx, swipeDirs) {
+                // Claim a horizontal drag only towards a direction that has an action; otherwise leave the events
+                // unconsumed so the parent pager can use them.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var total = 0f
+                    val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                        val dir = if (over < 0f) SwipeDir.LEFT else SwipeDir.RIGHT
+                        if (dir in swipeDirs) {
+                            change.consume()
+                        }
+                    }
+                    if (first == null) return@awaitEachGesture
+                    total = first.position.x - down.position.x
+                    drag = total
+                    try {
+                        val done = horizontalDrag(first.id) { change ->
+                            change.consume()
+                            total += change.positionChangeIgnoreConsumed().x
+                            drag = total
+                        }
+                        if (done) {
+                            if (total <= -thresholdPx) onSwipeAction(app.key, SwipeDir.LEFT)
+                            else if (total >= thresholdPx) onSwipeAction(app.key, SwipeDir.RIGHT)
+                        }
+                    } finally {
                         drag = 0f
-                    },
-                    onDragCancel = { drag = 0f },
-                    onHorizontalDrag = { _, delta -> drag += delta },
-                )
+                    }
+                }
             }
             .clickable(role = Role.Button) {
                 val b = coords[0]?.takeIf { it.isAttached }?.let {

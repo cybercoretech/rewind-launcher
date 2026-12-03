@@ -34,6 +34,9 @@ import net.cybercoretech.rewind.search.waveOffset
 internal val ScrollerRowHeight = 22.dp
 internal val ScrollerWidth = 40.dp
 private val WaveAmplitude = 24.dp
+
+/** How far off the strip the letter freezes; below the popup gap so the letter cannot change over the popup. */
+private val FreezeDistance = 24.dp
 private const val WAVE_RADIUS = 2.5f
 
 /**
@@ -42,7 +45,7 @@ private const val WAVE_RADIUS = 2.5f
  *
  * [onTouch] gets the touched letter index (null once the finger lifts or the gesture ends) and the finger's
  * window position; [onLift] gets the window position where the finger came up (not on cancel).
- * Once the finger moves a strip-width or more off the strip the letter freezes, so it can slide to the popup.
+ * Once the finger moves 24 dp or more off the strip the letter freezes, so it can slide to the popup.
  * A haptic tick fires each time the touched letter changes.
  */
 @Composable
@@ -56,6 +59,7 @@ fun WaveScroller(
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val rowPx = with(density) { ScrollerRowHeight.toPx() }
+    val freezePx = with(density) { FreezeDistance.toPx() }
     val amplitudePx = with(density) { WaveAmplitude.toPx() }
     var touchIndex by remember { mutableStateOf<Float?>(null) }
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -68,13 +72,13 @@ fun WaveScroller(
             .testTag("scroller")
             .semantics { contentDescription = "App index" }
             .onGloballyPositioned { coords[0] = it }
-            .pointerInput(letters, rowPx) {
+            .pointerInput(letters, rowPx, freezePx) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     var current = -1
                     fun track(local: Offset) {
                         // Well off the strip (towards the popup): freeze the letter so the finger can reach its apps.
-                        if (current >= 0 && (local.x < -size.width || local.x > 2f * size.width)) return
+                        if (current >= 0 && (local.x < -freezePx || local.x > size.width + freezePx)) return
                         val y = local.y.coerceIn(0f, rowPx * letters.size - 1f)
                         val idx = (y / rowPx).toInt().coerceIn(0, letters.lastIndex)
                         touchIndex = y / rowPx - 0.5f
@@ -85,21 +89,24 @@ fun WaveScroller(
                         val window = coords[0]?.takeIf { it.isAttached }?.localToWindow(local) ?: local
                         onTouch(idx, window)
                     }
-                    down.consume()
-                    track(down.position)
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        change.consume()
-                        if (change.pressed) {
-                            track(change.position)
-                        } else {
-                            onLift(coords[0]?.takeIf { it.isAttached }?.localToWindow(change.position) ?: change.position)
-                            break
+                    try {
+                        down.consume()
+                        track(down.position)
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            change.consume()
+                            if (change.pressed) {
+                                track(change.position)
+                            } else {
+                                onLift(coords[0]?.takeIf { it.isAttached }?.localToWindow(change.position) ?: change.position)
+                                break
+                            }
                         }
+                    } finally {
+                        touchIndex = null
+                        onTouch(null, Offset.Zero)
                     }
-                    touchIndex = null
-                    onTouch(null, Offset.Zero)
                 }
             },
         verticalArrangement = Arrangement.Center,

@@ -1,7 +1,14 @@
 package net.cybercoretech.rewind.pages.list
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
@@ -63,6 +70,33 @@ fun LetterPopup(
                 "+${section.apps.size - shown.size} more",
                 color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+internal fun AppKey.fullTag(): String = "full-$packageName/$className/$userSerial"
+
+/**
+ * The whole section as a tappable, vertically scrollable list: what a big section turns into when the finger
+ * lifts off the scrubbing popup. A tap on an app reports it with its window bounds.
+ */
+@Composable
+fun SectionList(section: Section, onLaunch: (AppKey, android.graphics.Rect?) -> Unit, modifier: Modifier = Modifier) {
+    LazyColumn(
+        modifier.testTag("full-list").background(Color(0xF21B1B22), RoundedCornerShape(16.dp)).padding(vertical = 8.dp),
+    ) {
+        items(section.apps, key = { it.key.fullTag() }) { app ->
+            val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+            Text(
+                app.label, color = Color.White, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().testTag(app.key.fullTag())
+                    .onGloballyPositioned { coords[0] = it }
+                    .clickable(role = Role.Button) {
+                        val b = coords[0]?.takeIf { it.isAttached }?.boundsInWindow()
+                        onLaunch(app.key, b?.let { android.graphics.Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) })
+                    }
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
             )
         }
     }
