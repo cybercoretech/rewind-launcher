@@ -55,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import net.cybercoretech.rewind.pages.R
 import androidx.compose.ui.text.style.TextOverflow
@@ -274,6 +275,9 @@ private fun FavouriteRow(
             }
             .onSizeChanged { extentPx = it.height.toFloat() }
             .semantics {
+                // The click handler's own long click below is a no-op that only serves the pointer path (the options
+                // open on release); this outer action wins for TalkBack's long click and opens them at once.
+                onLongClick(label = optionsLabel) { onRowOptions(app.key); true }
                 customActions = buildList {
                     add(CustomAccessibilityAction(optionsLabel) { onRowOptions(app.key); true })
                     if (index > 0) add(CustomAccessibilityAction(moveUpLabel) { onMove(index, index - 1); true })

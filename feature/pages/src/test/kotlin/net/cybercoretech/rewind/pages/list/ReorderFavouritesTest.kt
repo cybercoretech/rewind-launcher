@@ -3,7 +3,17 @@ package net.cybercoretech.rewind.pages.list
 import android.content.Context
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import net.cybercoretech.rewind.pages.drawerSwipe
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -47,9 +57,12 @@ class ReorderFavouritesTest {
     private val swipes = mutableListOf<Pair<AppKey, SwipeDir>>()
     private val launched = mutableListOf<AppKey>()
 
+    private val x = AppKey("com.x", "Main", 0) // a favourite with no entry in apps (hidden)
+    private var favs by mutableStateOf(listOf(a, b, c, d))
+
     private fun show() = rule.setContent {
         ListPage(
-            content = ListContent(listOf(a, b, c, d)),
+            content = ListContent(favs),
             apps = apps,
             visible = apps.values.toList(),
             previews = emptyMap(),
@@ -77,9 +90,9 @@ class ReorderFavouritesTest {
         rule.waitForIdle()
     }
 
-    @Test fun dragDownOneAndAHalfRowsMovesByTwo() {
+    @Test fun dragDownOnePointSixRowsMovesByTwo() {
         show()
-        dragRows(a, 1.5f)
+        dragRows(a, 1.6f)
         assertEquals(listOf(0 to 2), moves)
         assertTrue(options.isEmpty())
         assertTrue(launched.isEmpty())
@@ -126,5 +139,59 @@ class ReorderFavouritesTest {
         val down = rule.onNodeWithTag(tag(b)).fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == "Move down" }
         rule.runOnUiThread { down.action() }
         assertEquals(listOf(1 to 2), moves)
+    }
+
+    @Test fun optionsActionIsReachableByTalkBackLongClick() {
+        show()
+        val action = rule.onNodeWithTag(tag(b)).fetchSemanticsNode().config[SemanticsActions.OnLongClick]
+        rule.runOnUiThread { action.action!!() }
+        assertEquals(listOf(b), options)
+        assertEquals("Options", action.label)
+    }
+
+    @Test fun hiddenFavouritesAreSkippedWhenMappingIndices() {
+        favs = listOf(a, x, b)
+        show()
+        dragRows(a, 1.6f)
+        assertEquals(listOf(0 to 2), moves)
+    }
+
+    @Test fun removingTheDraggedRowMidDragResetsTheShift() {
+        show()
+        val aTop = rule.onNodeWithTag(tag(a)).fetchSemanticsNode().boundsInRoot.top
+        val dy = height(a) * 1.6f
+        rule.onNodeWithTag(tag(a)).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 200)
+            moveBy(Offset(0f, dy))
+        }
+        favs = listOf(b, c, d)
+        rule.waitForIdle()
+        val bTop = rule.onNodeWithTag(tag(b)).fetchSemanticsNode().boundsInRoot.top
+        assertEquals(aTop, bTop, 0.5f)
+    }
+
+    @Test fun longPressDragDoesNotFireDrawerSwipeOrTurnThePage() {
+        var up = 0
+        var down = 0
+        lateinit var pager: PagerState
+        rule.setContent {
+            pager = rememberPagerState { 2 }
+            Box(Modifier.fillMaxSize().drawerSwipe({ up++ }, { down++ })) {
+                HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                    if (page == 0) ListPage(
+                        content = ListContent(listOf(a, b, c, d)), apps = apps, visible = apps.values.toList(), previews = emptyMap(),
+                        onLaunch = { _, _ -> }, onSwipeAction = { _, _ -> },
+                        onMoveFavourite = { f, t -> moves += f to t },
+                        clock = { ZonedDateTime.of(2026, 12, 2, 9, 5, 0, 0, ZoneOffset.UTC) },
+                    )
+                }
+            }
+        }
+        dragRows(a, 2f)
+        assertEquals(listOf(0 to 2), moves)
+        assertEquals(0, up)
+        assertEquals(0, down)
+        assertEquals(0, pager.currentPage)
     }
 }

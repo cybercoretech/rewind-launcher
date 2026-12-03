@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +90,8 @@ fun Modifier.reorderable(
     val currentExtent by rememberUpdatedState(itemExtentPx)
     val currentIndex by rememberUpdatedState(index)
     val vertical = axis == Orientation.Vertical
+    // A row that leaves composition mid-drag must not leave the list shifted.
+    DisposableEffect(state) { onDispose { if (state.dragging == currentIndex) state.end() } }
     this
         .pointerInput(state, axis) {
             val slop = viewConfiguration.touchSlop
