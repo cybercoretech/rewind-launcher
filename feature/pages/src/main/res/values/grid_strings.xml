@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="grid_folder_description">Folder %1$s, %2$s</string>
+    <string name="grid_close_folder">Close folder</string>
+    <plurals name="grid_apps">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+</resources>

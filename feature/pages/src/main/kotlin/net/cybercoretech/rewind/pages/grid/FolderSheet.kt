@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -38,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.cybercoretech.rewind.catalog.AppEntry
+import net.cybercoretech.rewind.pages.R
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.FolderItem
 import net.cybercoretech.rewind.pages.AppIcon
@@ -56,7 +59,7 @@ internal fun FolderTile(
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val description = "Folder ${folder.title}, ${visible.size} apps"
+    val description = stringResource(R.string.grid_folder_description, folder.title, pluralStringResource(R.plurals.grid_apps, visible.size, visible.size))
     Box(
         modifier.testTag("folder-${folder.id}")
             .semantics { role = Role.Button; contentDescription = description }
@@ -72,7 +75,7 @@ internal fun FolderTile(
             ) {
                 visible.take(4).chunked(2).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        row.forEach { AppImage(it.key, mini, icons) }
+                        row.forEach { Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, mini, icons) } }
                     }
                 }
             }
@@ -102,9 +105,11 @@ internal fun FolderSheet(
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onDismiss)
+    val closeLabel = stringResource(R.string.grid_close_folder)
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxSize().testTag("folder-scrim").background(Color.Black.copy(alpha = 0.55f))
+                .semantics { role = Role.Button; contentDescription = closeLabel }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
         )
         Column(

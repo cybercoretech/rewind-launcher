@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +41,9 @@ import net.cybercoretech.rewind.pages.rememberPageHostState
 class MainActivity : ComponentActivity() {
     /** Fires when Home is pressed while this activity is already the top one. */
     private val homePressed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Bumped on every Home press so an open grid folder closes even when already on its page. */
+    private var homeTick by mutableIntStateOf(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val viewModel: HomeViewModel by viewModels {
@@ -98,6 +103,8 @@ class MainActivity : ComponentActivity() {
                                 onOpenFolder = {},
                                 onEditEvent = {}, // editing gestures arrive with Task 11
                                 icons = icons,
+                                active = pager.settledPage == config.pages.indexOfFirst { it.id == page.id },
+                                closeFolderSignal = homeTick,
                             )
                         }
                     }
@@ -108,6 +115,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) homePressed.tryEmit(Unit)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            homeTick++
+            homePressed.tryEmit(Unit)
+        }
     }
 }

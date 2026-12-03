@@ -10,11 +10,19 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.unit.width
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
@@ -130,7 +138,7 @@ class GridPageTest {
     @Test fun folderSheetClosesOnScrimTap() {
         val c = content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone)))
         rule.setContent { GridPage(c, apps, false, { _, _ -> }, {}, {}, gridSize) }
-        rule.onNodeWithContentDescription("Folder Tools, 1 apps").performClick()
+        rule.onNodeWithContentDescription("Folder Tools, 1 app").performClick()
         rule.onNodeWithTag("folder-sheet").assertExists()
         rule.onNodeWithTag("folder-scrim").performTouchInput { click(topLeft + androidx.compose.ui.geometry.Offset(2f, 2f)) }
         rule.onAllNodes(hasTestTag("folder-sheet")).assertCountEquals(0)
@@ -149,12 +157,116 @@ class GridPageTest {
         assertEquals(0f, b.top.value, 1f)
     }
 
-    @Test fun unavailableFolderAppsHiddenButFolderKept() {
+    private val inSheet = hasAnyAncestor(hasTestTag("folder-sheet"))
+
+    @Test fun unavailableFolderAppsHiddenFromSheet() {
+        val c = content(FolderItem("f", Cell(0, 0), "Mixed", listOf(work, phone)))
+        rule.setContent { GridPage(c, apps, false, { _, _ -> }, {}, {}, gridSize) }
+        rule.onNodeWithContentDescription("Folder Mixed, 1 app").performClick()
+        rule.onAllNodes(hasTestTag(phone.tileTag()) and inSheet).assertCountEquals(1)
+        rule.onAllNodes(hasTestTag(work.tileTag())).assertCountEquals(0)
+    }
+
+    @Test fun folderWithOnlyHiddenAppsStillDrawsAsFolder() {
         val c = content(FolderItem("f", Cell(0, 0), "Work", listOf(work)))
         rule.setContent { GridPage(c, apps, false, { _, _ -> }, {}, {}, gridSize) }
         rule.onNodeWithContentDescription("Folder Work, 0 apps").performClick()
         rule.onNodeWithTag("folder-sheet").assertExists()
-        rule.onAllNodesWithText("work").assertCountEquals(0)
+        rule.onAllNodes(SemanticsMatcher("an app tile") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("item-") == true } and inSheet).assertCountEquals(0)
+    }
+
+    @Test fun backClosesFolder() {
+        val c = content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone)))
+        rule.setContent { GridPage(c, apps, false, { _, _ -> }, {}, {}, gridSize) }
+        rule.onNodeWithContentDescription("Folder Tools, 1 app").performClick()
+        rule.onNodeWithTag("folder-sheet").assertExists()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onAllNodes(hasTestTag("folder-sheet")).assertCountEquals(0)
+    }
+
+    @Test fun folderRemovedWhileOpenClosesAndDoesNotReopen() {
+        val folder = FolderItem("f", Cell(0, 0), "Tools", listOf(phone))
+        var c by mutableStateOf(content(folder))
+        rule.setContent { GridPage(c, apps, false, { _, _ -> }, {}, {}, gridSize) }
+        rule.onNodeWithContentDescription("Folder Tools, 1 app").performClick()
+        rule.onNodeWithTag("folder-sheet").assertExists()
+        c = content()
+        rule.waitForIdle()
+        rule.onAllNodes(hasTestTag("folder-sheet")).assertCountEquals(0)
+        c = content(folder)
+        rule.waitForIdle()
+        rule.onAllNodes(hasTestTag("folder-sheet")).assertCountEquals(0)
+    }
+
+    @Test fun folderPreviewCapsAtFour() {
+        val extra = (1..5).map { AppKey("com.extra$it", "Main", 0) }
+        val all = apps + extra.associateWith { AppEntry(it, "Extra", ProfileKind.PERSONAL) }
+        val c = content(FolderItem("f", Cell(0, 0), "Many", extra))
+        rule.setContent { GridPage(c, all, false, { _, _ -> }, {}, {}, gridSize) }
+        rule.onAllNodes(hasTestTag("folder-preview-icon"), useUnmergedTree = true).assertCountEquals(4)
+        rule.onNodeWithContentDescription("Folder Many, 5 apps").assertExists()
+    }
+
+    @Test fun longPressEmptyEmitsInsidePager() {
+        val c = content(AppItem("a", Cell(0, 0), phone))
+        val events = mutableListOf<GridEditEvent>()
+        rule.setContent {
+            val pager = rememberPagerState { 2 }
+            HorizontalPager(pager, gridSize) { GridPage(c, apps, false, { _, _ -> }, {}, { events += it }, gridSize) }
+        }
+        rule.onNodeWithTag("page-grid").performTouchInput { longClick(androidx.compose.ui.geometry.Offset(250f, 300f)) }
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.LongPressEmpty), events)
+    }
+
+    @Test fun openFolderSurvivesRecreation() {
+        val restoration = StateRestorationTester(rule)
+        val c = content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone)))
+        restoration.setContent { GridPage(c, apps, false, { _, _ -> }, {}, {}, gridSize) }
+        rule.onNodeWithContentDescription("Folder Tools, 1 app").performClick()
+        rule.onNodeWithTag("folder-sheet").assertExists()
+        restoration.emulateSavedInstanceStateRestore()
+        rule.onNodeWithTag("folder-sheet").assertExists()
+    }
+
+    @Test fun leavingThePageClosesFolder() {
+        val c = content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone)))
+        var active by mutableStateOf(true)
+        rule.setContent { GridPage(c, apps, false, { _, _ -> }, {}, {}, gridSize, active = active) }
+        rule.onNodeWithContentDescription("Folder Tools, 1 app").performClick()
+        rule.onNodeWithTag("folder-sheet").assertExists()
+        active = false
+        rule.waitForIdle()
+        rule.onAllNodes(hasTestTag("folder-sheet")).assertCountEquals(0)
+    }
+
+    @Test fun homeSignalClosesFolder() {
+        val c = content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone)))
+        var signal by mutableIntStateOf(0)
+        rule.setContent { GridPage(c, apps, false, { _, _ -> }, {}, {}, gridSize, closeFolderSignal = signal) }
+        rule.onNodeWithContentDescription("Folder Tools, 1 app").performClick()
+        rule.onNodeWithTag("folder-sheet").assertExists()
+        signal++
+        rule.waitForIdle()
+        rule.onAllNodes(hasTestTag("folder-sheet")).assertCountEquals(0)
+    }
+
+    @Test fun smallTileHasA48dpTouchAreaWithoutChangingDrawnBounds() {
+        val c = content(AppItem("a", Cell(2, 2, 1, 1), phone)) // 30 dp drawn
+        var launched = false
+        rule.setContent { GridPage(c, apps, false, { _, _ -> launched = true }, {}, {}, gridSize) }
+        val b = rule.onNodeWithTag(phone.tileTag()).getBoundsInRoot()
+        assertEquals(60f, b.left.value, 1f)
+        assertEquals(30f, b.width.value, 1f)
+        rule.onNodeWithTag("page-grid").performTouchInput { click(androidx.compose.ui.geometry.Offset(95f, 75f)) } // 5 dp outside the right edge
+        assertTrue(launched)
+    }
+
+    @Test fun scrimIsLabelledAsAButton() {
+        val c = content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone)))
+        rule.setContent { GridPage(c, apps, false, { _, _ -> }, {}, {}, gridSize) }
+        rule.onNodeWithContentDescription("Folder Tools, 1 app").performClick()
+        rule.onNodeWithContentDescription("Close folder").assertHasClickAction()
     }
 
     @Test fun longPressOnEmptyCellEmitsEvent() {

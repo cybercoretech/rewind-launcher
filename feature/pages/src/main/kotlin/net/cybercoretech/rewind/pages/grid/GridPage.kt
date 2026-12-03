@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +41,7 @@ import net.cybercoretech.rewind.pages.AppIcon
 import net.cybercoretech.rewind.pages.IconLoader
 
 private val MaxIcon = 56.dp
+private val MinTarget = 48.dp
 private const val IconFraction = 0.6f
 
 /**
@@ -46,7 +51,8 @@ private const val IconFraction = 0.6f
  * An [AppItem] whose key is not in [apps] (paused or locked profile) draws nothing but keeps its cell, so
  * neighbours never reflow. [editing] is accepted for the editing gestures and is ignored for now. The page owns
  * which folder is open; opening one also reports it through [onOpenFolder]. The only edit event emitted so far is
- * [GridEditEvent.LongPressEmpty]. Drags are never consumed, so the surrounding pager still swipes over icons.
+ * [GridEditEvent.LongPressEmpty]. The folder closes when [active] turns false (the page was left) or when
+ * [closeFolderSignal] changes (Home pressed). Each tile's touch layer is at least 48 dp. Drags are never consumed, so the surrounding pager still swipes over icons.
  */
 @Composable
 fun GridPage(
@@ -59,19 +65,35 @@ fun GridPage(
     modifier: Modifier = Modifier,
     showLabels: Boolean = true,
     icons: IconLoader = IconLoader.None,
+    active: Boolean = true,
+    closeFolderSignal: Int = 0,
 ) {
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     val openFolder = content.items.filterIsInstance<FolderItem>().firstOrNull { it.id == openFolderId }
+    // A folder that left the content must not pop open again if its id comes back.
+    LaunchedEffect(openFolder == null) { if (openFolder == null) openFolderId = null }
+    // Leaving the page closes the folder.
+    LaunchedEffect(active) { if (!active) openFolderId = null }
+    // Any change of the signal (Home pressed) closes it; the first value is just the starting point.
+    var seenSignal by remember { mutableIntStateOf(closeFolderSignal) }
+    LaunchedEffect(closeFolderSignal) {
+        if (closeFolderSignal != seenSignal) {
+            seenSignal = closeFolderSignal
+            openFolderId = null
+        }
+    }
+    val currentOnEditEvent by rememberUpdatedState(onEditEvent)
     val density = LocalDensity.current
     BoxWithConstraints(modifier.fillMaxSize()) {
         // One half-cell in px; a Cell(x, y, w, h) covers x*subW, y*subH, w*subW, h*subH.
         val subW = constraints.maxWidth.toFloat() / (content.columns * 2)
         val subH = constraints.maxHeight.toFloat() / (content.rows * 2)
         val rects = content.items.map { it.id to it.cell.rect(subW, subH) }
+        val currentRects by rememberUpdatedState(rects)
         androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxSize().testTag("page-grid").pointerInput(content, subW, subH) {
+            Modifier.fillMaxSize().testTag("page-grid").pointerInput(Unit) {
                 detectTapGestures(onLongPress = { at ->
-                    if (rects.none { (_, r) -> r.contains(at) }) onEditEvent(GridEditEvent.LongPressEmpty)
+                    if (currentRects.none { (_, r) -> r.contains(at) }) currentOnEditEvent(GridEditEvent.LongPressEmpty)
                 })
             },
         ) {
@@ -81,7 +103,14 @@ fun GridPage(
                     val r = rects.first { it.first == item.id }.second
                     val w = with(density) { r.width.toDp() }
                     val h = with(density) { r.height.toDp() }
-                    val tile = Modifier.offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }.size(w, h)
+                    // The touch layer is at least 48 dp: it grows around the tile, the drawn bounds stay r.
+                    val minPx = with(density) { MinTarget.toPx() }
+                    val padX = maxOf(0f, (minPx - r.width) / 2)
+                    val padY = maxOf(0f, (minPx - r.height) / 2)
+                    val tile = Modifier
+                        .offset { IntOffset((r.left - padX).roundToInt(), (r.top - padY).roundToInt()) }
+                        .minimumInteractiveComponentSize()
+                        .size(w, h)
                     val iconSize = minOf(w * IconFraction, h * IconFraction, MaxIcon)
                     when (item) {
                         is AppItem -> apps[item.key]?.let { app ->
