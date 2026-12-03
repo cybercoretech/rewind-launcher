@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
@@ -19,12 +20,16 @@ import net.cybercoretech.rewind.apps.AndroidAppCatalog
 import net.cybercoretech.rewind.apps.AndroidAppLauncher
 import net.cybercoretech.rewind.apps.AndroidDefaultApps
 import net.cybercoretech.rewind.apps.AndroidInstalledCheck
+import net.cybercoretech.rewind.apps.HomeRole
 import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
 import net.cybercoretech.rewind.data.ConfigStore
 import net.cybercoretech.rewind.home.HomeActions
 import net.cybercoretech.rewind.home.HomeScreen
 import net.cybercoretech.rewind.home.HomeViewModel
 import net.cybercoretech.rewind.home.openWallpaperChooser
+import net.cybercoretech.rewind.onboarding.PlatformAccess
+import net.cybercoretech.rewind.onboarding.isPreviewListenerEnabled
+import net.cybercoretech.rewind.onboarding.openPreviewListenerSettings
 import net.cybercoretech.rewind.pages.AndroidIconLoader
 
 class MainActivity : ComponentActivity() {
@@ -33,6 +38,13 @@ class MainActivity : ComponentActivity() {
 
     /** Bumped on every Home press so an open grid folder closes even when already on its page. */
     private var homeTick by mutableIntStateOf(0)
+
+    /** Called when the home role prompt is answered; set only while a prompt is open. */
+    private var roleAnswered: (() -> Unit)? = null
+    private val roleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        roleAnswered?.invoke()
+        roleAnswered = null
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val viewModel: HomeViewModel by viewModels {
@@ -53,6 +65,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val icons = AndroidIconLoader(applicationContext)
+        val homeRole = HomeRole(this)
+        val access = PlatformAccess(
+            isHomeRoleHeld = homeRole::isHeld,
+            isListenerEnabled = { isPreviewListenerEnabled(this) },
+            requestHomeRole = { answered ->
+                roleAnswered = answered
+                // Nothing launched means no result will arrive, so move on at once.
+                if (!homeRole.request(roleLauncher)) { roleAnswered = null; answered() }
+            },
+            openListenerSettings = { openPreviewListenerSettings(this) { startActivity(it) } },
+        )
         setContent {
             val state by viewModel.state.collectAsState()
             val previews by NotificationPreviews.previews.collectAsState()
@@ -75,6 +98,7 @@ class MainActivity : ComponentActivity() {
                     actions = actions,
                     homePressed = homePressed,
                     closeFolderSignal = homeTick,
+                    access = access,
                 )
             }
         }

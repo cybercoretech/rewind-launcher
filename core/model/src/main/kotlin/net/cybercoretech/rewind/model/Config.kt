@@ -27,6 +27,8 @@ data class RewindConfig(
     val favouritesLimit: Int = 12,
     val scrollerSide: Side = Side.RIGHT,
     val showGridLabels: Boolean = true,
+    /** False until first-run onboarding is finished or skipped; old files without the field decode as false. */
+    val onboarded: Boolean = false,
 )
 
 val RewindJson: Json = Json {

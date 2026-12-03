@@ -1,11 +1,13 @@
 package net.cybercoretech.rewind.settings
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import net.cybercoretech.rewind.model.DrawerStyle
@@ -25,14 +27,20 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h800dp") // Robolectric's SDK ceiling; a tall screen so every row is on it
 class SettingsScreenTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val base = RewindConfig(pages = listOf(Page("l", ListContent(emptyList()))), homePageId = "l")
     private val ops = mutableListOf<(RewindConfig) -> RewindConfig>()
     private var closed = 0
 
+    private var previewsOn = false
+    private var previewSettingsOpened = 0
+
     private fun show(config: RewindConfig = base) = rule.setContent {
-        SettingsScreen(config = config, onApply = { ops += it }, onClose = { closed++ })
+        SettingsScreen(
+            config = config, onApply = { ops += it }, onClose = { closed++ },
+            isListenerEnabled = { previewsOn }, onOpenListenerSettings = { previewSettingsOpened++ },
+        )
     }
 
     @Test fun showsTheCurrentValues() {
@@ -85,5 +93,22 @@ class SettingsScreenTest {
         show()
         rule.onNodeWithTag("settings-close").performClick()
         assertEquals(1, closed)
+    }
+
+    @Test fun notificationPreviewsRowShowsOffThenOnAfterResume() {
+        show()
+        rule.onNodeWithTag("settings-previews-state", useUnmergedTree = true).assertTextEquals("Off")
+        previewsOn = true
+        val scenario = rule.activityRule.scenario
+        scenario.moveToState(Lifecycle.State.STARTED)
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-previews-state", useUnmergedTree = true).assertTextEquals("On")
+    }
+
+    @Test fun notificationPreviewsRowOpensListenerSettings() {
+        show()
+        rule.onNodeWithTag("settings-previews").performClick()
+        assertEquals(1, previewSettingsOpened)
     }
 }

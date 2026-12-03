@@ -34,4 +34,24 @@
     <string name="settings_favourites_limit">Favourites limit</string>
     <string name="settings_limit_less">Fewer favourites</string>
     <string name="settings_limit_more">More favourites</string>
+
+    <string name="settings_previews">Notification previews</string>
+    <string name="settings_previews_on">On</string>
+    <string name="settings_previews_off">Off</string>
+
+    <string name="onboarding_home_title">Make Rewind your home screen</string>
+    <string name="onboarding_home_body">Android will ask you to confirm. You can change this any time in system settings.</string>
+    <string name="onboarding_home_action">Set as home</string>
+    <string name="onboarding_listener_title">Show notifications under your apps</string>
+    <string name="onboarding_listener_body">Rewind reads notifications only to show them on your home screen. Nothing leaves your phone.</string>
+    <string name="onboarding_listener_action">Open notification access</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_done_title">You\'re set</string>
+    <string name="onboarding_done_list">Page 1 is your List page: your favourite apps, with their notifications underneath.</string>
+    <string name="onboarding_done_grid">Page 2 is your Grid page: put apps and folders wherever you like.</string>
+    <string name="onboarding_done_drawer">Swipe up to open the app drawer.</string>
+    <string name="onboarding_done_settings">Long-press empty space to open page settings.</string>
+    <string name="onboarding_done">Done</string>
+    <string name="onboarding_home_on">Rewind is your home screen.</string>
+    <string name="onboarding_listener_on">Notification previews are on.</string>
 </resources>

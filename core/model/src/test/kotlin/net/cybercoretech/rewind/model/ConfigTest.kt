@@ -35,6 +35,7 @@ class ConfigTest {
             drawerStyle = DrawerStyle.GRID,
             scrollerSide = Side.LEFT,
             showGridLabels = false,
+            onboarded = true,
         )
         val text = RewindJson.encodeToString(RewindConfig.serializer(), cfg)
         assertEquals(cfg, RewindJson.decodeFromString(RewindConfig.serializer(), text))
@@ -43,6 +44,8 @@ class ConfigTest {
         assertEquals(true, text.contains("\"scrollerSide\":\"left\""))
         assertEquals(Side.LEFT, RewindJson.decodeFromString(RewindConfig.serializer(), text).scrollerSide)
         assertEquals(false, RewindJson.decodeFromString(RewindConfig.serializer(), text).showGridLabels)
+        assertEquals(true, text.contains("\"onboarded\":true"))
+        assertEquals(true, RewindJson.decodeFromString(RewindConfig.serializer(), text).onboarded)
     }
 
     @Test fun oldJsonWithoutNewFieldsGetsDefaults() {
@@ -50,6 +53,7 @@ class ConfigTest {
         val cfg = RewindJson.decodeFromString(RewindConfig.serializer(), old)
         assertEquals(Side.RIGHT, cfg.scrollerSide)
         assertEquals(true, cfg.showGridLabels)
+        assertEquals(false, cfg.onboarded)
         assertEquals(DrawerStyle.GRID, cfg.drawerStyle)
         assertEquals(7, cfg.favouritesLimit)
     }

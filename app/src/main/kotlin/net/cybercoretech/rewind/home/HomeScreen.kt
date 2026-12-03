@@ -43,6 +43,8 @@ import net.cybercoretech.rewind.model.Side
 import net.cybercoretech.rewind.model.addFavourite
 import net.cybercoretech.rewind.model.firstFreeCell
 import net.cybercoretech.rewind.model.placeApp
+import net.cybercoretech.rewind.onboarding.OnboardingScreen
+import net.cybercoretech.rewind.onboarding.PlatformAccess
 import net.cybercoretech.rewind.pages.HomeUiState
 import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.pages.PageHost
@@ -78,7 +80,9 @@ private val WallpaperScrim = Color.Black.copy(alpha = HomeScrimAlpha)
  * The whole home screen: the pages over the wallpaper, and on top of them, one at a time, the app drawer
  * (swipe up; swipe down focuses its search), the page edit sheet (long press on empty space), the settings
  * screen and the drawer's app menu. All state that is not the layout lives here. [homePressed] scrolls to the
- * home page and closes every overlay; [closeFolderSignal] closes an open grid folder.
+ * home page and closes every overlay; [closeFolderSignal] closes an open grid folder. While [access] is given and
+ * the config is not [RewindConfig.onboarded], onboarding covers everything: Home does not close it and the
+ * drawer and sheet cannot open.
  */
 @Composable
 fun HomeScreen(
@@ -89,8 +93,10 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     homePressed: Flow<Unit> = emptyFlow(),
     closeFolderSignal: Int = 0,
+    access: PlatformAccess? = null,
 ) {
     val config = ui.config
+    val onboarding = access != null && !config.onboarded
     val pager = rememberPageHostState(config)
     val latestConfig by rememberUpdatedState(config)
     val scope = rememberCoroutineScope()
@@ -143,7 +149,7 @@ fun HomeScreen(
             onDismissNotice = actions.dismissNotice,
             onSwipeUp = { openDrawer(search = false) },
             onSwipeDown = { openDrawer(search = true) },
-            swipeEnabled = overlayPages.isEmpty() && pickerPageId == null && !drawerOpen,
+            swipeEnabled = overlayPages.isEmpty() && pickerPageId == null && !drawerOpen && !onboarding,
         ) { page ->
             when (val content = page.content) {
                 is ListContent -> ListPage(
@@ -255,7 +261,21 @@ fun HomeScreen(
             )
         }
 
-        if (settingsOpen) SettingsScreen(config = config, onApply = actions.apply, onClose = { settingsOpen = false })
+        if (settingsOpen) SettingsScreen(
+            config = config,
+            onApply = actions.apply,
+            onClose = { settingsOpen = false },
+            isListenerEnabled = access?.isListenerEnabled,
+            onOpenListenerSettings = access?.openListenerSettings,
+        )
+
+        if (access != null && onboarding) OnboardingScreen(
+            isHomeRoleHeld = access.isHomeRoleHeld,
+            isListenerEnabled = access.isListenerEnabled,
+            onRequestHomeRole = access.requestHomeRole,
+            onOpenListenerSettings = access.openListenerSettings,
+            onFinish = { actions.apply { it.copy(onboarded = true) } },
+        )
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }

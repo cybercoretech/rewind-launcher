@@ -32,6 +32,7 @@ import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.Page
 import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.onboarding.PlatformAccess
 import net.cybercoretech.rewind.pages.HomeUiState
 import net.cybercoretech.rewind.pages.tileTag
 import org.junit.Assert.assertEquals
@@ -72,6 +73,8 @@ class HomeScreenTest {
 
     private val home = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+    private var access: PlatformAccess? = null
+
     private fun show(config: RewindConfig? = null, list: List<AppEntry> = entries) {
         if (config != null) ui = state(config, list)
         rule.setContent {
@@ -79,6 +82,7 @@ class HomeScreenTest {
                 ui = ui,
                 previews = emptyMap(),
                 homePressed = home,
+                access = access,
                 icons = net.cybercoretech.rewind.pages.IconLoader.None,
                 actions = HomeActions(
                     apply = { op -> ui = ui.copy(config = op(ui.config)) },
@@ -448,5 +452,48 @@ class HomeScreenTest {
         rule.waitForIdle()
         rule.onAllNodesWithTag("item-menu").assertCountEquals(0)
         rule.onNodeWithTag("app-drawer").assertExists()
+    }
+
+    // ---- onboarding ----
+
+    private val platform = PlatformAccess(
+        isHomeRoleHeld = { true }, isListenerEnabled = { true },
+        requestHomeRole = { it() }, openListenerSettings = {},
+    )
+
+    @Test fun onboardingShowsUntilTheConfigIsOnboarded() {
+        access = platform
+        show(gridHome())
+        rule.onNodeWithTag("onboarding-screen").assertExists()
+        rule.onNodeWithTag("onboarding-action").performClick() // "Done": both permission steps are hidden
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("onboarding-screen").assertCountEquals(0)
+        assertTrue(ui.config.onboarded)
+    }
+
+    @Test fun anOnboardedConfigShowsNoOnboarding() {
+        access = platform
+        show(gridHome().copy(onboarded = true))
+        rule.onAllNodesWithTag("onboarding-screen").assertCountEquals(0)
+    }
+
+    @Test fun drawerAndSheetCannotOpenOverOnboarding() {
+        access = platform
+        show(gridHome())
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("page-edit-sheet").assertCountEquals(0)
+        rule.onNodeWithTag("onboarding-screen").assertExists()
+    }
+
+    @Test fun homePressDoesNotCloseOnboarding() {
+        access = platform
+        show(gridHome())
+        home.tryEmit(Unit)
+        rule.waitForIdle()
+        rule.onNodeWithTag("onboarding-screen").assertExists()
     }
 }

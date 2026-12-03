@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -40,10 +41,13 @@ import net.cybercoretech.rewind.model.DrawerStyle
 import net.cybercoretech.rewind.model.FAVOURITES_RANGE
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.Side
+import net.cybercoretech.rewind.onboarding.rememberOnResume
 
 /**
  * The settings: drawer style, scroller side, grid labels and the favourites limit. Stateless: every change is an
  * op handed to [onApply] (the home screen runs it through the view model, so it is saved). Back or Close call [onClose].
+ * When [isListenerEnabled] and [onOpenListenerSettings] are given, a row shows whether notification previews are on
+ * and opens the system page where that is changed.
  */
 @Composable
 fun SettingsScreen(
@@ -51,6 +55,8 @@ fun SettingsScreen(
     onApply: ((RewindConfig) -> RewindConfig) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    isListenerEnabled: (() -> Boolean)? = null,
+    onOpenListenerSettings: (() -> Unit)? = null,
 ) {
     BackHandler(onBack = onClose)
     Column(
@@ -88,6 +94,21 @@ fun SettingsScreen(
             Text(stringResource(R.string.settings_grid_labels), Modifier.weight(1f), color = Color.White, fontSize = 16.sp)
             // The row is the control; the switch only shows its state.
             Switch(checked = config.showGridLabels, onCheckedChange = null)
+        }
+        if (isListenerEnabled != null && onOpenListenerSettings != null) {
+            val on by rememberOnResume(isListenerEnabled)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("settings-previews")
+                    .clickable(role = Role.Button, onClick = onOpenListenerSettings)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.settings_previews), Modifier.weight(1f), color = Color.White, fontSize = 16.sp)
+                Text(
+                    stringResource(if (on) R.string.settings_previews_on else R.string.settings_previews_off),
+                    Modifier.testTag("settings-previews-state"), color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp,
+                )
+            }
         }
         Section(R.string.settings_favourites_limit)
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
