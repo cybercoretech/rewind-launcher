@@ -16,8 +16,11 @@ Emulator: Rewind_Smoke_API_36, API 36 only (controller ruling R19; API 30 was no
 - [ ] Haptic tick on the scroller when the finger passes a letter.
 - [ ] Finger feel of the long-press versus the pager swipe on the Grid page.
 - [ ] Wallpaper scrim readability on a light wallpaper (List page text, status bar).
-- [ ] Edge-to-edge insets on every page under 3-button navigation (top clock and grid row 1 under the status bar, dock above the nav bar).
 - [ ] Keyboard show and hide in drawer search (no jump, list stays visible).
 - [ ] Tapping a notification preview opens it.
 - [ ] Home role prompt: the system dialog to make Rewind the default home appears and works.
 - [ ] Android 12+ splash with a transparent window: no white flash when opening Rewind from recents.
+
+## Verify after the M1 fix wave
+
+- [ ] Edge-to-edge insets on every page under 3-button navigation (top clock and grid row 1 under the status bar, dock above the nav bar). Fixed in code and checked on the API 36 emulator (gesture navigation); confirm with 3-button navigation on the S25.

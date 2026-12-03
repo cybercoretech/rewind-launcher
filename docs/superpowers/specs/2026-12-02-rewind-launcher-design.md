@@ -241,7 +241,7 @@ Asset rule: every wallpaper, sound and icon is original work or under a licence 
 |---|---|---|
 | **M0** | Scaffold, vendored Ghostdeck foundations, privacy gate, CI, the Scanline app icon, README/handoff | Builds in CI; can be set as default home |
 | **M1** | Page host + **List** and **Grid** pages, dock, drawer, search, onboarding | Usable daily on the S25 |
-| **M2** | Theme engine + **Phosphor, Neon Grid, Beveled**, fonts, icon packs, icon frames, **Rewind icon pack v1** | Switching packs changes the whole look |
+| **M2** | Theme engine + **Phosphor, Neon Grid, Beveled**, fonts, icon packs, icon frames, **Rewind icon pack v1** | Switching packs changes the whole look. Also: reorder favourites, dock editing, page reordering (deferred from M1, R20) |
 | **M3** | Widget pack part 1 (clocks, cassette, pager, battery), widget board page, Glance exports | Widgets work on Rewind and other launchers |
 | **M4** | Wallpapers, live wallpapers, sound packs, showcase page | Each M2 pack is complete with sound and wallpaper |
 | **M5** | Remaining six packs, widget pack part 2, screensavers, virtual pet, Easter eggs, boot splash | Full retro catalogue |
