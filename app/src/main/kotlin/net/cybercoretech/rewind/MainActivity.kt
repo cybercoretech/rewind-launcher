@@ -8,7 +8,6 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,10 +26,12 @@ import net.cybercoretech.rewind.apps.AndroidInstalledCheck
 import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
 import net.cybercoretech.rewind.data.ConfigStore
 import net.cybercoretech.rewind.home.HomeViewModel
+import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.pages.AndroidIconLoader
 import net.cybercoretech.rewind.pages.PageHost
 import net.cybercoretech.rewind.pages.animateToHome
+import net.cybercoretech.rewind.pages.grid.GridPage
 import net.cybercoretech.rewind.pages.list.ListPage
 import net.cybercoretech.rewind.pages.list.SwipeDir
 import net.cybercoretech.rewind.pages.rememberPageHostState
@@ -89,7 +90,15 @@ class MainActivity : ComponentActivity() {
                                 onOpenPreview = NotificationPreviews::open,
                                 swipeDirs = setOf(SwipeDir.RIGHT), // LEFT has no action, so it stays with the pager
                             )
-                            else -> Text(page.id, color = Color.White) // Task 10 replaces this placeholder
+                            is GridContent -> GridPage(
+                                content = content,
+                                apps = ui.apps,
+                                editing = false,
+                                onLaunch = viewModel::launch,
+                                onOpenFolder = {},
+                                onEditEvent = {}, // editing gestures arrive with Task 11
+                                icons = icons,
+                            )
                         }
                     }
                 }
