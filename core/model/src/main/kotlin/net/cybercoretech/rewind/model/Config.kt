@@ -1,0 +1,63 @@
+package net.cybercoretech.rewind.model
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+enum class DrawerStyle { LIST, GRID }
+
+@Serializable
+data class RewindConfig(
+    val schema: Int = 1,
+    val pages: List<Page>,
+    val homePageId: String,
+    val dock: List<AppKey> = emptyList(),
+    val drawerStyle: DrawerStyle = DrawerStyle.LIST,
+    val favouritesLimit: Int = 12,
+)
+
+val RewindJson: Json = Json {
+    ignoreUnknownKeys = false
+    classDiscriminator = "type"
+    encodeDefaults = true
+}
+
+private const val SUPPORTED_SCHEMA = 1
+private val FAVOURITES_RANGE = 1..30
+
+/** The first problem found, as a short human-readable string, or null when the config is valid. */
+fun RewindConfig.validationError(): String? {
+    if (schema != SUPPORTED_SCHEMA) return "schema $schema is not supported"
+    if (pages.isEmpty()) return "no pages"
+    if (favouritesLimit !in FAVOURITES_RANGE) return "favouritesLimit $favouritesLimit is outside 1..30"
+    val ids = pages.map { it.id }
+    ids.groupBy { it }.entries.firstOrNull { it.value.size > 1 }?.let { return "duplicate page id '${it.key}'" }
+    if (homePageId !in ids) return "homePageId '$homePageId' is not a page"
+    for (page in pages) {
+        val grid = page.content as? GridContent ?: continue
+        gridError(page.id, grid)?.let { return it }
+    }
+    return null
+}
+
+private fun gridError(pageId: String, grid: GridContent): String? {
+    val maxX = grid.columns * 2
+    val maxY = grid.rows * 2
+    for (item in grid.items) {
+        val c = item.cell
+        if (c.w < 1 || c.h < 1) return "page '$pageId' item '${item.id}' has an empty cell"
+        if (c.x < 0 || c.y < 0 || c.x + c.w > maxX || c.y + c.h > maxY) {
+            return "page '$pageId' item '${item.id}' is outside the grid"
+        }
+        if (item is FolderItem && item.apps.size < 2) return "page '$pageId' folder '${item.id}' has fewer than 2 apps"
+    }
+    for (i in grid.items.indices) {
+        for (j in i + 1 until grid.items.size) {
+            if (grid.items[i].cell.overlaps(grid.items[j].cell)) {
+                return "page '$pageId' items '${grid.items[i].id}' and '${grid.items[j].id}' overlap"
+            }
+        }
+    }
+    return null
+}
+
+private fun Cell.overlaps(o: Cell): Boolean = x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h
