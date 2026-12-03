@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+<defs>
+<linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22e6ff"/><stop offset=".5" stop-color="#9b6bff"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient>
+<mask id="scan"><rect width="108" height="108" fill="#fff"/><g fill="#000">
+<rect y="40" width="108" height="1.1"/><rect y="44" width="108" height="1.1"/><rect y="48" width="108" height="1.1"/><rect y="52" width="108" height="1.1"/><rect y="56" width="108" height="1.1"/><rect y="60" width="108" height="1.1"/><rect y="64" width="108" height="1.1"/></g></mask>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="sq"><rect width="108" height="108" rx="26"/></clipPath>
+</defs>
+<g clip-path="url(#sq)">
+<rect width="108" height="108" fill="#040308"/>
+<g filter="url(#glow)" fill="url(#neon)" mask="url(#scan)"><path d="M54 36 L32 53 L54 70 Z"/><path d="M77 36 L55 53 L77 70 Z"/></g>
+</g></svg>
