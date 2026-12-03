@@ -189,7 +189,7 @@ private fun HomeContent(
     }
     // Read off the main thread each time Settings or the chooser opens, so a pack installed meanwhile shows up.
     val iconPacksWanted = settingsOpen || iconsOpen
-    val installedIconPacks by produceState(emptyList<IconPack>(), iconPacksWanted) {
+    val installedIconPacks by produceState<List<IconPack>?>(null, iconPacksWanted) {
         if (iconPacksWanted) value = withContext(Dispatchers.IO) { runCatching { actions.installedIconPacks() }.getOrDefault(emptyList()) }
     }
     val themePacks by produceState(listOf(BuiltInPacks.PLAIN), themeOpen) {
@@ -380,7 +380,7 @@ private fun HomeContent(
         )
 
         if (iconsOpen) IconChooser(
-            installed = installedIconPacks,
+            installed = installedIconPacks.orEmpty(),
             choice = IconChoice.parse(config.iconChoice) ?: IconChoice.Rewind,
             onPick = { choice -> actions.apply { it.copy(iconChoice = choice.encode()) } },
             onClose = { iconsOpen = false },

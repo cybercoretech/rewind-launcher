@@ -54,8 +54,18 @@ class SettingsScreenTest {
     }
 
     @Test fun iconsRowShowsRewindForMissingPack() {
-        show(base.copy(iconChoice = IconChoice.External("gone").encode()))
+        rule.setContent {
+            SettingsScreen(
+                config = base.copy(iconChoice = IconChoice.External("gone").encode()), onApply = {}, onClose = {},
+                installedIconPacks = emptyList(),
+            )
+        }
         rule.onNodeWithTag("settings-icons-value", useUnmergedTree = true).assertTextEquals("Rewind")
+    }
+
+    @Test fun iconsRowShowsNoValueWhilePacksAreLoading() {
+        show(base.copy(iconChoice = IconChoice.External("gone").encode()))
+        rule.onNodeWithTag("settings-icons-value", useUnmergedTree = true).assertTextEquals("")
     }
 
     @Test fun iconsRowShowsInstalledPackLabel() {

@@ -72,7 +72,7 @@ class HomeViewModel(
     private val _state = MutableStateFlow<HomeUiState?>(null)
     val state: StateFlow<HomeUiState?> = _state
 
-    private val _catalogEvents = MutableSharedFlow<CatalogEvent>(extraBufferCapacity = 64)
+    private val _catalogEvents = MutableSharedFlow<CatalogEvent>(extraBufferCapacity = Int.MAX_VALUE)
 
     /** Every catalog event as it arrives (even before the first load); the themed icon cache drops what it makes stale. */
     val catalogEvents: SharedFlow<CatalogEvent> = _catalogEvents

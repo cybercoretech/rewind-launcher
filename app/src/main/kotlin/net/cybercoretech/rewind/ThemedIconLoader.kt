@@ -12,6 +12,7 @@ import net.cybercoretech.rewind.apps.icons.IconPackRepository
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.IconChoice
 import net.cybercoretech.rewind.pages.IconLoader
+import net.cybercoretech.rewind.theme.ThemePack
 import net.cybercoretech.rewind.theme.ui.R as ThemeR
 import net.cybercoretech.rewind.theme.ui.icons.ThemedIcons
 
@@ -53,11 +54,16 @@ private fun glyph(context: Context, name: String): Drawable? {
 }
 
 /**
- * [IconLoader] over [ThemedIcons]. [choice] must be set before [ThemedIcons.select] is called with the same choice, so a
- * recomposition triggered by the generation bump already sees whether frames carry their own tile.
+ * [IconLoader] over [ThemedIcons]. [select] records the choice before it selects, so a recomposition triggered by the
+ * generation bump already sees whether frames carry their own tile.
  */
 class ThemedIconLoader(private val icons: ThemedIcons) : IconLoader {
-    @Volatile var choice: IconChoice = IconChoice.Rewind
+    @Volatile private var choice: IconChoice = IconChoice.Rewind
+
+    fun select(pack: ThemePack, choice: IconChoice) {
+        this.choice = choice
+        icons.select(pack, choice)
+    }
 
     override fun load(key: AppKey, sizePx: Int): ImageBitmap? = icons.icon(key, sizePx)
     override val generation: StateFlow<Int> get() = icons.generation

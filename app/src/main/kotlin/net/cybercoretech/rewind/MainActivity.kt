@@ -100,18 +100,13 @@ class MainActivity : ComponentActivity() {
                 )
             }
             // The window shows the system wallpaper; HomeScreen puts a subtle scrim over it.
-            // One effect each: forward catalog events to the icon cache, and keep it on the config's pack and icon choice.
+            // One effect each: forward catalog events to the icon cache, and .
             LaunchedEffect(Unit) { viewModel.catalogEvents.collect(themedIcons::invalidateFor) }
-            val pack = state?.pack
-            val iconChoice = state?.config?.iconChoice
-            LaunchedEffect(pack, iconChoice) {
-                if (pack != null && iconChoice != null) {
-                    val choice = IconChoice.parse(iconChoice) ?: IconChoice.Rewind
-                    icons.choice = choice
-                    themedIcons.select(pack, choice)
-                }
-            }
             state?.let { ui ->
+                // Selected during the first composition (and on every later change), so no icon is drawn in a stale pack or choice.
+                remember(ui.pack, ui.config.iconChoice) {
+                    icons.select(ui.pack, IconChoice.parse(ui.config.iconChoice) ?: IconChoice.Rewind)
+                }
                 HomeScreen(
                     ui = ui,
                     previews = previews,

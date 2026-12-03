@@ -60,8 +60,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     isListenerEnabled: (() -> Boolean)? = null,
     onOpenListenerSettings: (() -> Unit)? = null,
-    /** The installed icon packs, to name the chosen one; empty until they have been read. */
-    installedIconPacks: List<IconPack> = emptyList(),
+    /** The installed icon packs, to name the chosen one; null until they have been read (the Icons row shows no value then). */
+    installedIconPacks: List<IconPack>? = null,
     onOpenTheme: () -> Unit = {},
     onOpenIcons: () -> Unit = {},
 ) {
@@ -140,7 +140,7 @@ fun SettingsScreen(
 
 /** The Icons row's value: the chosen pack's label, or Rewind when that pack is not installed. */
 @Composable
-private fun iconsLabel(encoded: String, installed: List<IconPack>): String = when (val choice = IconChoice.parse(encoded)) {
+private fun iconsLabel(encoded: String, installed: List<IconPack>?): String = if (installed == null) "" else when (val choice = IconChoice.parse(encoded)) {
     IconChoice.System -> stringResource(R.string.icons_system)
     is IconChoice.External -> installed.firstOrNull { it.packageName == choice.packageName }?.label ?: stringResource(R.string.icons_rewind)
     IconChoice.Rewind, null -> stringResource(R.string.icons_rewind)
