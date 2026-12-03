@@ -1,0 +1,240 @@
+package net.cybercoretech.rewind.home
+
+import android.graphics.Rect
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
+import net.cybercoretech.rewind.R
+import net.cybercoretech.rewind.apps.notifications.NotificationPreview
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.GridContent
+import net.cybercoretech.rewind.model.ListContent
+import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.model.Side
+import net.cybercoretech.rewind.model.addFavourite
+import net.cybercoretech.rewind.model.firstFreeCell
+import net.cybercoretech.rewind.model.placeApp
+import net.cybercoretech.rewind.pages.HomeUiState
+import net.cybercoretech.rewind.pages.IconLoader
+import net.cybercoretech.rewind.pages.PageHost
+import net.cybercoretech.rewind.pages.animateToHome
+import net.cybercoretech.rewind.pages.drawer.AppDrawer
+import net.cybercoretech.rewind.pages.grid.GridEditEvent
+import net.cybercoretech.rewind.pages.grid.GridPage
+import net.cybercoretech.rewind.pages.grid.edit.ItemMenu
+import net.cybercoretech.rewind.pages.grid.edit.MenuAction
+import net.cybercoretech.rewind.pages.grid.toOp
+import net.cybercoretech.rewind.pages.list.ListPage
+import net.cybercoretech.rewind.pages.list.SwipeDir
+import net.cybercoretech.rewind.pages.rememberPageHostState
+import net.cybercoretech.rewind.settings.SettingsScreen
+
+/** What the home screen asks of the app: the view model's operations and the activity's wallpaper launch. */
+class HomeActions(
+    val apply: ((RewindConfig) -> RewindConfig) -> Unit,
+    val launch: (AppKey, Rect?) -> Unit,
+    val appInfo: (AppKey) -> Unit,
+    val dismissNotice: () -> Unit,
+    val openPreview: (String) -> Unit,
+    /** Opens the system wallpaper chooser; false when nothing could handle it. */
+    val openWallpaperChooser: () -> Boolean,
+)
+
+/** Subtle scrim over the wallpaper so light text stays readable. */
+private val WallpaperScrim = Color.Black.copy(alpha = 0.3f)
+
+/**
+ * The whole home screen: the pages over the wallpaper, and on top of them, one at a time, the app drawer
+ * (swipe up; swipe down focuses its search), the page edit sheet (long press on empty space), the settings
+ * screen and the drawer's app menu. All state that is not the layout lives here. [homePressed] scrolls to the
+ * home page and closes every overlay; [closeFolderSignal] closes an open grid folder.
+ */
+@Composable
+fun HomeScreen(
+    ui: HomeUiState,
+    previews: Map<String, NotificationPreview>,
+    icons: IconLoader,
+    actions: HomeActions,
+    modifier: Modifier = Modifier,
+    homePressed: Flow<Unit> = emptyFlow(),
+    closeFolderSignal: Int = 0,
+) {
+    val config = ui.config
+    val pager = rememberPageHostState(config)
+    val latestConfig by rememberUpdatedState(config)
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+
+    var drawerOpen by remember { mutableStateOf(false) }
+    var drawerSearch by remember { mutableStateOf(false) }
+    var drawerMenuKey by remember { mutableStateOf<AppKey?>(null) }
+    var sheetPageId by remember { mutableStateOf<String?>(null) }
+    var pickerPageId by remember { mutableStateOf<String?>(null) }
+    var settingsOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        homePressed.collect {
+            drawerOpen = false
+            drawerMenuKey = null
+            sheetPageId = null
+            settingsOpen = false
+            pager.animateToHome(latestConfig)
+        }
+    }
+    fun say(text: String) { scope.launch { snackbar.showSnackbar(text) } }
+    val pageFull = stringResource(R.string.page_full)
+    val favouritesFull = stringResource(R.string.favourites_full)
+    val wallpaperFailed = stringResource(R.string.wallpaper_failed)
+    fun openDrawer(search: Boolean) {
+        drawerSearch = search
+        drawerOpen = true
+    }
+
+    Box(modifier.fillMaxSize().testTag("home-root").background(WallpaperScrim)) {
+        PageHost(
+            state = ui,
+            pagerState = pager,
+            icons = icons,
+            onLaunch = actions.launch,
+            onDismissNotice = actions.dismissNotice,
+            onSwipeUp = { openDrawer(search = false) },
+            onSwipeDown = { openDrawer(search = true) },
+        ) { page ->
+            when (val content = page.content) {
+                is ListContent -> ListPage(
+                    content = content,
+                    apps = ui.apps,
+                    visible = ui.visible,
+                    previews = previews,
+                    onLaunch = actions.launch,
+                    onSwipeAction = { key, dir ->
+                        when (dir) {
+                            SwipeDir.RIGHT -> actions.appInfo(key)
+                            SwipeDir.LEFT -> Unit // no action until the swipe actions are configurable
+                        }
+                    },
+                    onOpenPreview = actions.openPreview,
+                    swipeDirs = setOf(SwipeDir.RIGHT), // LEFT has no action, so it stays with the pager
+                    leftHanded = config.scrollerSide == Side.LEFT,
+                    onLongPressEmpty = { sheetPageId = page.id },
+                )
+                is GridContent -> GridPage(
+                    content = content,
+                    apps = ui.apps,
+                    editing = false,
+                    onLaunch = actions.launch,
+                    onOpenFolder = {},
+                    onEditEvent = { event ->
+                        when (event) {
+                            is GridEditEvent.AppInfo -> actions.appInfo(event.key)
+                            GridEditEvent.LongPressEmpty -> sheetPageId = page.id
+                            else -> event.toOp(page.id)?.let(actions.apply)
+                        }
+                    },
+                    showLabels = config.showGridLabels,
+                    icons = icons,
+                    active = pager.settledPage == config.pages.indexOfFirst { it.id == page.id },
+                    closeFolderSignal = closeFolderSignal,
+                    pickerApps = ui.visible,
+                    pickerOpen = pickerPageId == page.id,
+                    onPickerOpenChange = { open -> pickerPageId = if (open) page.id else null },
+                    snackbarHost = remember(page.id) { SnackbarHostState() },
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = drawerOpen,
+            enter = fadeIn() + slideInVertically { it / 8 },
+            exit = fadeOut() + slideOutVertically { it / 8 },
+        ) {
+            // The drawer covers the pages; its own taps are settled here so nothing underneath reacts.
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
+                AppDrawer(
+                    visible = ui.visible,
+                    style = config.drawerStyle,
+                    onLaunch = actions.launch,
+                    onLongPress = { drawerMenuKey = it },
+                    onClose = { drawerOpen = false },
+                    icons = icons,
+                    scrollerSide = config.scrollerSide,
+                    focusSearch = drawerSearch,
+                )
+            }
+        }
+
+        drawerMenuKey?.let { key ->
+            val current = config.pages.getOrNull(pager.currentPage)
+            val currentGrid = current?.takeIf { it.content is GridContent }
+            // Favourites go to the page you are on if it is a list, else the home list, else the first list.
+            val favouritePage = listOfNotNull(current, config.pages.firstOrNull { it.id == config.homePageId })
+                .plus(config.pages).firstOrNull { it.content is ListContent }
+            val closeAll = { drawerMenuKey = null; drawerOpen = false }
+            val actionsList = buildList {
+                if (favouritePage != null) add(MenuAction(stringResource(R.string.menu_add_favourite), "drawer-menu-favourite") {
+                    val list = favouritePage.content as ListContent
+                    if (key !in list.favourites && list.favourites.size >= config.favouritesLimit) say(favouritesFull)
+                    else actions.apply { it.addFavourite(favouritePage.id, key) }
+                    closeAll()
+                })
+                if (currentGrid != null) add(MenuAction(stringResource(R.string.menu_add_page), "drawer-menu-page") {
+                    val cell = firstFreeCell(currentGrid.content as GridContent)
+                    if (cell == null) say(pageFull) else actions.apply { it.placeApp(currentGrid.id, key, cell) }
+                    closeAll()
+                })
+                add(MenuAction(stringResource(R.string.menu_app_info), "drawer-menu-info") {
+                    actions.appInfo(key)
+                    closeAll()
+                })
+            }
+            ItemMenu(
+                title = ui.apps[key]?.label ?: "",
+                actions = actionsList,
+                onDismiss = { drawerMenuKey = null },
+            )
+        }
+
+        sheetPageId?.let { id ->
+            PageEditSheet(
+                config = config,
+                pageId = id,
+                onApply = actions.apply,
+                onAddApp = { pickerPageId = id },
+                onWallpaper = { if (!actions.openWallpaperChooser()) say(wallpaperFailed) },
+                onSettings = { settingsOpen = true },
+                onDismiss = { sheetPageId = null },
+            )
+        }
+
+        if (settingsOpen) SettingsScreen(config = config, onApply = actions.apply, onClose = { settingsOpen = false })
+
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
+    }
+}

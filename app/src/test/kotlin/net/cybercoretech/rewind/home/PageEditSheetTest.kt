@@ -1,0 +1,149 @@
+package net.cybercoretech.rewind.home
+
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.performClick
+import net.cybercoretech.rewind.model.GridContent
+import net.cybercoretech.rewind.model.ListContent
+import net.cybercoretech.rewind.model.Page
+import net.cybercoretech.rewind.model.PageType
+import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.model.convertPage
+import net.cybercoretech.rewind.model.removePage
+import net.cybercoretech.rewind.model.setHome
+import net.cybercoretech.rewind.model.setShowDock
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w360dp-h800dp") // Robolectric's SDK ceiling; a tall screen so every row is on it
+class PageEditSheetTest {
+    @get:Rule val rule = createComposeRule()
+
+    private val list = Page("l", ListContent(emptyList()))
+    private val grid = Page("g", GridContent(items = emptyList()))
+    private val two = RewindConfig(pages = listOf(list, grid), homePageId = "l")
+    private val one = RewindConfig(pages = listOf(list), homePageId = "l")
+
+    private val ops = mutableListOf<(RewindConfig) -> RewindConfig>()
+    private var addApp = 0
+    private var wallpaper = 0
+    private var settings = 0
+    private var dismissed = 0
+
+    private fun show(config: RewindConfig, pageId: String) = rule.setContent {
+        PageEditSheet(
+            config = config, pageId = pageId,
+            onApply = { ops += it },
+            onAddApp = { addApp++ }, onWallpaper = { wallpaper++ }, onSettings = { settings++ }, onDismiss = { dismissed++ },
+        )
+    }
+
+    @Test fun removeDisabledOnLastPage() {
+        show(one, "l")
+        rule.onNodeWithTag("sheet-remove").assertIsNotEnabled()
+        rule.onNodeWithTag("sheet-remove").performClick()
+        assertTrue(ops.isEmpty())
+    }
+
+    @Test fun removeEnabledWithTwoPagesAndCallsRemovePage() {
+        show(two, "g")
+        rule.onNodeWithTag("sheet-remove").assertIsEnabled().performClick()
+        assertEquals(two.removePage("g"), ops.single()(two))
+        assertEquals(1, dismissed)
+    }
+
+    @Test fun removingTheHomePageMovesHomePerTheOp() {
+        show(two, "l")
+        rule.onNodeWithTag("sheet-remove").performClick()
+        val next = ops.single()(two)
+        assertEquals(two.removePage("l"), next)
+        assertEquals("g", next.homePageId)
+    }
+
+    @Test fun convertCallsConvertPage() {
+        show(two, "l")
+        rule.onNodeWithText("Change to Grid").performClick()
+        assertEquals(two.convertPage("l", PageType.GRID), ops.single()(two))
+    }
+
+    @Test fun gridPageOffersChangeToList() {
+        show(two, "g")
+        rule.onNodeWithText("Change to List").performClick()
+        assertEquals(two.convertPage("g", PageType.LIST), ops.single()(two))
+    }
+
+    @Test fun makeHomeSetsHome() {
+        show(two, "g")
+        rule.onNodeWithTag("sheet-home").assertIsEnabled().performClick()
+        assertEquals(two.setHome("g"), ops.single()(two))
+        assertEquals("g", ops.single()(two).homePageId)
+    }
+
+    @Test fun makeHomeDisabledOnTheHomePage() {
+        show(two, "l")
+        rule.onNodeWithTag("sheet-home").assertIsNotEnabled()
+    }
+
+    @Test fun addPageAddsSameTypeAfterThisOne() {
+        show(two, "g")
+        rule.onNodeWithTag("sheet-add-page").performClick()
+        val next = ops.single()(two)
+        assertEquals(3, next.pages.size)
+        assertEquals("g", next.pages[1].id)
+        assertTrue(next.pages[2].content is GridContent)
+    }
+
+    @Test fun addPageOnListPageAddsAList() {
+        show(two, "l")
+        rule.onNodeWithTag("sheet-add-page").performClick()
+        val next = ops.single()(two)
+        assertEquals("l", next.pages[0].id)
+        assertTrue(next.pages[1].content is ListContent)
+        assertEquals("g", next.pages[2].id)
+    }
+
+    @Test fun dockToggleShowsTheOppositeLabel() {
+        show(two, "l")
+        rule.onNodeWithText("Hide dock").performClick()
+        assertEquals(two.setShowDock("l", false), ops.single()(two))
+    }
+
+    @Test fun dockToggleOnAHiddenDockShowsIt() {
+        val hidden = two.setShowDock("l", false)
+        show(hidden, "l")
+        rule.onNodeWithText("Show dock").performClick()
+        assertEquals(hidden.setShowDock("l", true), ops.single()(hidden))
+    }
+
+    @Test fun addAppIsFirstRowOnGridPagesOnly() {
+        show(two, "g")
+        rule.onNodeWithTag("sheet-add-app").performClick()
+        assertEquals(1, addApp)
+        assertEquals(1, dismissed)
+    }
+
+    @Test fun listPagesHaveNoAddApp() {
+        show(two, "l")
+        rule.onAllNodesWithTag("sheet-add-app").assertCountEquals(0)
+    }
+
+    @Test fun wallpaperAndSettingsAreCallbacks() {
+        show(two, "l")
+        rule.onNodeWithTag("sheet-wallpaper").performClick()
+        rule.onNodeWithTag("sheet-settings").performClick()
+        assertEquals(1, wallpaper)
+        assertEquals(1, settings)
+        assertTrue(ops.isEmpty())
+    }
+}

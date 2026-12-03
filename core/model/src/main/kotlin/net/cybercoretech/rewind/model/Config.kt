@@ -36,7 +36,8 @@ val RewindJson: Json = Json {
 }
 
 private const val SUPPORTED_SCHEMA = 1
-private val FAVOURITES_RANGE = 1..30
+/** The favourites limit [RewindConfig.validationError] accepts; the settings stepper stays inside it. */
+val FAVOURITES_RANGE = 1..30
 private val GRID_SIZE_RANGE = 1..12
 
 /** The first problem found, as a short human-readable string, or null when the config is valid. */
