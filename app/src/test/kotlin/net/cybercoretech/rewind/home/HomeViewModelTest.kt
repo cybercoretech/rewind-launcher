@@ -12,6 +12,9 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import net.cybercoretech.rewind.apps.AppLauncher
 import net.cybercoretech.rewind.apps.DefaultAppsResolver
 import net.cybercoretech.rewind.apps.InstalledCheck
@@ -158,5 +161,34 @@ class HomeViewModelTest {
         advanceTimeBy(2000)
         runCurrent()
         assertEquals(listOf(dialer), loaded().dock)
+    }
+
+    @Test fun saveFailureShowsNoticeAndKeepsLatestConfig() = scope.runTest {
+        File(tmp.root, "files/config.json.tmp").mkdirs() // the temp file cannot be created: every save throws
+        val vm = vm()
+        runCurrent()
+        assertEquals(SAVE_FAILED_NOTICE, vm.state.value!!.notice)
+        vm.apply { it.copy(favouritesLimit = 9) }
+        runCurrent()
+        assertEquals(9, vm.state.value!!.config.favouritesLimit)
+        assertEquals(SAVE_FAILED_NOTICE, vm.state.value!!.notice)
+        // the loop survived the failures: it still saves once the problem is gone
+        File(tmp.root, "files/config.json.tmp").delete()
+        vm.apply { it.copy(favouritesLimit = 8) }
+        runCurrent()
+        assertEquals(8, loaded().favouritesLimit)
+    }
+
+    @Test fun pendingSaveIsFlushedWhenViewModelIsCleared() = scope.runTest {
+        val owner = ViewModelStore()
+        val vm = ViewModelProvider(owner, object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = vm() as T
+        })[HomeViewModel::class.java]
+        runCurrent()
+        vm.apply { it.copy(favouritesLimit = 5) }
+        owner.clear() // before the saves loop ran
+        runCurrent()
+        assertEquals(5, loaded().favouritesLimit)
     }
 }

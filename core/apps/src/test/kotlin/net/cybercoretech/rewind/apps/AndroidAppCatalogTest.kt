@@ -28,6 +28,17 @@ import org.robolectric.annotation.Config
 class AndroidAppCatalogTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
+    /** The flow is cold: every subscription starts with a Snapshot per profile, so a late subscriber misses nothing. */
+    @Test fun everySubscriptionStartsWithSnapshot() {
+        repeat(2) {
+            val events = mutableListOf<CatalogEvent>()
+            val job = AndroidAppCatalog(ctx).events.onEach { events += it }.launchIn(TestScope(UnconfinedTestDispatcher()))
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(events.any { it is CatalogEvent.Snapshot })
+            job.cancel()
+        }
+    }
+
     @Test fun unlockSnapshotRunsOffMainThread() {
         val queued = mutableListOf<Runnable>()
         val executor = Executor { queued += it } // stands in for the background thread: nothing runs inline

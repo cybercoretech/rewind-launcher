@@ -4,14 +4,17 @@ import android.graphics.Rect
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.io.IOException
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.cybercoretech.rewind.apps.AppLauncher
@@ -63,24 +66,41 @@ class HomeViewModel(
     @Volatile private var persist = true
     private var pruned = false
     private var pruneJob: Job? = null
-    private val saves = Channel<RewindConfig>(Channel.CONFLATED)
+    /** The newest config not yet written; a signal wakes the saves loop. Not a channel of configs: an element handed to a suspended receiver would be lost if the scope is cancelled first. */
+    private val pending = AtomicReference<RewindConfig?>(null)
+    private val saveSignal = Channel<Unit>(Channel.CONFLATED)
+
+    private fun save(config: RewindConfig) {
+        pending.set(config)
+        saveSignal.trySend(Unit)
+    }
 
     init {
         viewModelScope.launch(io) {
-            for (config in saves) {
-                if (!persist) continue
-                try {
-                    store.save(config)
-                } catch (e: IOException) {
-                    Log.w(TAG, "Saving the layout failed", e)
-                    _state.value = _state.value?.copy(notice = SAVE_FAILED_NOTICE)
-                }
-            }
+            for (signal in saveSignal) pending.getAndSet(null)?.let(::saveQuietly)
         }
         viewModelScope.launch {
             start()
             catalog.events.collect(::onEvent)
         }
+    }
+
+    /** Never throws: one bad save must not end the saves loop or crash the app. Runs on [io]. */
+    private fun saveQuietly(config: RewindConfig) {
+        if (!persist) return
+        try {
+            store.save(config)
+        } catch (e: Exception) {
+            Log.w(TAG, "Saving the layout failed", e)
+            // update is atomic: a plain read-modify-write here (io thread) could overwrite a newer state from main.
+            _state.update { it?.copy(notice = SAVE_FAILED_NOTICE) }
+        }
+    }
+
+    /** The scope is cancelled before this runs, so a change still waiting in the channel is saved here. */
+    override fun onCleared() {
+        val unsaved = pending.getAndSet(null) ?: return
+        CoroutineScope(io + NonCancellable).launch { saveQuietly(unsaved) }
     }
 
     private suspend fun start() {
@@ -94,7 +114,7 @@ class HomeViewModel(
         }
         persist = loaded.persist
         publish(loaded.config, loaded.notice)
-        if (loaded.save) saves.trySend(loaded.config)
+        if (loaded.save) save(loaded.config)
     }
 
     private class Startup(val config: RewindConfig, val notice: String?, val save: Boolean, val persist: Boolean = true)
@@ -113,7 +133,7 @@ class HomeViewModel(
         catalogState = catalogState.reduce(event)
         val next = current.config.reconcile(event, catalogState)
         publish(next)
-        if (next != current.config) saves.trySend(next)
+        if (next != current.config) save(next)
         if (event is CatalogEvent.Snapshot && !pruned) {
             pruneJob?.cancel()
             pruneJob = viewModelScope.launch {
@@ -123,7 +143,7 @@ class HomeViewModel(
                 val cleaned = config.pruneUninstalled(catalogState) { pkg, user -> installed.isInstalled(pkg, user) }
                 if (cleaned != config) {
                     publish(cleaned)
-                    saves.trySend(cleaned)
+                    save(cleaned)
                 }
             }
         }
@@ -135,7 +155,7 @@ class HomeViewModel(
         val next = op(current.config)
         if (next == current.config) return
         publish(next)
-        saves.trySend(next)
+        save(next)
     }
 
     fun launch(key: AppKey, bounds: Rect?) = launcher.launch(key, bounds)
