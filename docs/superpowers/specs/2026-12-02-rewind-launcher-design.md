@@ -1,7 +1,7 @@
 # Rewind Launcher: Design Spec
 
 > **Name:** **Rewind Launcher** **(owner, 2026-12-02)**. Name check on 2026-12-02: no Android launcher called Rewind was found on the web or F-Droid. Rewind.ai is an unrelated AI app in a different category. `rewind-launcher.pages.dev` had no DNS record (free) at the time of the check.
-> **Date:** 2026-12-02 · **Revision:** 1 · **Status:** draft, waiting for the owner's review
+> **Date:** 2026-12-02 · **Revision:** 2 (rev 2: owner answered the open questions: no weather add-on, no gesture screen lock, no Nova backup import, shared library named `rewind-ghost`) · **Status:** open questions resolved; waiting for the owner's approval of the spec
 > **Owner:** darkstardevx · **Org:** cybercoretech · **Repo:** https://github.com/cybercoretech/rewind-launcher (public, created by the owner 2026-12-02) · **Site:** `rewind-launcher.pages.dev` (Cloudflare Pages)
 > **First device:** Samsung Galaxy S25 (One UI)
 
@@ -45,6 +45,7 @@ A home screen with the calm, one-handed feel of a minimal list launcher, the dep
 - Context-aware layout switching, command bar and AI (that's Ghostdeck's territory).
 - Online theme store, accounts, sync.
 - Tablet and foldable layouts (later).
+- **Not planned (owner, rev 2):** a weather widget or weather add-on, a gesture to lock the screen, importing Nova backup files.
 
 ### Anti-goals (shipping any of these counts as failure)
 - **Copying real products.** No recreations of Windows, Mac OS, Nintendo, Game Boy, Tamagotchi or other real products: no names, logos, artwork, sounds or exact layouts. Every pack is an original style inspired by an era.
@@ -81,7 +82,7 @@ Logic in `:core:*` has no Android UI imports, so it can be unit-tested on the JV
 
 ### 4.2 Sharing code with Ghostdeck
 - **v1: vendor, don't block.** Copy the relevant Ghostdeck code (app loading, Private Space handling, AppWidget host, theme engine basics, `tools/privacy-gate.sh`) into Rewind, each file noting its Ghostdeck source commit. Both projects are GPL-3.0 under the same owner. This keeps Rewind from waiting on Ghostdeck's M2.
-- **Later: extract.** Once both apps are stable, move the shared parts into a common library (name to be chosen with the owner) used by both.
+- **Later: extract.** Once both apps are stable, move the shared parts into a common library, **`rewind-ghost`** **(owner, rev 2)**, used by both. Name check on 2026-12-02: no repo of that name in cybercoretech or the local workspace; only small unrelated personal repos on GitHub.
 - *This differs from the first plan (extract shared modules first). Reason: extracting now would mean refactoring Ghostdeck mid-M2.*
 
 ### 4.3 Privacy rails
@@ -109,8 +110,8 @@ The home screen is a row of pages you swipe between. **Each page picks its own l
 - **Edit mode:** long-press empty space → change page type, add widgets, wallpaper, theme.
 
 ### 5.2 Defaults on first run
-- Page 1: **List** (home). Page 2: **Grid**, imported from the current launcher's layout where possible. Otherwise empty with the dock pre-filled from the most used apps.
-- *Importing a Nova backup file is a stretch goal; it needs a reverse look at the format and may not be worth it.*
+- Page 1: **List** (home). Page 2: **Grid**, with the dock pre-filled from the most used apps.
+- No importing of other launchers' backup files (owner, rev 2). Rewind's own backup/restore (§8) covers moving between phones.
 
 ### 5.3 List page details
 - Favourites: drag to reorder, up to ~12 by default.
@@ -177,7 +178,6 @@ Every widget is a Compose component on Rewind's pages **and** a Glance widget ot
 | Calendar printout | Dot-matrix look; READ_CALENDAR asked on demand | M5 |
 | System monitor | RAM/storage LED bars (CPU % isn't readable by apps on modern Android, so no CPU bar) | M5 |
 | Sticky notes / to-do | Stored locally | M5 |
-| Weather "channel" | **Needs network**, so it comes from an optional add-on APK, never the core | Later |
 | Virtual pet | Original creature; reacts to unlocks and the time of day. No step data in v1 | M5 |
 
 **Performance guardrails:** widgets on hidden pages don't animate; shaders render only while visible; Glance widgets update on events, not timers, wherever possible.
@@ -187,8 +187,7 @@ Every widget is a Compose component on Rewind's pages **and** a Glance widget ot
 ## 8. Power layer
 
 - **Icon packs:** read the standard `appfilter.xml` format used by existing packs; per-app icon override; the theme's icon frame for apps a pack doesn't cover.
-- **Gestures:** swipe up/down, double-tap, pinch, two-finger swipes, each mapped to an action (drawer, search, notifications, lock screen*, a specific app, change page, change theme).
-  *Locking the screen without an accessibility service requires Device Admin, which can't lock with biometrics. Offer it with that warning, or leave it out. Never use AccessibilityService.*
+- **Gestures:** swipe up/down, double-tap, pinch, two-finger swipes, each mapped to an action (drawer, search, notifications, a specific app, change page, change theme). **No lock-screen gesture** (owner, rev 2): it would need Device Admin, which breaks biometric unlock. Never use AccessibilityService.
 - **Folders:** grid and list styles, themed.
 - **Hidden apps** and **Private Space / work profile** support (from Ghostdeck).
 - **Backup/restore:** export the whole setup (pages, packs in use, settings) to one file; scheduled export through SAF.
@@ -258,10 +257,7 @@ Per the owner's standing rule: rich README with custom emojis, `AGENT_HANDOFF.md
 
 ## 14. Open questions for the owner
 
-1. Should the weather widget ship at all, given it needs a network add-on?
-2. Device Admin screen lock: offer it with the biometrics warning, or leave it out?
-3. Nova backup import: worth a stretch goal, or skip?
-4. Shared library name for the later Ghostdeck/Rewind extraction (choose together, after a clash check).
+All rev 1 questions answered by the owner on 2026-12-02 (see §15). None open.
 
 ---
 
@@ -275,3 +271,7 @@ Per the owner's standing rule: rich README with custom emojis, `AGENT_HANDOFF.md
 | 2026-12-02 | 80s/90s theme packs; first three Phosphor, Neon Grid, Beveled | owner (focus) / Claude (packs) |
 | 2026-12-02 | Built-in widget pack, also exported via Glance | owner (pack) / Claude (Glance) |
 | 2026-12-02 | Vendor Ghostdeck code in v1, extract a shared library later | Claude |
+| 2026-12-02 | No weather widget or add-on | owner |
+| 2026-12-02 | No gesture screen lock | owner |
+| 2026-12-02 | No Nova backup import | owner |
+| 2026-12-02 | Shared library name **`rewind-ghost`** | owner |
