@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original glyph drawn for Rewind (GPL-3.0-or-later). 24 x 24 viewport, flat white fill, 2 units clear of every edge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M3 4H21V20H3ZM5 6H19V18H5Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M6.5 17L10.5 11L13.2 15L15 12.5L17.5 17Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M14.5 9A1.5 1.5 0 1 1 17.5 9A1.5 1.5 0 1 1 14.5 9Z" />
+</vector>

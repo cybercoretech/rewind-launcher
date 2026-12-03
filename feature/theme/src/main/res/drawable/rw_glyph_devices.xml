@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original glyph drawn for Rewind (GPL-3.0-or-later). 24 x 24 viewport, flat white fill, 2 units clear of every edge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M8.8 12A3.2 3.2 0 1 1 15.2 12A3.2 3.2 0 1 1 8.8 12Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M2.5 5A2.5 2.5 0 1 1 7.5 5A2.5 2.5 0 1 1 2.5 5Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M16.5 5A2.5 2.5 0 1 1 21.5 5A2.5 2.5 0 1 1 16.5 5Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M2.5 19A2.5 2.5 0 1 1 7.5 19A2.5 2.5 0 1 1 2.5 19Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M16.5 19A2.5 2.5 0 1 1 21.5 19A2.5 2.5 0 1 1 16.5 19Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M6.16 7.44L9.16 10.44L10.44 9.16L7.44 6.16Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M16.56 6.16L13.56 9.16L14.84 10.44L17.84 7.44Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M7.44 17.84L10.44 14.84L9.16 13.56L6.16 16.56Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="nonZero"
+        android:pathData="M17.84 16.56L14.84 13.56L13.56 14.84L16.56 17.84Z" />
+</vector>

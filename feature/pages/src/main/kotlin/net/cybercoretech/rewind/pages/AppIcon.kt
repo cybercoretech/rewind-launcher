@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -121,7 +122,8 @@ private class CoordsHolder {
 @Composable
 fun AppImage(key: AppKey, size: Dp, icons: IconLoader) {
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val bitmap by produceState<ImageBitmap?>(null, key, px) {
+    val generation by icons.generation.collectAsState()
+    val bitmap by produceState<ImageBitmap?>(null, key, px, generation) {
         value = withContext(Dispatchers.Default) { icons.load(key, px) }
     }
     Box(Modifier.size(size).background(RewindTheme.current.tokens.text.copy(alpha = 0.08f), RoundedCornerShape(size * 0.22f))) {

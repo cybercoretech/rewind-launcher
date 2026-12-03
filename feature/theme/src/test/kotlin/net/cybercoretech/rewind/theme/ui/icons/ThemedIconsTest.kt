@@ -1,0 +1,243 @@
+package net.cybercoretech.rewind.theme.ui.icons
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.test.core.app.ApplicationProvider
+import net.cybercoretech.rewind.apps.icons.IconPackRepository
+import net.cybercoretech.rewind.catalog.CatalogEvent
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.IconChoice
+import net.cybercoretech.rewind.theme.ui.bundledPack
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private const val SENTINEL = 0xFF00AA00.toInt()
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "mdpi")
+class ThemedIconsTest {
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+    private val neon = bundledPack("neon-grid")
+    private val phosphor = bundledPack("phosphor")
+    private val pKey = AppKey("p", "p.Main", 0L)
+    private val qKey = AppKey("q", "q.Main", 0L)
+
+    private var systemCalls = 0
+    private var systemResult: () -> Drawable? = { ColorDrawable(SENTINEL) }
+
+    private fun icons(
+        roles: Map<String, String> = mapOf("phone" to "p"),
+        external: IconPackRepository? = null,
+        filter: Map<Pair<String, String>, String> = emptyMap(),
+    ) = ThemedIcons(
+        system = { _, _ -> systemCalls++; systemResult() },
+        glyphDrawable = { ColorDrawable(Color.WHITE) },
+        filter = filter,
+        roles = { roles },
+        external = external,
+    )
+
+    private fun ImageBitmap.px(x: Int, y: Int) = asAndroidBitmap().getPixel(x, y)
+
+    @Test
+    fun rewindChoiceUsesGlyphForRoleApp() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        val glyph = t.icon(pKey, 96)!!
+        val unmatched = t.icon(qKey, 96)!!
+        assertTrue("glyph icon must not show the system colour", glyph.px(48, 48) != SENTINEL && glyph.px(40, 40) != SENTINEL)
+        assertEquals("system icon is framed at 72 %", SENTINEL, unmatched.px(48, 48))
+        assertEquals("the frame is transparent at the corner", 0, Color.alpha(unmatched.px(0, 0)))
+    }
+
+    @Test
+    fun filterMatchesAlsoUseTheGlyph() {
+        val t = icons(roles = emptyMap(), filter = mapOf(("q" to "q.Main") to "rw_glyph_store"))
+            .apply { select(neon, IconChoice.Rewind) }
+        assertTrue(t.icon(qKey, 96)!!.px(48, 48) != SENTINEL)
+    }
+
+    @Test
+    fun systemChoiceIsUnframed() {
+        val t = icons().apply { select(neon, IconChoice.System) }
+        assertEquals(SENTINEL, t.icon(pKey, 96)!!.px(0, 0))
+        assertEquals(SENTINEL, t.icon(qKey, 96)!!.px(95, 95))
+    }
+
+    @Test
+    fun missingExternalPackRendersRewind() {
+        val gone = object : IconPackRepository(ctx) {
+            override fun load(pack: String) = emptyMap<Pair<String, String>, String>()
+        }
+        val t = icons(external = gone)
+        t.select(neon, IconChoice.External("gone"))
+        val external = t.icon(pKey, 96)!!
+        t.select(neon, IconChoice.Rewind)
+        val rewind = t.icon(pKey, 96)!!
+        assertTrue(external.asAndroidBitmap().sameAs(rewind.asAndroidBitmap()))
+    }
+
+    @Test
+    fun nullExternalRepositoryRendersRewind() {
+        val t = icons(external = null)
+        t.select(neon, IconChoice.External("anything"))
+        val external = t.icon(pKey, 96)!!
+        t.select(neon, IconChoice.Rewind)
+        assertTrue(external.asAndroidBitmap().sameAs(t.icon(pKey, 96)!!.asAndroidBitmap()))
+    }
+
+    @Test
+    fun externalPackDrawableIsDrawnIn72PercentOfTheFrame() {
+        val packIcon = ColorDrawable(Color.MAGENTA)
+        val repo = object : IconPackRepository(ctx) {
+            override fun load(pack: String) = mapOf(("p" to "p.Main") to "pack_phone")
+            override fun drawable(pack: String, name: String): Drawable? = packIcon.takeIf { name == "pack_phone" }
+        }
+        val t = icons(external = repo).apply { select(neon, IconChoice.External("pack")) }
+        val bmp = t.icon(pKey, 96)!!
+        assertEquals(Color.MAGENTA, bmp.px(48, 48))
+        assertEquals(Color.MAGENTA, bmp.px(14, 48)) // 72 % of 96 = 69 px wide, from x = 13
+        assertTrue(bmp.px(8, 48) != Color.MAGENTA)
+        // An app the pack does not cover renders the Rewind way (system icon, framed).
+        assertEquals(SENTINEL, t.icon(qKey, 96)!!.px(48, 48))
+    }
+
+    @Test
+    fun catalogEventEvictsPackage() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        t.icon(pKey, 96)
+        t.icon(pKey, 96)
+        assertEquals(1, systemCalls)
+        val before = t.generation.value
+        t.invalidateFor(CatalogEvent.PackageUpserted(0L, "p", emptyList()))
+        assertEquals(before + 1, t.generation.value)
+        t.icon(pKey, 96)
+        assertEquals(2, systemCalls)
+    }
+
+    @Test
+    fun invalidationOnlyTouchesThatPackageAndUser() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        t.icon(pKey, 96)
+        t.icon(qKey, 96)
+        t.icon(AppKey("p", "p.Main", 10L), 96)
+        assertEquals(3, systemCalls)
+        t.invalidate(0L, "p")
+        t.icon(qKey, 96)
+        t.icon(AppKey("p", "p.Main", 10L), 96)
+        assertEquals("other package and other user stay cached", 3, systemCalls)
+        t.icon(pKey, 96)
+        assertEquals(4, systemCalls)
+        t.invalidate(0L, null)
+        t.icon(qKey, 96)
+        assertEquals(5, systemCalls)
+    }
+
+    @Test
+    fun eventMappingMatchesGhostdeck() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        val g0 = t.generation.value
+        t.invalidateFor(CatalogEvent.PackageRemoved(0L, "p"))
+        t.invalidateFor(CatalogEvent.PackagesUnavailable(0L, listOf("p", "q")))
+        assertEquals(g0 + 3, t.generation.value)
+        t.invalidateFor(CatalogEvent.ProfileAvailability(0L, available = false))
+        assertEquals("a profile going away changes nothing", g0 + 3, t.generation.value)
+        t.invalidateFor(CatalogEvent.ProfileAvailability(0L, available = true))
+        t.invalidateFor(CatalogEvent.Snapshot(0L, net.cybercoretech.rewind.catalog.ProfileKind.PERSONAL, emptyList()))
+        assertEquals(g0 + 5, t.generation.value)
+    }
+
+    @Test
+    fun selectingNewPackEvictsAll() {
+        val t = icons()
+        t.select(neon, IconChoice.Rewind)
+        t.icon(pKey, 96)
+        val g = t.generation.value
+        t.select(phosphor, IconChoice.Rewind)
+        assertEquals(g + 1, t.generation.value)
+        t.icon(pKey, 96)
+        assertEquals("re-rendered after the pack changed", 2, systemCalls)
+    }
+
+    @Test
+    fun selectingTheSameThingChangesNothing() {
+        val t = icons()
+        t.select(neon, IconChoice.Rewind)
+        t.icon(pKey, 96)
+        val g = t.generation.value
+        t.select(neon, IconChoice.Rewind)
+        assertEquals(g, t.generation.value)
+        t.icon(pKey, 96)
+        assertEquals(1, systemCalls)
+    }
+
+    @Test
+    fun changingTheChoiceAloneEvictsAll() {
+        val t = icons()
+        t.select(neon, IconChoice.Rewind)
+        t.icon(pKey, 96)
+        t.select(neon, IconChoice.System)
+        assertEquals(SENTINEL, t.icon(pKey, 96)!!.px(0, 0))
+    }
+
+    @Test
+    fun rolesAreResolvedOncePerSelection() {
+        var calls = 0
+        val t = ThemedIcons({ _, _ -> ColorDrawable(SENTINEL) }, { ColorDrawable(Color.WHITE) }, emptyMap(), { calls++; emptyMap() }, null)
+        t.select(neon, IconChoice.Rewind)
+        assertEquals("lazy: not before the first icon", 0, calls)
+        t.icon(pKey, 48); t.icon(qKey, 48); t.icon(pKey, 64)
+        assertEquals(1, calls)
+        t.select(phosphor, IconChoice.Rewind)
+        t.icon(pKey, 48)
+        assertEquals("refreshed after a pack switch", 2, calls)
+    }
+
+    @Test
+    fun nullSystemDrawableNotCached() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        systemResult = { null }
+        assertNull(t.icon(pKey, 96))
+        systemResult = { ColorDrawable(SENTINEL) }
+        assertNotNull(t.icon(pKey, 96))
+        assertEquals(2, systemCalls)
+    }
+
+    @Test
+    fun nullSystemDrawableAlsoMeansNullForEveryChoice() {
+        systemResult = { null }
+        val t = icons()
+        for (choice in listOf(IconChoice.Rewind, IconChoice.System, IconChoice.External("x"))) {
+            t.select(neon, choice)
+            assertNull("$choice", t.icon(pKey, 96))
+        }
+    }
+
+    @Test
+    fun cacheHandsBackTheSameBitmap() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        assertSame(t.icon(pKey, 96), t.icon(pKey, 96))
+    }
+
+    @Test
+    fun byteBudgetEvictsTheLeastRecentlyUsed() {
+        val t = ThemedIcons({ _, _ -> systemCalls++; ColorDrawable(SENTINEL) }, { null }, emptyMap(), { emptyMap() }, null, maxBytes = 2 * 32 * 32 * 4)
+        t.select(neon, IconChoice.System)
+        t.icon(AppKey("a", "A", 0L), 32); t.icon(AppKey("b", "B", 0L), 32); t.icon(AppKey("c", "C", 0L), 32)
+        assertEquals(3, systemCalls)
+        t.icon(AppKey("a", "A", 0L), 32) // evicted by c
+        assertEquals(4, systemCalls)
+    }
+}

@@ -7,17 +7,24 @@ import android.graphics.Canvas
 import android.os.UserManager
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import net.cybercoretech.rewind.model.AppKey
 
 /** Loads the system icon of an app; called off the main thread. Null when the app or its icon is unknown. */
 fun interface IconLoader {
     fun load(key: AppKey, sizePx: Int): ImageBitmap?
 
+    /** Bumps whenever previously loaded icons are stale (pack or choice changed, package updated); on-screen icons then ask again. */
+    val generation: StateFlow<Int> get() = NEVER_CHANGES
+
     companion object {
         /** Draws nothing: the tile shows its empty rounded background. */
         val None = IconLoader { _, _ -> null }
     }
 }
+
+private val NEVER_CHANGES: StateFlow<Int> = MutableStateFlow(0)
 
 /** Icons from [LauncherApps], so work-profile apps get their badged icon. Not cached. */
 class AndroidIconLoader(context: Context) : IconLoader {

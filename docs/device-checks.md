@@ -24,3 +24,8 @@ Emulator: Rewind_Smoke_API_36, API 36 only (controller ruling R19; API 30 was no
 ## Verify after the M1 fix wave
 
 - [ ] Edge-to-edge insets on every page under 3-button navigation (top clock and grid row 1 under the status bar, dock above the nav bar). Fixed in code and checked on the API 36 emulator (gesture navigation); confirm with 3-button navigation on the S25.
+
+## Device-only items found during M2
+
+- [ ] Confirm the Samsung class names in `feature/theme/src/main/res/xml/rewind_appfilter.xml` on the S25 (Galaxy Store, Calculator, Samsung Notes, Voice Recorder, Samsung Wallet, Samsung Health, SmartThings). A wrong class still matches through the package fallback, so this only tidies the file.
+- [ ] Each of the 20 Rewind glyphs reads clearly at the real home-grid icon size under all three icon packs.

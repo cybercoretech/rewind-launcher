@@ -21,4 +21,27 @@ Phosphor, Neon Grid and Beveled are original to Rewind (`feature/theme/src/main/
 
 ## Glyphs
 
-Task 5 fills this in.
+The Rewind glyph pack v1 is 20 vector drawables on a 24 x 24 viewport with a flat white fill, drawn from scratch for Rewind as a few bold primitives each (circles, rounded rectangles, polygons and arcs). Nothing is copied or traced from Material Symbols, Font Awesome, Nova, Niagara, any icon pack or any real product. The launcher tints them with the active pack's gradient and cuts the scanlines in code. `feature/theme/src/main/res/xml/rewind_appfilter.xml` maps well-known apps to a glyph; apps without an entry get the glyph of the role they play (dialer, camera, ...).
+
+| Glyph | File | Source and licence |
+|---|---|---|
+| `rw_glyph_phone` | `feature/theme/src/main/res/drawable/rw_glyph_phone.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_messages` | `feature/theme/src/main/res/drawable/rw_glyph_messages.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_contacts` | `feature/theme/src/main/res/drawable/rw_glyph_contacts.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_camera` | `feature/theme/src/main/res/drawable/rw_glyph_camera.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_gallery` | `feature/theme/src/main/res/drawable/rw_glyph_gallery.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_browser` | `feature/theme/src/main/res/drawable/rw_glyph_browser.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_settings` | `feature/theme/src/main/res/drawable/rw_glyph_settings.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_clock` | `feature/theme/src/main/res/drawable/rw_glyph_clock.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_calendar` | `feature/theme/src/main/res/drawable/rw_glyph_calendar.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_mail` | `feature/theme/src/main/res/drawable/rw_glyph_mail.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_maps` | `feature/theme/src/main/res/drawable/rw_glyph_maps.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_music` | `feature/theme/src/main/res/drawable/rw_glyph_music.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_files` | `feature/theme/src/main/res/drawable/rw_glyph_files.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_store` | `feature/theme/src/main/res/drawable/rw_glyph_store.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_calculator` | `feature/theme/src/main/res/drawable/rw_glyph_calculator.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_notes` | `feature/theme/src/main/res/drawable/rw_glyph_notes.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_recorder` | `feature/theme/src/main/res/drawable/rw_glyph_recorder.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_wallet` | `feature/theme/src/main/res/drawable/rw_glyph_wallet.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_health` | `feature/theme/src/main/res/drawable/rw_glyph_health.xml` | original, drawn for Rewind, GPL-3.0-or-later |
+| `rw_glyph_devices` | `feature/theme/src/main/res/drawable/rw_glyph_devices.xml` | original, drawn for Rewind, GPL-3.0-or-later |

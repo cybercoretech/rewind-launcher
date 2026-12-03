@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rewind glyph pack v1: which glyph an app gets. Same format as an ADW/Nova appfilter; matched by exact component,
+     then by package (first entry in file order), then by role app. Samsung class names are best-effort: a wrong class
+     still matches through the package fallback. -->
+<resources>
+    <item component="ComponentInfo{com.android.vending/com.android.vending.AssetBrowserActivity}" drawable="rw_glyph_store" />
+    <item component="ComponentInfo{com.sec.android.app.samsungapps/.SamsungAppsMainActivity}" drawable="rw_glyph_store" />
+    <item component="ComponentInfo{com.sec.android.app.popupcalculator/.Calculator}" drawable="rw_glyph_calculator" />
+    <item component="ComponentInfo{com.google.android.calculator/com.android.calculator2.Calculator}" drawable="rw_glyph_calculator" />
+    <item component="ComponentInfo{com.samsung.android.app.notes/.memolist.MemoListActivity}" drawable="rw_glyph_notes" />
+    <item component="ComponentInfo{com.sec.android.app.voicenote/.main.VNMainActivity}" drawable="rw_glyph_recorder" />
+    <item component="ComponentInfo{com.samsung.android.spay/.common.SpayLauncherActivity}" drawable="rw_glyph_wallet" />
+    <item component="ComponentInfo{com.sec.android.app.shealth/.home.HomeActivity}" drawable="rw_glyph_health" />
+    <item component="ComponentInfo{com.samsung.android.oneconnect/.ui.SCMainActivity}" drawable="rw_glyph_devices" />
+    <item component="ComponentInfo{com.android.settings/com.android.settings.Settings}" drawable="rw_glyph_settings" />
+</resources>
