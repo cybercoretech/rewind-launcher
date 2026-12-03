@@ -253,13 +253,24 @@ class GridPageTest {
 
     @Test fun smallTileHasA48dpTouchAreaWithoutChangingDrawnBounds() {
         val c = content(AppItem("a", Cell(2, 2, 1, 1), phone)) // 30 dp drawn
-        var launched = false
-        rule.setContent { GridPage(c, apps, false, { _, _ -> launched = true }, {}, {}, gridSize) }
-        val b = rule.onNodeWithTag(phone.tileTag()).getBoundsInRoot()
-        assertEquals(60f, b.left.value, 1f)
-        assertEquals(30f, b.width.value, 1f)
-        rule.onNodeWithTag("page-grid").performTouchInput { click(androidx.compose.ui.geometry.Offset(95f, 75f)) } // 5 dp outside the right edge
-        assertTrue(launched)
+        rule.setContent { GridPage(c, apps, false, { _, _ -> }, {}, {}, gridSize) }
+        val node = rule.onNodeWithTag(phone.tileTag())
+        val drawn = node.getBoundsInRoot()
+        assertEquals(30f, drawn.width.value, 1f)
+        assertEquals(30f, drawn.height.value, 1f)
+        val touch = node.fetchSemanticsNode().touchBoundsInRoot
+        val density = rule.density.density
+        assertTrue("touch width ${touch.width / density}", touch.width / density >= 47.5f)
+        assertTrue("touch height ${touch.height / density}", touch.height / density >= 47.5f)
+    }
+
+    @Test fun overlappingTouchAreasPreferDrawnTile() {
+        // Two adjacent 30 dp tiles: A at 60..90, B at 90..120. A's 48 dp touch area reaches x = 99.
+        val c = content(AppItem("a", Cell(2, 2, 1, 1), phone), AppItem("b", Cell(3, 2, 1, 1), maps))
+        val launched = mutableListOf<AppKey>()
+        rule.setContent { GridPage(c, apps, false, { k, _ -> launched += k }, {}, {}, gridSize) }
+        rule.onNodeWithTag("page-grid").performTouchInput { click(androidx.compose.ui.geometry.Offset(95f, 75f)) }
+        assertEquals(listOf(maps), launched)
     }
 
     @Test fun scrimIsLabelledAsAButton() {

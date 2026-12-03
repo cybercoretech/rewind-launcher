@@ -15,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,7 +40,6 @@ import net.cybercoretech.rewind.pages.AppIcon
 import net.cybercoretech.rewind.pages.IconLoader
 
 private val MaxIcon = 56.dp
-private val MinTarget = 48.dp
 private const val IconFraction = 0.6f
 
 /**
@@ -52,7 +50,7 @@ private const val IconFraction = 0.6f
  * neighbours never reflow. [editing] is accepted for the editing gestures and is ignored for now. The page owns
  * which folder is open; opening one also reports it through [onOpenFolder]. The only edit event emitted so far is
  * [GridEditEvent.LongPressEmpty]. The folder closes when [active] turns false (the page was left) or when
- * [closeFolderSignal] changes (Home pressed). Each tile's touch layer is at least 48 dp. Drags are never consumed, so the surrounding pager still swipes over icons.
+ * [closeFolderSignal] changes (Home pressed). Tiles keep Compose's 48 dp minimum touch target. Drags are never consumed, so the surrounding pager still swipes over icons.
  */
 @Composable
 fun GridPage(
@@ -103,13 +101,10 @@ fun GridPage(
                     val r = rects.first { it.first == item.id }.second
                     val w = with(density) { r.width.toDp() }
                     val h = with(density) { r.height.toDp() }
-                    // The touch layer is at least 48 dp: it grows around the tile, the drawn bounds stay r.
-                    val minPx = with(density) { MinTarget.toPx() }
-                    val padX = maxOf(0f, (minPx - r.width) / 2)
-                    val padY = maxOf(0f, (minPx - r.height) / 2)
+                    // Compose's pointer hit test already widens a clickable to a 48 dp minimum touch target
+                    // (touchBoundsInRoot) without changing its drawn bounds, so no extra padding is needed.
                     val tile = Modifier
-                        .offset { IntOffset((r.left - padX).roundToInt(), (r.top - padY).roundToInt()) }
-                        .minimumInteractiveComponentSize()
+                        .offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
                         .size(w, h)
                     val iconSize = minOf(w * IconFraction, h * IconFraction, MaxIcon)
                     when (item) {
