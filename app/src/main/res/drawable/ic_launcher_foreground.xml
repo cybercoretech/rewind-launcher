@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from design/icon/rewind-icon-preview.svg: gradient chevrons with seven scanline gaps cut out; the blur glow is a 20% alpha, 1.14x copy. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillAlpha="0.2"
+        android:pathData="M55.54 33.62 L55.54 33.62 L55.54 40 L47.28 40 Z M45.86 41.1 L55.54 41.1 L55.54 44 L42.11 44 Z M40.68 45.1 L55.54 45.1 L55.54 48 L36.93 48 Z M35.51 49.1 L55.54 49.1 L55.54 52 L31.75 52 Z M30.59 53.1 L55.54 53.1 L55.54 56 L34.34 56 Z M35.77 57.1 L55.54 57.1 L55.54 60 L39.52 60 Z M40.94 61.1 L55.54 61.1 L55.54 64 L44.7 64 Z M46.12 65.1 L55.54 65.1 L55.54 72.38 L55.54 72.38 Z M78.54 33.62 L78.54 33.62 L78.54 40 L70.28 40 Z M68.86 41.1 L78.54 41.1 L78.54 44 L65.11 44 Z M63.68 45.1 L78.54 45.1 L78.54 48 L59.93 48 Z M58.51 49.1 L78.54 49.1 L78.54 52 L54.75 52 Z M53.59 53.1 L78.54 53.1 L78.54 56 L57.34 56 Z M58.77 57.1 L78.54 57.1 L78.54 60 L62.52 60 Z M63.94 61.1 L78.54 61.1 L78.54 64 L67.7 64 Z M69.12 65.1 L78.54 65.1 L78.54 72.38 L78.54 72.38 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="32"
+                android:startY="36"
+                android:endX="64.71"
+                android:endY="79.29">
+                <item android:offset="0" android:color="#22E6FF" />
+                <item android:offset="0.5" android:color="#9B6BFF" />
+                <item android:offset="1" android:color="#FF2BD6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M54 36 L54 36 L54 40 L48.82 40 Z M47.4 41.1 L54 41.1 L54 44 L43.65 44 Z M42.22 45.1 L54 45.1 L54 48 L38.47 48 Z M37.05 49.1 L54 49.1 L54 52 L33.29 52 Z M32.13 53.1 L54 53.1 L54 56 L35.88 56 Z M37.31 57.1 L54 57.1 L54 60 L41.06 60 Z M42.48 61.1 L54 61.1 L54 64 L46.24 64 Z M47.66 65.1 L54 65.1 L54 70 L54 70 Z M77 36 L77 36 L77 40 L71.82 40 Z M70.4 41.1 L77 41.1 L77 44 L66.65 44 Z M65.22 45.1 L77 45.1 L77 48 L61.47 48 Z M60.05 49.1 L77 49.1 L77 52 L56.29 52 Z M55.13 53.1 L77 53.1 L77 56 L58.88 56 Z M60.31 57.1 L77 57.1 L77 60 L64.06 60 Z M65.48 61.1 L77 61.1 L77 64 L69.24 64 Z M70.66 65.1 L77 65.1 L77 70 L77 70 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="32"
+                android:startY="36"
+                android:endX="64.71"
+                android:endY="79.29">
+                <item android:offset="0" android:color="#22E6FF" />
+                <item android:offset="0.5" android:color="#9B6BFF" />
+                <item android:offset="1" android:color="#FF2BD6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
