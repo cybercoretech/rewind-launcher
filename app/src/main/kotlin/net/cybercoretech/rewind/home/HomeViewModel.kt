@@ -160,6 +160,8 @@ class HomeViewModel(
 
     fun launch(key: AppKey, bounds: Rect?) = launcher.launch(key, bounds)
 
+    fun appInfo(key: AppKey) = launcher.appInfo(key)
+
     fun dismissNotice() {
         _state.value = _state.value?.copy(notice = null)
     }

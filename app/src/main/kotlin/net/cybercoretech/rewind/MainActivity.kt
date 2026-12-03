@@ -24,11 +24,15 @@ import net.cybercoretech.rewind.apps.AndroidAppCatalog
 import net.cybercoretech.rewind.apps.AndroidAppLauncher
 import net.cybercoretech.rewind.apps.AndroidDefaultApps
 import net.cybercoretech.rewind.apps.AndroidInstalledCheck
+import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
 import net.cybercoretech.rewind.data.ConfigStore
 import net.cybercoretech.rewind.home.HomeViewModel
+import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.pages.AndroidIconLoader
 import net.cybercoretech.rewind.pages.PageHost
 import net.cybercoretech.rewind.pages.animateToHome
+import net.cybercoretech.rewind.pages.list.ListPage
+import net.cybercoretech.rewind.pages.list.SwipeDir
 import net.cybercoretech.rewind.pages.rememberPageHostState
 
 class MainActivity : ComponentActivity() {
@@ -57,6 +61,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
                 val state by viewModel.state.collectAsState()
+                val previews by NotificationPreviews.previews.collectAsState()
                 state?.let { ui ->
                     val pager = rememberPageHostState(ui.config)
                     val config by rememberUpdatedState(ui.config)
@@ -67,7 +72,25 @@ class MainActivity : ComponentActivity() {
                         icons = icons,
                         onLaunch = viewModel::launch,
                         onDismissNotice = viewModel::dismissNotice,
-                    ) { page -> Text(page.id, color = Color.White) } // Tasks 8 and 10 replace this placeholder
+                    ) { page ->
+                        when (val content = page.content) {
+                            is ListContent -> ListPage(
+                                content = content,
+                                apps = ui.apps,
+                                visible = ui.visible,
+                                previews = previews,
+                                onLaunch = viewModel::launch,
+                                onSwipeAction = { key, dir ->
+                                    when (dir) {
+                                        SwipeDir.RIGHT -> viewModel.appInfo(key)
+                                        SwipeDir.LEFT -> Unit // no action until the swipe actions are configurable
+                                    }
+                                },
+                                onOpenPreview = NotificationPreviews::open,
+                            )
+                            else -> Text(page.id, color = Color.White) // Task 10 replaces this placeholder
+                        }
+                    }
                 }
             }
         }

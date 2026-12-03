@@ -1,0 +1,189 @@
+package net.cybercoretech.rewind.pages.list
+
+import android.graphics.Rect
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.ZonedDateTime
+import java.util.Locale
+import net.cybercoretech.rewind.apps.notifications.NotificationPreview
+import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
+import net.cybercoretech.rewind.catalog.AppEntry
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.ListContent
+import net.cybercoretech.rewind.search.AlphabetIndex
+
+enum class SwipeDir { LEFT, RIGHT }
+
+private val SwipeThreshold = 80.dp
+
+internal fun AppKey.rowTag(): String = "row-$packageName/$className/$userSerial"
+internal fun AppKey.previewTag(): String = "preview-$packageName/$className/$userSerial"
+
+/**
+ * The list page: time and date, the favourites as large text rows and, on the right edge, the wave scroller.
+ * Favourites missing from [apps] (hidden or unavailable profiles) are skipped. [visible] feeds the scroller's
+ * letters and popups. A tap on a row launches it; a horizontal swipe past a threshold reports [onSwipeAction].
+ */
+@Composable
+fun ListPage(
+    content: ListContent,
+    apps: Map<AppKey, AppEntry>,
+    visible: List<AppEntry>,
+    previews: Map<String, NotificationPreview>,
+    onLaunch: (AppKey, Rect?) -> Unit,
+    onSwipeAction: (AppKey, SwipeDir) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenPreview: (String) -> Unit = {},
+    clock: () -> ZonedDateTime = { ZonedDateTime.now() },
+    leftHanded: Boolean = false,
+) {
+    val favourites = remember(content, apps) { content.favourites.mapNotNull { apps[it] } }
+    val sections = remember(visible) { AlphabetIndex.build(visible, Locale.getDefault()) }
+    val letters = remember(sections) { sections.map { it.letter } }
+
+    var activeIndex by remember { mutableStateOf<Int?>(null) }
+    var thumbY by remember { mutableFloatStateOf(0f) }
+    var rootTop by remember { mutableFloatStateOf(0f) }
+    val rowBounds = remember { HashMap<AppKey, Rect>() }
+
+    Box(
+        modifier.fillMaxSize().onGloballyPositioned { rootTop = it.positionInWindow().y },
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            ListHeader(clock)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                items(favourites, key = { it.key.rowTag() }) { app ->
+                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], onLaunch, onSwipeAction, onOpenPreview)
+                }
+            }
+        }
+        if (letters.isNotEmpty()) {
+            WaveScroller(
+                letters = letters,
+                onTouch = { index, window ->
+                    activeIndex = index
+                    if (index != null) thumbY = window.y
+                },
+                onLift = { window ->
+                    val hit = rowBounds.entries.firstOrNull { it.value.contains(window.x.toInt(), window.y.toInt()) }
+                    if (hit != null) onLaunch(hit.key, hit.value)
+                },
+                modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd),
+                leftHanded = leftHanded,
+            )
+            val section = activeIndex?.let { sections.getOrNull(it) }
+            if (section != null) {
+                LetterPopup(
+                    section = section,
+                    onRowBounds = { key, rect -> rowBounds[key] = rect },
+                    onRowGone = { rowBounds.remove(it) },
+                    modifier = Modifier
+                        .align(if (leftHanded) Alignment.TopStart else Alignment.TopEnd)
+                        .padding(start = ScrollerWidth + 32.dp, end = ScrollerWidth + 32.dp)
+                        .centeredOn(thumbY - rootTop),
+                )
+            }
+        }
+    }
+}
+
+/** Places the content vertically centred on [centerY] (px in the parent), kept inside the parent. */
+private fun Modifier.centeredOn(centerY: Float): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    val maxY = (constraints.maxHeight - p.height).coerceAtLeast(0)
+    layout(p.width, p.height) { p.place(0, (centerY - p.height / 2f).toInt().coerceIn(0, maxY)) }
+}
+
+@Composable
+private fun FavouriteRow(
+    app: AppEntry,
+    preview: NotificationPreview?,
+    onLaunch: (AppKey, Rect?) -> Unit,
+    onSwipeAction: (AppKey, SwipeDir) -> Unit,
+    onOpenPreview: (String) -> Unit,
+) {
+    val thresholdPx = with(LocalDensity.current) { SwipeThreshold.toPx() }
+    var drag by remember { mutableFloatStateOf(0f) }
+    val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    Column(
+        Modifier.fillMaxWidth()
+            .testTag(app.key.rowTag())
+            .onGloballyPositioned { coords[0] = it }
+            .graphicsLayer { translationX = drag / 3f }
+            .pointerInput(app.key, thresholdPx) {
+                detectHorizontalDragGestures(
+                    onDragStart = { drag = 0f },
+                    onDragEnd = {
+                        if (drag <= -thresholdPx) onSwipeAction(app.key, SwipeDir.LEFT)
+                        else if (drag >= thresholdPx) onSwipeAction(app.key, SwipeDir.RIGHT)
+                        drag = 0f
+                    },
+                    onDragCancel = { drag = 0f },
+                    onHorizontalDrag = { _, delta -> drag += delta },
+                )
+            }
+            .clickable(role = Role.Button) {
+                val b = coords[0]?.takeIf { it.isAttached }?.let {
+                    val pos = it.positionInWindow()
+                    Rect(pos.x.toInt(), pos.y.toInt(), (pos.x + it.size.width).toInt(), (pos.y + it.size.height).toInt())
+                }
+                onLaunch(app.key, b)
+            }
+            .padding(start = 24.dp, end = ScrollerWidth + 16.dp, top = 8.dp, bottom = 8.dp),
+    ) {
+        Text(app.label, color = Color.White, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (preview != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    previewLine(preview),
+                    color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).testTag(app.key.previewTag())
+                        .clickable(role = Role.Button) { onOpenPreview(preview.sbnKey) },
+                )
+                if (preview.count > 1) {
+                    Text("+${preview.count - 1}", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+private fun previewLine(p: NotificationPreview): String =
+    listOf(p.title, p.text).filter { it.isNotBlank() }.joinToString(": ")
