@@ -265,12 +265,22 @@ class GridPageTest {
     }
 
     @Test fun overlappingTouchAreasPreferDrawnTile() {
-        // Two adjacent 30 dp tiles: A at 60..90, B at 90..120. A's 48 dp touch area reaches x = 99.
-        val c = content(AppItem("a", Cell(2, 2, 1, 1), phone), AppItem("b", Cell(3, 2, 1, 1), maps))
+        // A (phone) at 60..90 is listed AFTER B (maps) at 90..120, so A is topmost in z-order and its 48 dp touch
+        // area (to x = 99) overlaps B's drawn bounds. A tap at x = 95 is inside B's drawn bounds: B must win.
+        val c = content(AppItem("b", Cell(3, 2, 1, 1), maps), AppItem("a", Cell(2, 2, 1, 1), phone))
         val launched = mutableListOf<AppKey>()
         rule.setContent { GridPage(c, apps, false, { k, _ -> launched += k }, {}, {}, gridSize) }
         rule.onNodeWithTag("page-grid").performTouchInput { click(androidx.compose.ui.geometry.Offset(95f, 75f)) }
         assertEquals(listOf(maps), launched)
+    }
+
+    @Test fun tapInExpandedAreaOutsideEveryDrawnTileLaunchesTheTile() {
+        // x = 55 is 5 dp left of A (60..90) and inside A's 48 dp area; no tile is drawn there.
+        val c = content(AppItem("b", Cell(3, 2, 1, 1), maps), AppItem("a", Cell(2, 2, 1, 1), phone))
+        val launched = mutableListOf<AppKey>()
+        rule.setContent { GridPage(c, apps, false, { k, _ -> launched += k }, {}, {}, gridSize) }
+        rule.onNodeWithTag("page-grid").performTouchInput { click(androidx.compose.ui.geometry.Offset(55f, 75f)) }
+        assertEquals(listOf(phone), launched)
     }
 
     @Test fun scrimIsLabelledAsAButton() {
