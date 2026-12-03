@@ -8,6 +8,8 @@
     <string name="sheet_add_page">Add page</string>
     <string name="sheet_remove_page">Remove page</string>
     <string name="sheet_make_home">Make home</string>
+    <string name="sheet_move_left">Move page left</string>
+    <string name="sheet_move_right">Move page right</string>
     <string name="sheet_show_dock">Show dock</string>
     <string name="sheet_hide_dock">Hide dock</string>
     <string name="sheet_wallpaper">Wallpaper</string>

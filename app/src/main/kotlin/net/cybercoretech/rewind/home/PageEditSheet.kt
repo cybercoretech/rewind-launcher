@@ -37,6 +37,7 @@ import net.cybercoretech.rewind.model.PageType
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.addPage
 import net.cybercoretech.rewind.model.convertPage
+import net.cybercoretech.rewind.model.movePage
 import net.cybercoretech.rewind.model.removePage
 import net.cybercoretech.rewind.model.setHome
 import net.cybercoretech.rewind.model.setShowDock
@@ -94,6 +95,13 @@ fun PageEditSheet(
                 }
                 SheetRow(stringResource(R.string.sheet_make_home), "sheet-home", enabled = config.homePageId != pageId) {
                     apply { it.setHome(pageId) }
+                }
+                val index = config.pages.indexOfFirst { it.id == pageId }
+                SheetRow(stringResource(R.string.sheet_move_left), "sheet-move-left", enabled = index > 0) {
+                    apply { it.movePage(pageId, index - 1) }
+                }
+                SheetRow(stringResource(R.string.sheet_move_right), "sheet-move-right", enabled = index < config.pages.lastIndex) {
+                    apply { it.movePage(pageId, index + 1) }
                 }
                 SheetRow(
                     stringResource(if (page.showDock) R.string.sheet_hide_dock else R.string.sheet_show_dock), "sheet-dock",
