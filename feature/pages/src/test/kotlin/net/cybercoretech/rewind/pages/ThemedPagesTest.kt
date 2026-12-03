@@ -87,6 +87,32 @@ class ThemedPagesTest {
         assertEquals(Color(0xFF7DFF9B), labelColor(rule.onNodeWithText("Notes")))
     }
 
+    @Test fun folderTileLabelUsesTokenText() {
+        rule.setContent {
+            RewindTheme(pack("phosphor"), plainFont = false, reducedMotion = false) {
+                net.cybercoretech.rewind.pages.grid.FolderTile(
+                    folder = net.cybercoretech.rewind.model.FolderItem("f", net.cybercoretech.rewind.model.Cell(0, 0), "Tools", emptyList()),
+                    visible = emptyList(), iconSize = 48.dp, showLabel = true, icons = IconLoader.None, onTap = {},
+                )
+            }
+        }
+        assertEquals(Color(0xFF7DFF9B), labelColor(rule.onNodeWithText("Tools")))
+    }
+
+    @Test fun searchFieldTextUsesThePackBodyFont() {
+        lateinit var body: androidx.compose.ui.text.font.FontFamily
+        rule.setContent {
+            RewindTheme(pack("phosphor"), plainFont = false, reducedMotion = false) {
+                body = RewindTheme.current.body
+                net.cybercoretech.rewind.pages.drawer.SearchField(query = "abc", onQueryChange = {}, onSearch = {})
+            }
+        }
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithTag("drawer-search").fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        assertNotEquals(androidx.compose.ui.text.font.FontFamily.Default, body)
+        assertEquals(body, results.first().layoutInput.style.fontFamily)
+    }
+
     @Test fun counterIndicatorReadsPosition() {
         rule.setContent { PageIndicator(count = 3, current = 1, style = IndicatorStyle.COUNTER) }
         rule.onNodeWithText("002/003").assertExists()

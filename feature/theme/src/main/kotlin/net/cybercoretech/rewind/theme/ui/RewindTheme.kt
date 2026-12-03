@@ -133,6 +133,10 @@ fun RewindTheme(
         surface = t.surface,
         onSurface = t.surfaceText,
         primary = t.accent,
+        // Snackbars draw with the inverse roles.
+        inverseSurface = t.surface,
+        inverseOnSurface = t.surfaceText,
+        inversePrimary = t.accent,
     )
     CompositionLocalProvider(LocalRewindTheme provides state) {
         MaterialTheme(colorScheme = scheme, content = content)

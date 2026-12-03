@@ -29,7 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import net.cybercoretech.rewind.theme.PanelStyle
 import net.cybercoretech.rewind.theme.ui.RewindTheme
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -131,7 +133,8 @@ private fun Body(text: String, modifier: Modifier = Modifier, color: Color = sur
 
 @Composable
 private fun Button(label: String, tag: String, filled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
+    // Same corner logic as PackPanel: square under Beveled, rounded otherwise.
+    val shape = if (RewindTheme.current.pack.surface.panel == PanelStyle.BEVEL) RectangleShape else RoundedCornerShape(16.dp)
     Box(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(tag)
             .then(if (filled) Modifier.background(surfaceText, shape) else Modifier.border(1.dp, surfaceText.copy(alpha = 0.5f), shape))

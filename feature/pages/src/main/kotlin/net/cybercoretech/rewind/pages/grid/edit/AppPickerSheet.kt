@@ -75,7 +75,8 @@ internal fun AppPickerSheet(
     var query by remember { mutableStateOf("") }
     val rows = remember(apps, query) { pickerRows(apps, query) }
     val closeLabel = stringResource(R.string.picker_close)
-    val tokens = RewindTheme.current.tokens
+    val tokensTheme = RewindTheme.current
+    val tokens = tokensTheme.tokens
     val textColor = tokens.surfaceText
     val title = stringResource(R.string.picker_title)
     Box(modifier.fillMaxSize().consumeNestedScrollLeftovers(), contentAlignment = Alignment.BottomCenter) {
@@ -93,7 +94,7 @@ internal fun AppPickerSheet(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    textStyle = TextStyle(color = textColor, fontSize = 16.sp),
+                    textStyle = TextStyle(color = textColor, fontFamily = tokensTheme.body, fontSize = 16.sp),
                     cursorBrush = SolidColor(textColor),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("picker-filter").semantics { contentDescription = hint },
                     decorationBox = { field ->

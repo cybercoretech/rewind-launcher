@@ -45,9 +45,6 @@ import net.cybercoretech.rewind.theme.ui.RewindTheme
 
 private const val UNAVAILABLE_ALPHA = 0.4f
 
-/** Opacity of secondary home text (date, notification previews) in M1; packs now carry textMuted. */
-const val HomeSecondaryTextAlpha = 0.85f
-
 /** Colour of the soft dark halo behind light home text, so it reads on any wallpaper (as Launcher3 does). */
 val HomeShadowColor = Color.Black.copy(alpha = 0.6f)
 
@@ -59,7 +56,7 @@ fun homeShadow(): TextStyle {
 }
 
 /** Home label text; the shadow (1 dp down, 4 dp blur; [density] converts to the px Shadow wants) keeps it legible. */
-fun homeLabelStyle(color: Color = Color.White, density: Float = 1f): TextStyle = TextStyle(
+fun homeLabelStyle(color: Color, density: Float = 1f): TextStyle = TextStyle(
     color = color, fontSize = 11.sp,
     shadow = Shadow(HomeShadowColor, offset = Offset(0f, 1f * density), blurRadius = 4f * density),
 )

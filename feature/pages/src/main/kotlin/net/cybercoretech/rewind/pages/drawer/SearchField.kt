@@ -41,7 +41,7 @@ fun SearchField(
         value = query,
         onValueChange = onQueryChange,
         singleLine = true,
-        textStyle = TextStyle(color = textColor, fontSize = 18.sp),
+        textStyle = TextStyle(color = textColor, fontFamily = RewindTheme.current.body, fontSize = 18.sp),
         cursorBrush = SolidColor(textColor),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSearch() }),

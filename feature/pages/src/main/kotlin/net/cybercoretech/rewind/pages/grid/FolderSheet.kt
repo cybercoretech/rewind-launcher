@@ -88,7 +88,7 @@ internal fun FolderTile(
                 Text(
                     folder.title,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
-                    style = homeLabelStyle(density = LocalDensity.current.density),
+                    style = homeLabelStyle(color = RewindTheme.current.tokens.text, density = LocalDensity.current.density),
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 )
             }

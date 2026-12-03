@@ -139,7 +139,7 @@ class HomeViewModel(
                 is PackLoad.Ok -> pack = load.pack
                 is PackLoad.Fallback -> {
                     pack = BuiltInPacks.PLAIN
-                    shownNotice = packNotice(load.failedId)
+                    shownNotice = listOfNotNull(shownNotice, packNotice(load.failedId)).joinToString(" ")
                 }
             }
         }

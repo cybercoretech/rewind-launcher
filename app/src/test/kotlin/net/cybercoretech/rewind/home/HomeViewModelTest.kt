@@ -225,4 +225,14 @@ class HomeViewModelTest {
         vm.apply { it.copy(packId = "beveled") }
         assertTrue(vm.state.value!!.notice!!.contains("beveled"))
     }
+
+    @Test fun corruptConfigAndPackFallbackNoticesAreJoined() = scope.runTest {
+        File(tmp.root, "files/config.json").writeText("{ not json")
+        val vm = vm(packs = { PackLoad.Fallback(BuiltInPacks.PLAIN, it, "x") })
+        runCurrent()
+        val notice = vm.state.value!!.notice!!
+        assertTrue(notice, notice.startsWith(CORRUPT_NOTICE))
+        assertTrue(notice, notice.endsWith("Theme \"neon-grid\" couldn't be loaded, so Plain is used."))
+        assertTrue(notice, notice.contains("$CORRUPT_NOTICE Theme"))
+    }
 }

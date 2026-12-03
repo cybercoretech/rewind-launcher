@@ -59,17 +59,25 @@ class RewindThemeTest {
         var surface = Color.Unspecified
         var onSurface = Color.Unspecified
         var primary = Color.Unspecified
+        var inverse = emptyList<Color>()
         rule.setContent {
             RewindTheme(bundledPack("beveled"), plainFont = false, reducedMotion = false) {
                 surface = MaterialTheme.colorScheme.surface
                 onSurface = MaterialTheme.colorScheme.onSurface
                 primary = MaterialTheme.colorScheme.primary
+                inverse = listOf(
+                    MaterialTheme.colorScheme.inverseSurface,
+                    MaterialTheme.colorScheme.inverseOnSurface,
+                    MaterialTheme.colorScheme.inversePrimary,
+                )
             }
         }
         rule.waitForIdle()
         assertEquals(Color(0xFFC0C0C0), surface)
         assertEquals(Color(0xFF000000), onSurface)
         assertEquals(Color(0xFFFFFF00), primary)
+        // Snackbars use the inverse roles: panel surface, panel text, accent action.
+        assertEquals(listOf(Color(0xFFC0C0C0), Color(0xFF000000), Color(0xFFFFFF00)), inverse)
     }
 
     @Test
