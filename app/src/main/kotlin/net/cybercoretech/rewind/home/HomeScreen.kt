@@ -11,7 +11,11 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +46,7 @@ import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.Side
 import net.cybercoretech.rewind.model.addFavourite
 import net.cybercoretech.rewind.model.firstFreeCell
+import net.cybercoretech.rewind.model.removeFavourite
 import net.cybercoretech.rewind.model.placeApp
 import net.cybercoretech.rewind.onboarding.OnboardingScreen
 import net.cybercoretech.rewind.onboarding.PlatformAccess
@@ -67,6 +72,8 @@ class HomeActions(
     val appInfo: (AppKey) -> Unit,
     val dismissNotice: () -> Unit,
     val openPreview: (String) -> Unit,
+    /** Dismisses the notification behind a swiped-away preview (by its key). */
+    val dismissPreview: (String) -> Unit = {},
     /** Opens the system wallpaper chooser; false when nothing could handle it. */
     val openWallpaperChooser: () -> Boolean,
 )
@@ -108,11 +115,25 @@ fun HomeScreen(
     var sheetPageId by remember { mutableStateOf<String?>(null) }
     var pickerPageId by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    // Long-pressed favourite (page id to app): its Remove / App info menu.
+    var favMenu by remember { mutableStateOf<Pair<String, AppKey>?>(null) }
     // Bumped on every open so a reopen during the exit animation gets a fresh drawer (empty query, own focus).
     var drawerGeneration by remember { mutableIntStateOf(0) }
     // Pages that show an overlay of their own (folder, item menu, picker, pinned list): the swipes pause meanwhile.
     var overlayPages by remember { mutableStateOf(emptySet<String>()) }
     fun pageOverlay(id: String, open: Boolean) { overlayPages = if (open) overlayPages + id else overlayPages - id }
+
+    // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
+    val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || drawerOpen || onboarding ||
+        sheetPageId != null || drawerMenuKey != null || favMenu != null || settingsOpen
+    // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
+    BackHandler(enabled = !overlayOpen) { }
+
+    // A picker belongs to one page: once the pager has settled elsewhere it is stale.
+    LaunchedEffect(pager.settledPage) {
+        val id = pickerPageId
+        if (id != null && latestConfig.pages.indexOfFirst { it.id == id } != pager.settledPage) pickerPageId = null
+    }
 
     // A page that went away (or is no longer a grid) takes its sheet and picker with it.
     LaunchedEffect(config) {
@@ -134,6 +155,9 @@ fun HomeScreen(
     val pageFull = stringResource(R.string.page_full)
     val favouritesFull = stringResource(R.string.favourites_full)
     val wallpaperFailed = stringResource(R.string.wallpaper_failed)
+    val pageRemoved = stringResource(R.string.page_removed)
+    val pageChanged = stringResource(R.string.page_changed)
+    val undoLabel = stringResource(R.string.undo)
     fun openDrawer(search: Boolean) {
         drawerSearch = search
         drawerGeneration++
@@ -149,7 +173,8 @@ fun HomeScreen(
             onDismissNotice = actions.dismissNotice,
             onSwipeUp = { openDrawer(search = false) },
             onSwipeDown = { openDrawer(search = true) },
-            swipeEnabled = overlayPages.isEmpty() && pickerPageId == null && !drawerOpen && !onboarding,
+            swipeEnabled = !overlayOpen,
+            pagingEnabled = !overlayOpen,
         ) { page ->
             when (val content = page.content) {
                 is ListContent -> ListPage(
@@ -168,6 +193,8 @@ fun HomeScreen(
                     swipeDirs = setOf(SwipeDir.RIGHT), // LEFT has no action, so it stays with the pager
                     leftHanded = config.scrollerSide == Side.LEFT,
                     onLongPressEmpty = { sheetPageId = page.id },
+                    onRowOptions = { favMenu = page.id to it },
+                    onDismissPreview = actions.dismissPreview,
                     onOverlayChange = { pageOverlay(page.id, it) },
                 )
                 is GridContent -> GridPage(
@@ -249,11 +276,38 @@ fun HomeScreen(
             )
         }
 
+        favMenu?.let { (pageId, key) ->
+            ItemMenu(
+                title = ui.apps[key]?.label ?: "",
+                actions = listOf(
+                    MenuAction(stringResource(R.string.menu_remove_favourite), "fav-menu-remove") {
+                        actions.apply { it.removeFavourite(pageId, key) }
+                        favMenu = null
+                    },
+                    MenuAction(stringResource(R.string.menu_app_info), "fav-menu-info") {
+                        actions.appInfo(key)
+                        favMenu = null
+                    },
+                ),
+                onDismiss = { favMenu = null },
+            )
+        }
+
         sheetPageId?.let { id ->
             PageEditSheet(
                 config = config,
                 pageId = id,
                 onApply = actions.apply,
+                onUndoable = { change ->
+                    val before = config
+                    scope.launch {
+                        val result = snackbar.showSnackbar(
+                            if (change == PageChange.REMOVED) pageRemoved else pageChanged,
+                            actionLabel = undoLabel, duration = SnackbarDuration.Long,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) actions.apply { before }
+                    }
+                },
                 onAddApp = { pickerPageId = id },
                 onWallpaper = { if (!actions.openWallpaperChooser()) say(wallpaperFailed) },
                 onSettings = { settingsOpen = true },
@@ -277,6 +331,6 @@ fun HomeScreen(
             onFinish = { actions.apply { it.copy(onboarded = true) } },
         )
 
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp))
     }
 }

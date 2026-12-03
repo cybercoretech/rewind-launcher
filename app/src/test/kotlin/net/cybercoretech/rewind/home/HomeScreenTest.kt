@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipe
 
 import androidx.compose.ui.test.swipeUp
 import androidx.activity.ComponentActivity
@@ -495,5 +496,84 @@ class HomeScreenTest {
         home.tryEmit(Unit)
         rule.waitForIdle()
         rule.onNodeWithTag("onboarding-screen").assertExists()
+    }
+
+    // ---- fix wave ----
+
+    @Test fun horizontalSwipeOnThePickerScrimDoesNotPageAway() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-add-app").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-picker").assertExists()
+        // y = 10 px is on the bare scrim above the sheet
+        rule.onNodeWithTag("picker-scrim").performTouchInput { swipe(Offset(width * 0.9f, 10f), Offset(width * 0.1f, 10f), 300) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-picker").assertExists()
+        rule.onAllNodesWithTag("header-time").assertCountEquals(0) // still on the grid page, not the list
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("app-picker").assertCountEquals(0)
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-drawer").assertExists()
+    }
+
+    @Test fun backOnTheBarePagesIsSwallowed() {
+        show()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        var finishing = true
+        rule.activityRule.scenario.onActivity { finishing = it.isFinishing }
+        assertTrue("Back on the home screen must not finish it", !finishing)
+    }
+
+    @Test fun longPressOnAFavouriteOffersRemoveAndAppInfo() {
+        show()
+        rule.onNodeWithTag("row-com.phone/Main/0").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("item-menu").assertExists()
+        rule.onNodeWithTag("fav-menu-info").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(key("phone")), infos)
+        assertTrue(launched.isEmpty())
+        rule.onAllNodesWithTag("item-menu").assertCountEquals(0)
+        rule.onNodeWithTag("row-com.phone/Main/0").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("fav-menu-remove").performClick()
+        rule.waitForIdle()
+        assertEquals(emptyList<AppKey>(), (ui.config.pages[0].content as ListContent).favourites)
+        rule.onAllNodesWithTag("item-menu").assertCountEquals(0)
+    }
+
+    private fun longPressListHeader() = rule.onNodeWithTag("header-time").performTouchInput { longClick() }
+
+    @Test fun removingAPageCanBeUndone() {
+        val before = RewindConfig(pages = listOf(listPage, gridPage), homePageId = "l")
+        show(before)
+        longPressListHeader()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-remove").performClick()
+        rule.waitForIdle()
+        assertEquals(1, ui.config.pages.size)
+        rule.onNodeWithText("Page removed").assertExists()
+        rule.onNodeWithText("Undo").performClick()
+        rule.waitForIdle()
+        assertEquals(before, ui.config)
+    }
+
+    @Test fun changingAPageTypeCanBeUndone() {
+        val before = RewindConfig(pages = listOf(listPage, gridPage), homePageId = "l")
+        show(before)
+        longPressListHeader()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-convert").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.config.pages[0].content is GridContent)
+        rule.onNodeWithText("Page changed").assertExists()
+        rule.onNodeWithText("Undo").performClick()
+        rule.waitForIdle()
+        assertEquals(before, ui.config)
     }
 }

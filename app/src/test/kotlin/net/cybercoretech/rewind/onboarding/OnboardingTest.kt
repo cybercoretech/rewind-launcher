@@ -127,4 +127,27 @@ class OnboardingTest {
         assertTrue(finished == 1)
         assertFalse(requests.isNotEmpty())
     }
+
+    private fun back() {
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    @Test fun backGoesToThePreviousStepAndIsSwallowedOnTheFirst() {
+        show()
+        back() // first step: swallowed
+        rule.onNodeWithText(ctx.getString(R.string.onboarding_home_title)).assertExists()
+        rule.onNodeWithTag("onboarding-skip").performClick()
+        rule.onNodeWithText(ctx.getString(R.string.onboarding_listener_title)).assertExists()
+        back()
+        rule.onNodeWithText(ctx.getString(R.string.onboarding_home_title)).assertExists()
+        rule.onNodeWithTag("onboarding-skip").performClick()
+        rule.onNodeWithTag("onboarding-skip").performClick()
+        rule.onNodeWithText(ctx.getString(R.string.onboarding_done_title)).assertExists()
+        back()
+        rule.onNodeWithText(ctx.getString(R.string.onboarding_listener_title)).assertExists()
+        var finishing = true
+        rule.activityRule.scenario.onActivity { finishing = it.isFinishing }
+        assertFalse(finishing)
+    }
 }

@@ -3,6 +3,7 @@
 // is now a plain list of [MenuAction] rows over a scrim, so the page and the folder sheet share it.
 package net.cybercoretech.rewind.pages.grid.edit
 
+import net.cybercoretech.rewind.pages.swallowHorizontalDrags
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -50,7 +51,8 @@ fun ItemMenu(
         Box(
             Modifier.fillMaxSize().testTag("item-menu-scrim").background(Color.Black.copy(alpha = 0.55f))
                 .semantics { role = Role.Button; contentDescription = closeLabel }
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+                .swallowHorizontalDrags(),
         )
         Column(
             Modifier.testTag("item-menu").padding(24.dp).fillMaxWidth()

@@ -126,7 +126,7 @@ fun AppDrawer(
     val leftHanded = scrollerSide == Side.LEFT
 
     Column(
-        modifier.fillMaxSize().testTag("app-drawer").background(Color.Black.copy(alpha = 0.88f))
+        modifier.fillMaxSize().testTag("app-drawer").background(Color(0xFF0B0B10))
             .statusBarsPadding().navigationBarsPadding(),
     ) {
         SearchField(

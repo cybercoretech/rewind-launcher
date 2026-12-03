@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.pages
 
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
@@ -112,4 +114,16 @@ fun Modifier.consumeNestedScrollLeftovers(): Modifier = nestedScroll(LeftoverSin
 private object LeftoverSink : NestedScrollConnection {
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset = available
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = available
+}
+
+/**
+ * Claims horizontal drags, so a sideways swipe on an overlay's scrim is neither a page swipe nor a tap that
+ * dismisses it. Put after the scrim's `clickable` so it sees the drag first.
+ */
+fun Modifier.swallowHorizontalDrags(): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+        horizontalDrag(first.id) { it.consume() }
+    }
 }

@@ -4,6 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.Page
@@ -55,11 +65,19 @@ fun PageHost(
     onSwipeDown: () -> Unit = {},
     /** False while an overlay is open (a picker, folder, menu, pinned list ...): the swipes then do nothing. */
     swipeEnabled: Boolean = true,
+    /** False while an overlay is open: the pager then ignores sideways drags too. */
+    pagingEnabled: Boolean = true,
     pageContent: @Composable (Page) -> Unit,
 ) {
     val config = state.config
     Column(modifier.fillMaxSize().drawerSwipe(onSwipeUp, onSwipeDown, swipeEnabled)) {
-        HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { index ->
+        // The window is edge to edge: pages stay below the status bar, the indicator and dock above the navigation bar.
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars),
+            userScrollEnabled = pagingEnabled,
+            key = { config.pages.getOrNull(it)?.id ?: it },
+        ) { index ->
             val page = config.pages[index]
             Box(Modifier.fillMaxSize()) {
                 pageContent(page)
@@ -68,11 +86,13 @@ fun PageHost(
                 }
             }
         }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            PageIndicator(count = config.pages.size, current = pagerState.currentPage)
-        }
-        if (config.pages.getOrNull(pagerState.currentPage)?.showDock == true) {
-            Dock(config.dock, state.apps, icons, onLaunch)
+        Column(Modifier.navigationBarsPadding()) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                PageIndicator(count = config.pages.size, current = pagerState.currentPage)
+            }
+            if (config.pages.getOrNull(pagerState.currentPage)?.showDock == true) {
+                Dock(config.dock, state.apps, icons, onLaunch)
+            }
         }
     }
 }
@@ -80,12 +100,16 @@ fun PageHost(
 @Composable
 private fun Notice(text: String, onDismiss: () -> Unit, modifier: Modifier) {
     Row(
-        modifier.fillMaxWidth().padding(12.dp)
-            .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(12.dp)).padding(12.dp),
+        modifier.fillMaxWidth().padding(12.dp).testTag("notice").semantics { liveRegion = LiveRegionMode.Polite }
+            .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(12.dp)).padding(start = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, color = Color.White, modifier = Modifier.weight(1f))
-        Text("Dismiss", color = Color.White, modifier = Modifier.testTag("notice-dismiss").clickable(onClick = onDismiss).padding(8.dp))
+        Box(
+            Modifier.testTag("notice-dismiss").defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                .clickable(role = Role.Button, onClick = onDismiss).padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) { Text(stringResource(R.string.notice_dismiss), color = Color.White) }
     }
 }

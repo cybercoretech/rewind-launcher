@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
                     appInfo = viewModel::appInfo,
                     dismissNotice = viewModel::dismissNotice,
                     openPreview = NotificationPreviews::open,
+                    dismissPreview = NotificationPreviews::dismiss,
                     openWallpaperChooser = { openWallpaperChooser(getString(R.string.wallpaper_chooser_title), ::startActivity) },
                 )
             }

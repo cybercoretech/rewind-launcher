@@ -52,5 +52,10 @@ object NotificationPreviews {
 
     internal fun attach(s: PreviewListenerService) { service = WeakReference(s) }
 
-    internal fun detach() { service = null }
+    /** Forgets [s], but only if it is still the attached one: a late disconnect of an old instance must not unplug the new. */
+    internal fun detach(s: PreviewListenerService) { if (service?.get() === s) service = null }
+
+    internal fun isAttached(s: PreviewListenerService): Boolean = service?.get() === s
+
+    internal fun detachAll() { service = null }
 }

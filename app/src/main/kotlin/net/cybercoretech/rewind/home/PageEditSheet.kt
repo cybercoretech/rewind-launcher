@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.pages.swallowHorizontalDrags
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,6 +42,9 @@ import net.cybercoretech.rewind.model.removePage
 import net.cybercoretech.rewind.model.setHome
 import net.cybercoretech.rewind.model.setShowDock
 
+/** A change the home screen offers to undo. */
+enum class PageChange { REMOVED, CONVERTED }
+
 /**
  * What a long press on empty space on a page opens: the page's own actions. Stateless: it reads [config] and
  * reports each change as an op through [onApply] (the home screen runs it through the view model), then [onDismiss].
@@ -57,6 +61,8 @@ fun PageEditSheet(
     onSettings: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Called just before [onApply] for the changes that can be undone (remove page, change type). */
+    onUndoable: (PageChange) -> Unit = {},
 ) {
     BackHandler(onBack = onDismiss)
     val page = config.pages.firstOrNull { it.id == pageId } ?: return
@@ -67,7 +73,8 @@ fun PageEditSheet(
         Box(
             Modifier.fillMaxSize().testTag("page-edit-scrim").background(Color.Black.copy(alpha = 0.55f))
                 .semantics { role = Role.Button; contentDescription = closeLabel }
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+                .swallowHorizontalDrags(),
         )
         Column(
             Modifier.testTag("page-edit-sheet").navigationBarsPadding().padding(12.dp).fillMaxWidth()
@@ -82,11 +89,12 @@ fun PageEditSheet(
             if (isGrid) SheetRow(stringResource(R.string.sheet_add_app), "sheet-add-app") { onAddApp(); onDismiss() }
             SheetRow(
                 stringResource(if (isGrid) R.string.sheet_to_list else R.string.sheet_to_grid), "sheet-convert",
-            ) { apply { it.convertPage(pageId, if (isGrid) PageType.LIST else PageType.GRID) } }
+            ) { onUndoable(PageChange.CONVERTED); apply { it.convertPage(pageId, if (isGrid) PageType.LIST else PageType.GRID) } }
             SheetRow(stringResource(R.string.sheet_add_page), "sheet-add-page") {
                 apply { it.addPage(if (isGrid) PageType.GRID else PageType.LIST, after = pageId) }
             }
             SheetRow(stringResource(R.string.sheet_remove_page), "sheet-remove", enabled = config.pages.size > 1) {
+                onUndoable(PageChange.REMOVED)
                 apply { it.removePage(pageId) }
             }
             SheetRow(stringResource(R.string.sheet_make_home), "sheet-home", enabled = config.homePageId != pageId) {

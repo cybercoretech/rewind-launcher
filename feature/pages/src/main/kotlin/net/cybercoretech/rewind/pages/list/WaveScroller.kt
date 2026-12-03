@@ -4,6 +4,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -12,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,17 +60,23 @@ fun WaveScroller(
 ) {
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
-    val rowPx = with(density) { ScrollerRowHeight.toPx() }
     val freezePx = with(density) { FreezeDistance.toPx() }
     val amplitudePx = with(density) { WaveAmplitude.toPx() }
     var touchIndex by remember { mutableStateOf<Float?>(null) }
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val direction = if (leftHanded) 1f else -1f
+    // The pointer loop below lives across recompositions of the caller, so it must read the newest lambdas.
+    val currentOnTouch by rememberUpdatedState(onTouch)
+    val currentOnLift by rememberUpdatedState(onLift)
 
+    // Short screens: the rows shrink so the whole strip fits (at most ScrollerRowHeight each).
+    BoxWithConstraints(modifier.width(ScrollerWidth)) {
+    val rowHeight = minOf(ScrollerRowHeight, maxHeight / letters.size.coerceAtLeast(1))
+    val rowPx = with(density) { rowHeight.toPx() }
     Column(
-        modifier
+        Modifier
             .width(ScrollerWidth)
-            .height(ScrollerRowHeight * letters.size)
+            .height(rowHeight * letters.size)
             .testTag("scroller")
             .semantics { contentDescription = "App index" }
             .onGloballyPositioned { coords[0] = it }
@@ -87,7 +95,7 @@ fun WaveScroller(
                             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                         }
                         val window = coords[0]?.takeIf { it.isAttached }?.localToWindow(local) ?: local
-                        onTouch(idx, window)
+                        currentOnTouch(idx, window)
                     }
                     try {
                         down.consume()
@@ -99,13 +107,13 @@ fun WaveScroller(
                             if (change.pressed) {
                                 track(change.position)
                             } else {
-                                onLift(coords[0]?.takeIf { it.isAttached }?.localToWindow(change.position) ?: change.position)
+                                currentOnLift(coords[0]?.takeIf { it.isAttached }?.localToWindow(change.position) ?: change.position)
                                 break
                             }
                         }
                     } finally {
                         touchIndex = null
-                        onTouch(null, Offset.Zero)
+                        currentOnTouch(null, Offset.Zero)
                     }
                 }
             },
@@ -113,7 +121,7 @@ fun WaveScroller(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         letters.forEachIndexed { i, letter ->
-            Box(Modifier.height(ScrollerRowHeight).width(ScrollerWidth), contentAlignment = Alignment.Center) {
+            Box(Modifier.height(rowHeight).width(ScrollerWidth), contentAlignment = Alignment.Center) {
                 Text(
                     letter.toString(),
                     color = Color.White.copy(alpha = 0.85f),
@@ -125,5 +133,6 @@ fun WaveScroller(
                 )
             }
         }
+    }
     }
 }

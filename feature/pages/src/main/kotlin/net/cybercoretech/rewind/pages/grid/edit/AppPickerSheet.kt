@@ -3,6 +3,7 @@
 // the visible apps in alphabetical order; a tap hands the key to the page, which finds the cell.
 package net.cybercoretech.rewind.pages.grid.edit
 
+import net.cybercoretech.rewind.pages.swallowHorizontalDrags
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -77,7 +78,8 @@ internal fun AppPickerSheet(
         Box(
             Modifier.fillMaxSize().testTag("picker-scrim").background(Color.Black.copy(alpha = 0.55f))
                 .semantics { role = Role.Button; contentDescription = closeLabel }
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+                .swallowHorizontalDrags(),
         )
         Column(
             Modifier.testTag("app-picker").padding(12.dp).fillMaxWidth().fillMaxHeight(0.85f)

@@ -51,4 +51,15 @@ class NotificationPreviewsTest {
         NotificationPreviews.open("gone")
         NotificationPreviews.dismiss("gone")
     }
+
+    @Test fun detachOfAnOldServiceKeepsTheNewOne() {
+        val old = PreviewListenerService()
+        val fresh = PreviewListenerService()
+        NotificationPreviews.attach(old)
+        NotificationPreviews.attach(fresh)
+        NotificationPreviews.detach(old) // the system disconnects the old instance after the new one connected
+        assertTrue(NotificationPreviews.isAttached(fresh))
+        NotificationPreviews.detach(fresh)
+        assertTrue(!NotificationPreviews.isAttached(fresh))
+    }
 }

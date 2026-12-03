@@ -28,7 +28,7 @@ class PreviewListenerServiceTest {
     }
 
     @Before fun reset() = NotificationPreviews.recompute(emptyList())
-    @After fun restore() { NotificationPreviews.detach(); NotificationPreviews.recompute(emptyList()) }
+    @After fun restore() { NotificationPreviews.detachAll(); NotificationPreviews.recompute(emptyList()) }
 
     private fun sbn(id: Int, flags: Int = 0, title: CharSequence? = "T", text: CharSequence? = "body", at: Long = 100) =
         StatusBarNotification(

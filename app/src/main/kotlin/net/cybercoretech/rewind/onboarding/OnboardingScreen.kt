@@ -1,6 +1,7 @@
 // Adapted from Ghostdeck 34bb178:app/src/main/kotlin/net/cybercoretech/ghostdeck/onboarding/OnboardingScreen.kt
 package net.cybercoretech.rewind.onboarding
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,6 +66,11 @@ fun OnboardingScreen(
     var saved by rememberSaveable { mutableStateOf(Step.HOME) }
     val step = steps.firstOrNull { it.ordinal >= saved.ordinal } ?: Step.DONE
     fun next() { saved = steps.firstOrNull { it.ordinal > step.ordinal } ?: Step.DONE }
+
+    // Back steps to the previous step; on the first one it is swallowed (this screen is the whole launcher).
+    BackHandler {
+        steps.lastOrNull { it.ordinal < step.ordinal }?.let { saved = it }
+    }
 
     // Coming back from system settings with access granted: show it as granted and move on.
     LaunchedEffect(step, listenerOn.value) { if (step == Step.LISTENER && listenerOn.value) next() }

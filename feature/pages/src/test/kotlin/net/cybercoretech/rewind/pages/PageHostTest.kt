@@ -4,7 +4,9 @@ import android.content.Context
 import android.provider.Settings
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -107,5 +109,18 @@ class PageHostTest {
         rule.onNodeWithText("Hello notice").assertExists()
         rule.onNodeWithTag("notice-dismiss").performClick()
         assertEquals(1, dismissed)
+    }
+
+    @Test fun pagerFollowsAPageWhenOneIsInsertedBeforeIt() {
+        var state by androidx.compose.runtime.mutableStateOf(uiState("b", page("a"), page("b")))
+        rule.setContent {
+            pager = rememberPageHostState(state.config)
+            PageHost(state, pagerState = pager) { Text(it.id) }
+        }
+        rule.waitForIdle()
+        assertEquals(1, pager.currentPage)
+        state = uiState("b", page("x"), page("a"), page("b"))
+        rule.waitForIdle()
+        assertEquals("b", state.config.pages[pager.currentPage].id)
     }
 }

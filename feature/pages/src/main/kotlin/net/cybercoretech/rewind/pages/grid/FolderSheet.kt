@@ -3,6 +3,7 @@
 // Spectral tokens and edit mode, so only the idea (tile previews up to four icons, sheet lists the apps) is kept.
 package net.cybercoretech.rewind.pages.grid
 
+import net.cybercoretech.rewind.pages.swallowHorizontalDrags
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -114,7 +115,8 @@ internal fun FolderSheet(
         Box(
             Modifier.fillMaxSize().testTag("folder-scrim").background(Color.Black.copy(alpha = 0.55f))
                 .semantics { role = Role.Button; contentDescription = closeLabel }
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+                .swallowHorizontalDrags(),
         )
         Column(
             Modifier.testTag("folder-sheet").padding(24.dp).fillMaxWidth()

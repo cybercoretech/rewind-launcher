@@ -15,6 +15,10 @@
 
     <string name="menu_add_favourite">Add to favourites</string>
     <string name="menu_add_page">Add to this page</string>
+    <string name="menu_remove_favourite">Remove from favourites</string>
+    <string name="page_removed">Page removed</string>
+    <string name="page_changed">Page changed</string>
+    <string name="undo">Undo</string>
     <string name="menu_app_info">App info</string>
     <string name="page_full">This page is full</string>
     <string name="favourites_full">Favourites are full</string>

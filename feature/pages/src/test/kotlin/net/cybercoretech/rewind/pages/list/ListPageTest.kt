@@ -3,7 +3,12 @@ package net.cybercoretech.rewind.pages.list
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -25,6 +30,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ApplicationProvider
@@ -78,6 +84,8 @@ class ListPageTest {
     private val swipes = mutableListOf<Pair<AppKey, SwipeDir>>()
     private val opened = mutableListOf<String>()
     private var longPresses = 0
+    private val dismissed = mutableListOf<String>()
+    private val rowOptions = mutableListOf<AppKey>()
 
     private fun show(
         favourites: List<AppKey> = listOf(phone, messages, hidden, calendar),
@@ -88,6 +96,7 @@ class ListPageTest {
         is24Hour: Boolean? = false,
         clockFn: () -> ZonedDateTime = clock,
         leftHanded: Boolean = false,
+        withRowMenu: Boolean = false,
     ) = rule.setContent {
         ListPage(
             content = ListContent(favourites),
@@ -102,6 +111,8 @@ class ListPageTest {
             clock = clockFn,
             leftHanded = leftHanded,
             onLongPressEmpty = { longPresses++ },
+            onDismissPreview = { dismissed += it },
+            onRowOptions = { rowOptions += it },
         )
     }
 
@@ -374,4 +385,119 @@ class ListPageTest {
         assertTrue("text starts right of the scroller", label.left >= scroller.right)
         assertTrue(row.left < scroller.right)
     }
+
+    // ---- fix wave ----
+
+    private val msgPreview = mapOf(
+        NotificationPreviews.key(messages.packageName, messages.userSerial) to NotificationPreview("sbn-1", "Alice", "Lunch at noon?", 1),
+    )
+
+    @Test fun longPressOnARowOpensItsOptionsOnly() {
+        show()
+        rule.onNodeWithTag(rowTag(phone)).performTouchInput { longClick() }
+        rule.waitForIdle()
+        assertEquals(listOf(phone), rowOptions)
+        assertTrue(launched.isEmpty())
+        assertTrue(swipes.isEmpty())
+        assertEquals(0, longPresses)
+    }
+
+    @Test fun rowHasAnOptionsCustomAction() {
+        show()
+        val actions = rule.onNodeWithTag(rowTag(phone)).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(1, actions.size)
+        rule.runOnUiThread { actions[0].action() }
+        assertEquals(listOf(phone), rowOptions)
+    }
+
+    @Test fun swipingThePreviewDismissesIt() {
+        show(previews = msgPreview)
+        rule.onNodeWithTag("preview-com.messages/Main/0").performTouchInput {
+            swipeLeft(startX = width - 1f, endX = width - 1f - 400f, durationMillis = 200)
+        }
+        rule.waitForIdle()
+        assertEquals(listOf("sbn-1"), dismissed)
+        assertTrue(swipes.isEmpty())
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test fun swipingThePreviewRightAlsoDismissesIt() {
+        show(previews = msgPreview)
+        rule.onNodeWithTag("preview-com.messages/Main/0").performTouchInput {
+            swipeRight(startX = 1f, endX = 401f, durationMillis = 200)
+        }
+        rule.waitForIdle()
+        assertEquals(listOf("sbn-1"), dismissed)
+    }
+
+    @Test fun shortPreviewDragDoesNotDismiss() {
+        show(previews = msgPreview)
+        rule.onNodeWithTag("preview-com.messages/Main/0").performTouchInput {
+            swipeLeft(startX = width - 1f, endX = width - 1f - 20f, durationMillis = 200)
+        }
+        rule.waitForIdle()
+        assertTrue(dismissed.isEmpty())
+    }
+
+    @Test fun swipingTheLabelStillSwipesTheRowNotThePreview() {
+        show(previews = msgPreview)
+        rule.onNodeWithTag(rowTag(messages)).performTouchInput { swipe(Offset(width * 0.9f, 20f), Offset(width * 0.1f, 20f), 200) }
+        rule.waitForIdle()
+        assertEquals(listOf(messages to SwipeDir.LEFT), swipes)
+        assertTrue(dismissed.isEmpty())
+    }
+
+    @Test fun swipingTheLabelLeftStillPagesWhenOnlyRightIsActive() {
+        lateinit var pager: PagerState
+        rule.setContent {
+            pager = rememberPagerState { 2 }
+            HorizontalPager(pager, Modifier.fillMaxSize()) { page ->
+                if (page == 0) {
+                    ListPage(
+                        content = ListContent(listOf(messages)), apps = apps, visible = visible, previews = msgPreview,
+                        onLaunch = { k, _ -> launched += k }, onSwipeAction = { k, d -> swipes += k to d }, clock = clock,
+                    )
+                }
+            }
+        }
+        rule.onNodeWithTag(rowTag(messages)).performTouchInput { swipe(Offset(width * 0.9f, 20f), Offset(width * 0.1f, 20f), 200) }
+        rule.waitForIdle()
+        assertEquals(1, pager.currentPage)
+        assertTrue(swipes.isEmpty())
+    }
+
+    @Test fun scrollerFitsALetterStripIntoAShortBox() {
+        val letters = ('A'..'Z').toList() + '#'
+        rule.setContent {
+            androidx.compose.foundation.layout.Box(Modifier.height400()) {
+                WaveScroller(letters = letters, onTouch = { _, _ -> }, onLift = {})
+            }
+        }
+        val box = rule.onNodeWithTag("scroller").fetchSemanticsNode().boundsInRoot
+        val limit = 400f * ctx.resources.displayMetrics.density
+        assertTrue("scroller height ${box.height} <= $limit", box.height <= limit + 0.5f)
+        for (l in letters) {
+            val b = rule.onNodeWithTag("letter-$l").fetchSemanticsNode().boundsInRoot
+            assertTrue("letter $l bounds $b inside 0..$limit and visible", b.top >= -0.5f && b.bottom <= limit + 0.5f && b.height >= 10f)
+        }
+    }
+
+    @Test fun scrollerUsesTheLatestCallbacksDuringAGesture() {
+        var tag by androidx.compose.runtime.mutableStateOf("old")
+        val seen = mutableListOf<String>()
+        rule.setContent {
+            val captured = tag // a new lambda (capturing a new value) on every change of tag
+            WaveScroller(letters = listOf('A', 'B', 'C'), onTouch = { i, _ -> if (i != null) seen += captured }, onLift = {})
+        }
+        rule.onNodeWithTag("scroller").performTouchInput { down(Offset(10f, 5f)) }
+        rule.waitForIdle()
+        tag = "new"
+        rule.waitForIdle()
+        rule.onNodeWithTag("scroller").performTouchInput { moveTo(Offset(10f, height - 5f)) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("scroller").performTouchInput { up() }
+        assertEquals("new", seen.last())
+    }
+
+    private fun Modifier.height400(): Modifier = this.then(Modifier.height(400.dp))
 }

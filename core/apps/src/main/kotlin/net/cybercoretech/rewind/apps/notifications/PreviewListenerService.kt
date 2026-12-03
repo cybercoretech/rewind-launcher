@@ -27,7 +27,7 @@ open class PreviewListenerService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
-        NotificationPreviews.detach()
+        NotificationPreviews.detach(this)
         NotificationPreviews.recompute(emptyList())
     }
 

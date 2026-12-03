@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.pages.list
 
+import net.cybercoretech.rewind.pages.swallowHorizontalDrags
 import android.graphics.Rect
 import net.cybercoretech.rewind.search.Section
 import androidx.compose.foundation.layout.heightIn
@@ -9,7 +10,9 @@ import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellati
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +48,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import net.cybercoretech.rewind.pages.R
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,6 +88,10 @@ fun ListPage(
     onSwipeAction: (AppKey, SwipeDir) -> Unit,
     modifier: Modifier = Modifier,
     onOpenPreview: (String) -> Unit = {},
+    /** A horizontal swipe on a preview line: dismiss that notification (its key). */
+    onDismissPreview: (String) -> Unit = {},
+    /** A long press (or the TalkBack options action) on a favourite row. */
+    onRowOptions: (AppKey) -> Unit = {},
     clock: () -> ZonedDateTime = { ZonedDateTime.now() },
     leftHanded: Boolean = false,
     swipeDirs: Set<SwipeDir> = setOf(SwipeDir.RIGHT),
@@ -117,14 +129,15 @@ fun ListPage(
             ListHeader(clock, is24Hour = is24Hour)
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 items(favourites, key = { it.key.rowTag() }) { app ->
-                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview)
+                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions)
                 }
             }
         }
         pinned?.let { section ->
             Box(
                 Modifier.fillMaxSize().consumeNestedScrollLeftovers().testTag("full-scrim")
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { pinned = null },
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { pinned = null }
+                    .swallowHorizontalDrags(),
             )
             SectionList(
                 section = section,
@@ -189,9 +202,13 @@ private fun FavouriteRow(
     onLaunch: (AppKey, Rect?) -> Unit,
     onSwipeAction: (AppKey, SwipeDir) -> Unit,
     onOpenPreview: (String) -> Unit,
+    onDismissPreview: (String) -> Unit,
+    onRowOptions: (AppKey) -> Unit,
 ) {
+    val optionsLabel = stringResource(R.string.list_row_options)
     val thresholdPx = with(LocalDensity.current) { SwipeThreshold.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
+    var previewDrag by remember { mutableFloatStateOf(0f) }
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Column(
         Modifier.fillMaxWidth()
@@ -228,7 +245,8 @@ private fun FavouriteRow(
                     }
                 }
             }
-            .clickable(role = Role.Button) {
+            .semantics { customActions = listOf(CustomAccessibilityAction(optionsLabel) { onRowOptions(app.key); true }) }
+            .combinedClickable(role = Role.Button, onLongClick = { onRowOptions(app.key) }) {
                 val b = coords[0]?.takeIf { it.isAttached }?.let {
                     val pos = it.positionInWindow()
                     Rect(pos.x.toInt(), pos.y.toInt(), (pos.x + it.size.width).toInt(), (pos.y + it.size.height).toInt())
@@ -254,7 +272,29 @@ private fun FavouriteRow(
                     color = Color.White.copy(alpha = HomeSecondaryTextAlpha), fontSize = 14.sp, style = homeShadow(),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).testTag(app.key.previewTag())
-                        .clickable(role = Role.Button) { onOpenPreview(preview.sbnKey) },
+                        .graphicsLayer { translationX = previewDrag / 2f }
+                        .clickable(role = Role.Button) { onOpenPreview(preview.sbnKey) }
+                        // Innermost, so a horizontal drag on the preview (either way) is its own: swipe to dismiss.
+                        .pointerInput(preview.sbnKey, thresholdPx) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                var total = 0f
+                                val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                                    ?: return@awaitEachGesture
+                                total = first.position.x - down.position.x
+                                previewDrag = total
+                                try {
+                                    val done = horizontalDrag(first.id) { change ->
+                                        change.consume()
+                                        total += change.positionChangeIgnoreConsumed().x
+                                        previewDrag = total
+                                    }
+                                    if (done && kotlin.math.abs(total) >= thresholdPx) onDismissPreview(preview.sbnKey)
+                                } finally {
+                                    previewDrag = 0f
+                                }
+                            }
+                        },
                 )
                 if (preview.count > 1) {
                     Text("+${preview.count - 1}", color = Color.White.copy(alpha = HomeSecondaryTextAlpha), fontSize = 12.sp, style = homeShadow())
