@@ -71,6 +71,10 @@ fun PageHost(
     swipeEnabled: Boolean = true,
     /** False while an overlay is open: the pager then ignores sideways drags too. */
     pagingEnabled: Boolean = true,
+    /** A drag-reorder or TalkBack move in the dock: its index before and after. */
+    onMoveDock: (from: Int, to: Int) -> Unit = { _, _ -> },
+    /** A long press (released without a drag) or the TalkBack options action on a dock icon. */
+    onDockOptions: (AppKey) -> Unit = {},
     pageContent: @Composable (Page) -> Unit,
 ) {
     val config = state.config
@@ -103,7 +107,7 @@ fun PageHost(
                 PageIndicator(count = config.pages.size, current = pagerState.currentPage, style = RewindTheme.current.pack.indicator)
             }
             if (config.pages.getOrNull(pagerState.currentPage)?.showDock == true) {
-                Dock(config.dock, state.apps, icons, onLaunch)
+                Dock(config.dock, state.apps, icons, onLaunch, onMove = onMoveDock, onOptions = onDockOptions)
             }
         }
     }

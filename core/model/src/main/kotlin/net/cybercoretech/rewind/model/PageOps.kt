@@ -61,6 +61,24 @@ fun RewindConfig.moveFavourite(pageId: String, from: Int, to: Int): RewindConfig
 /** Keeps the first [DOCK_SIZE] distinct keys. */
 fun RewindConfig.setDock(keys: List<AppKey>): RewindConfig = copy(dock = keys.distinct().take(DOCK_SIZE))
 
+/** Appends [key] to the dock; nothing changes when it is already there or the dock holds [DOCK_SIZE] apps. */
+fun RewindConfig.addToDock(key: AppKey): RewindConfig =
+    if (key in dock || dock.size >= DOCK_SIZE) this else copy(dock = dock + key)
+
+fun RewindConfig.removeFromDock(key: AppKey): RewindConfig =
+    if (key in dock) copy(dock = dock - key) else this
+
+/** Moves the dock app at [from] to [to]; both indices are clamped into the dock. */
+fun RewindConfig.moveInDock(from: Int, to: Int): RewindConfig {
+    if (dock.isEmpty()) return this
+    val source = from.coerceIn(0, dock.lastIndex)
+    val target = to.coerceIn(0, dock.lastIndex)
+    if (source == target) return this
+    val moved = dock.toMutableList()
+    moved.add(target, moved.removeAt(source))
+    return copy(dock = moved)
+}
+
 private fun RewindConfig.editPage(id: String, edit: (Page) -> Page): RewindConfig {
     if (pages.none { it.id == id }) return this
     val edited = pages.map { if (it.id == id) edit(it) else it }

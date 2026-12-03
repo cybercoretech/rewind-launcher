@@ -48,6 +48,9 @@ import net.cybercoretech.rewind.model.Side
 import net.cybercoretech.rewind.model.addFavourite
 import net.cybercoretech.rewind.model.firstFreeCell
 import net.cybercoretech.rewind.model.removeFavourite
+import net.cybercoretech.rewind.model.removeFromDock
+import net.cybercoretech.rewind.model.addToDock
+import net.cybercoretech.rewind.model.moveInDock
 import net.cybercoretech.rewind.model.moveFavourite
 import net.cybercoretech.rewind.model.placeApp
 import net.cybercoretech.rewind.onboarding.OnboardingScreen
@@ -152,6 +155,7 @@ private fun HomeContent(
     var iconsOpen by remember { mutableStateOf(false) }
     // Long-pressed favourite (page id to app): its Remove / App info menu.
     var favMenu by remember { mutableStateOf<Pair<String, AppKey>?>(null) }
+    var dockMenu by remember { mutableStateOf<AppKey?>(null) }
     // Bumped on every open so a reopen during the exit animation gets a fresh drawer (empty query, own focus).
     var drawerGeneration by remember { mutableIntStateOf(0) }
     // Pages that show an overlay of their own (folder, item menu, picker, pinned list): the swipes pause meanwhile.
@@ -160,7 +164,7 @@ private fun HomeContent(
 
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || drawerOpen || onboarding ||
-        sheetPageId != null || drawerMenuKey != null || favMenu != null || settingsOpen || themeOpen || iconsOpen
+        sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
 
@@ -199,6 +203,7 @@ private fun HomeContent(
     fun say(text: String) { scope.launch { snackbar.showSnackbar(text) } }
     val pageFull = stringResource(R.string.page_full)
     val favouritesFull = stringResource(R.string.favourites_full)
+    val dockFull = stringResource(R.string.dock_full)
     val wallpaperFailed = stringResource(R.string.wallpaper_failed)
     val pageRemoved = stringResource(R.string.page_removed)
     val pageChanged = stringResource(R.string.page_changed)
@@ -220,6 +225,8 @@ private fun HomeContent(
             onSwipeDown = { openDrawer(search = true) },
             swipeEnabled = !overlayOpen,
             pagingEnabled = !overlayOpen,
+            onMoveDock = { from, to -> actions.apply { it.moveInDock(from, to) } },
+            onDockOptions = { dockMenu = it },
         ) { page ->
             when (val content = page.content) {
                 is ListContent -> ListPage(
@@ -306,6 +313,11 @@ private fun HomeContent(
                     else actions.apply { it.addFavourite(favouritePage.id, key) }
                     closeAll()
                 })
+                if (key !in config.dock) add(MenuAction(stringResource(R.string.menu_add_dock), "drawer-menu-dock") {
+                    // The key is not in the dock here, so an unchanged config means it is full.
+                    if (config.addToDock(key) == config) say(dockFull) else actions.apply { it.addToDock(key) }
+                    closeAll()
+                })
                 if (currentGrid != null) add(MenuAction(stringResource(R.string.menu_add_page), "drawer-menu-page") {
                     val cell = firstFreeCell(currentGrid.content as GridContent)
                     if (cell == null) say(pageFull) else actions.apply { it.placeApp(currentGrid.id, key, cell) }
@@ -337,6 +349,23 @@ private fun HomeContent(
                     },
                 ),
                 onDismiss = { favMenu = null },
+            )
+        }
+
+        dockMenu?.let { key ->
+            ItemMenu(
+                title = ui.apps[key]?.label ?: "",
+                actions = listOf(
+                    MenuAction(stringResource(R.string.menu_remove_dock), "dock-menu-remove") {
+                        actions.apply { it.removeFromDock(key) }
+                        dockMenu = null
+                    },
+                    MenuAction(stringResource(R.string.menu_app_info), "dock-menu-info") {
+                        actions.appInfo(key)
+                        dockMenu = null
+                    },
+                ),
+                onDismiss = { dockMenu = null },
             )
         }
 

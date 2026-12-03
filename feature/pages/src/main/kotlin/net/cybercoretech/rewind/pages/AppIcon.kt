@@ -80,6 +80,8 @@ fun AppIcon(
     onLongPress: (() -> Unit)? = null,
     /** The label colour; the active pack's home text unless the tile sits on a sheet or the drawer. */
     labelColor: Color = RewindTheme.current.tokens.text,
+    /** False when a parent owns the tap and long press (the dock's reorder slot); the tile then handles neither. */
+    interactive: Boolean = true,
 ) {
     // The coordinates are kept as a plain reference and turned into a Rect only when a tap needs it.
     val coords = remember { CoordsHolder() }
@@ -90,7 +92,7 @@ fun AppIcon(
             .onGloballyPositioned { coords.layout = it }
             // Icon-only tiles (the dock) still need a name for screen readers.
             .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = label })
-            .combinedClickable(onLongClick = onLongPress) { onTap(coords.windowRect()) },
+            .then(if (interactive) Modifier.combinedClickable(onLongClick = onLongPress) { onTap(coords.windowRect()) } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
