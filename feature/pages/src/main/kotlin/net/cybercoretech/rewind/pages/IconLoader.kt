@@ -1,0 +1,44 @@
+package net.cybercoretech.rewind.pages
+
+import android.content.Context
+import android.content.pm.LauncherApps
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.UserManager
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import net.cybercoretech.rewind.model.AppKey
+
+/** Loads the system icon of an app; called off the main thread. Null when the app or its icon is unknown. */
+fun interface IconLoader {
+    fun load(key: AppKey, sizePx: Int): ImageBitmap?
+
+    companion object {
+        /** Draws nothing: the tile shows its empty rounded background. */
+        val None = IconLoader { _, _ -> null }
+    }
+}
+
+/** Icons from [LauncherApps], so work-profile apps get their badged icon. Not cached. */
+class AndroidIconLoader(context: Context) : IconLoader {
+    private val appContext = context.applicationContext
+    private val launcherApps = appContext.getSystemService(LauncherApps::class.java)
+    private val userManager = appContext.getSystemService(UserManager::class.java)
+
+    override fun load(key: AppKey, sizePx: Int): ImageBitmap? = try {
+        val user = userManager.getUserForSerialNumber(key.userSerial)
+        val info = user?.let { launcherApps.getActivityList(key.packageName, it) }
+            ?.firstOrNull { it.componentName.className == key.className }
+        info?.getIcon(0)?.let { drawable ->
+            val size = sizePx.coerceAtLeast(1)
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(Canvas(bitmap))
+            bitmap.asImageBitmap()
+        }
+    } catch (_: SecurityException) {
+        null
+    } catch (_: IllegalStateException) {
+        null
+    }
+}
