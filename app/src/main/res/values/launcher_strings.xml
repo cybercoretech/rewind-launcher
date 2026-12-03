@@ -43,6 +43,8 @@
     <string name="settings_previews_on">On</string>
     <string name="settings_previews_off">Off</string>
 
+    <string name="pack_fallback_notice">Theme \"%1$s\" couldn\'t be loaded, so Plain is used.</string>
+
     <string name="onboarding_home_title">Make Rewind your home screen</string>
     <string name="onboarding_home_body">Android will ask you to confirm. You can change this any time in system settings.</string>
     <string name="onboarding_home_action">Set as home</string>

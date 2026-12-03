@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import net.cybercoretech.rewind.theme.ui.RewindTheme
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -60,7 +61,7 @@ fun SettingsScreen(
 ) {
     BackHandler(onBack = onClose)
     Column(
-        modifier.fillMaxSize().testTag("settings-screen").background(Color(0xFF101014))
+        modifier.fillMaxSize().testTag("settings-screen").background(RewindTheme.current.tokens.surface)
             // Settle touches here so nothing underneath reacts.
             .pointerInput(Unit) { detectTapGestures { } }
             .statusBarsPadding().navigationBarsPadding()
@@ -70,13 +71,13 @@ fun SettingsScreen(
             Text(
                 stringResource(R.string.settings_title),
                 Modifier.weight(1f).semantics { heading() },
-                color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 24.sp,
+                color = surfaceText, fontFamily = RewindTheme.current.display, fontWeight = FontWeight.SemiBold, fontSize = 24.sp,
             )
             Text(
                 stringResource(R.string.settings_close),
                 Modifier.testTag("settings-close").heightIn(min = 48.dp)
                     .clickable(role = Role.Button, onClick = onClose).padding(horizontal = 8.dp, vertical = 12.dp),
-                color = Color.White, fontSize = 16.sp,
+                color = surfaceText, fontSize = 16.sp,
             )
         }
         Section(R.string.settings_drawer_style)
@@ -91,7 +92,7 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.settings_grid_labels), Modifier.weight(1f), color = Color.White, fontSize = 16.sp)
+            Text(stringResource(R.string.settings_grid_labels), Modifier.weight(1f), color = surfaceText, fontSize = 16.sp)
             // The row is the control; the switch only shows its state.
             Switch(checked = config.showGridLabels, onCheckedChange = null)
         }
@@ -103,10 +104,10 @@ fun SettingsScreen(
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.settings_previews), Modifier.weight(1f), color = Color.White, fontSize = 16.sp)
+                Text(stringResource(R.string.settings_previews), Modifier.weight(1f), color = surfaceText, fontSize = 16.sp)
                 Text(
                     stringResource(if (on) R.string.settings_previews_on else R.string.settings_previews_off),
-                    Modifier.testTag("settings-previews-state"), color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp,
+                    Modifier.testTag("settings-previews-state"), color = surfaceText.copy(alpha = 0.75f), fontSize = 16.sp,
                 )
             }
         }
@@ -118,7 +119,7 @@ fun SettingsScreen(
             Text(
                 config.favouritesLimit.toString(),
                 Modifier.widthIn(min = 56.dp).testTag("settings-limit-value"),
-                color = Color.White, fontSize = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                color = surfaceText, fontSize = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Stepper("settings-limit-plus", "+", stringResource(R.string.settings_limit_more), config.favouritesLimit < FAVOURITES_RANGE.last) {
                 onApply { it.copy(favouritesLimit = (it.favouritesLimit + 1).coerceIn(FAVOURITES_RANGE)) }
@@ -127,12 +128,15 @@ fun SettingsScreen(
     }
 }
 
+/** Text on the settings surface: the pack's sheet text colour. */
+private val surfaceText: Color @Composable get() = RewindTheme.current.tokens.surfaceText
+
 @Composable
 private fun Section(title: Int) {
     Text(
         stringResource(title),
         Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 4.dp).semantics { heading() },
-        color = Color.White.copy(alpha = 0.6f), fontSize = 14.sp,
+        color = surfaceText.copy(alpha = 0.75f), fontSize = 14.sp,
     )
 }
 
@@ -146,7 +150,7 @@ private fun Choice(label: Int, tag: String, selected: Boolean, onSelect: () -> U
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         androidx.compose.material3.RadioButton(selected = selected, onClick = null)
-        Text(stringResource(label), color = Color.White, fontSize = 16.sp)
+        Text(stringResource(label), color = surfaceText, fontSize = 16.sp)
     }
 }
 
@@ -158,6 +162,6 @@ private fun Stepper(tag: String, glyph: String, description: String, enabled: Bo
             .semantics { contentDescription = description }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
-        color = Color.White, fontSize = 24.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        color = surfaceText, fontSize = 24.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
     )
 }

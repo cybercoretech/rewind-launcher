@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import net.cybercoretech.rewind.theme.ui.RewindTheme
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -76,7 +77,7 @@ fun OnboardingScreen(
     LaunchedEffect(step, listenerOn.value) { if (step == Step.LISTENER && listenerOn.value) next() }
 
     Column(
-        modifier.fillMaxSize().testTag("onboarding-screen").background(Color(0xFF101014))
+        modifier.fillMaxSize().testTag("onboarding-screen").background(RewindTheme.current.tokens.surface)
             // Settle touches here so nothing underneath reacts.
             .pointerInput(Unit) { detectTapGestures { } }
             .statusBarsPadding().navigationBarsPadding()
@@ -104,24 +105,27 @@ fun OnboardingScreen(
                 Body(stringResource(R.string.onboarding_done_grid))
                 Body(stringResource(R.string.onboarding_done_drawer))
                 Body(stringResource(R.string.onboarding_done_settings))
-                if (homeHeld.value) Body(stringResource(R.string.onboarding_home_on), Modifier.testTag("onboarding-home-on"), Color(0xFF9BE3A8))
-                if (listenerOn.value) Body(stringResource(R.string.onboarding_listener_on), Modifier.testTag("onboarding-granted"), Color(0xFF9BE3A8))
+                if (homeHeld.value) Body(stringResource(R.string.onboarding_home_on), Modifier.testTag("onboarding-home-on"), RewindTheme.current.tokens.accent)
+                if (listenerOn.value) Body(stringResource(R.string.onboarding_listener_on), Modifier.testTag("onboarding-granted"), RewindTheme.current.tokens.accent)
                 Button(stringResource(R.string.onboarding_done), "onboarding-action", filled = true, onClick = onFinish)
             }
         }
     }
 }
 
+/** Text on the onboarding surface: the pack's sheet text colour. */
+private val surfaceText: Color @Composable get() = RewindTheme.current.tokens.surfaceText
+
 @Composable
 private fun Title(text: Int) {
     Text(
         stringResource(text), Modifier.semantics { heading() }.testTag("onboarding-title"),
-        color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 28.sp,
+        color = surfaceText, fontFamily = RewindTheme.current.display, fontWeight = FontWeight.SemiBold, fontSize = 28.sp,
     )
 }
 
 @Composable
-private fun Body(text: String, modifier: Modifier = Modifier, color: Color = Color.White.copy(alpha = 0.85f)) {
+private fun Body(text: String, modifier: Modifier = Modifier, color: Color = surfaceText.copy(alpha = 0.85f)) {
     Text(text, modifier, color = color, fontSize = 16.sp, lineHeight = 23.sp)
 }
 
@@ -130,11 +134,11 @@ private fun Button(label: String, tag: String, filled: Boolean, onClick: () -> U
     val shape = RoundedCornerShape(12.dp)
     Box(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(tag)
-            .then(if (filled) Modifier.background(Color.White, shape) else Modifier.border(1.dp, Color.White.copy(alpha = 0.5f), shape))
+            .then(if (filled) Modifier.background(surfaceText, shape) else Modifier.border(1.dp, surfaceText.copy(alpha = 0.5f), shape))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (filled) Color(0xFF101014) else Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        Text(label, color = if (filled) RewindTheme.current.tokens.surface else surfaceText, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
     }
 }

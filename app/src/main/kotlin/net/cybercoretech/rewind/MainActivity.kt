@@ -31,6 +31,8 @@ import net.cybercoretech.rewind.onboarding.PlatformAccess
 import net.cybercoretech.rewind.onboarding.isPreviewListenerEnabled
 import net.cybercoretech.rewind.onboarding.openPreviewListenerSettings
 import net.cybercoretech.rewind.pages.AndroidIconLoader
+import net.cybercoretech.rewind.theme.ui.PackCatalog
+import net.cybercoretech.rewind.theme.ui.assetReader
 
 class MainActivity : ComponentActivity() {
     /** Fires when Home is pressed while this activity is already the top one. */
@@ -56,6 +58,8 @@ class MainActivity : ComponentActivity() {
                 defaults = AndroidDefaultApps(applicationContext),
                 launcher = AndroidAppLauncher(applicationContext),
                 installed = AndroidInstalledCheck(applicationContext),
+                packs = PackCatalog(assetReader(applicationContext))::load,
+                packNotice = { applicationContext.getString(R.string.pack_fallback_notice, it) },
                 // ConfigStore is not thread-safe: all store access shares one thread.
                 io = Dispatchers.IO.limitedParallelism(1),
             ) as T

@@ -6,13 +6,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarResult
@@ -29,7 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,6 +65,9 @@ import net.cybercoretech.rewind.pages.list.ListPage
 import net.cybercoretech.rewind.pages.list.SwipeDir
 import net.cybercoretech.rewind.pages.rememberPageHostState
 import net.cybercoretech.rewind.settings.SettingsScreen
+import net.cybercoretech.rewind.theme.ui.RewindTheme
+import net.cybercoretech.rewind.theme.ui.packBackdrop
+import net.cybercoretech.rewind.theme.ui.rememberReducedMotion
 
 /** What the home screen asks of the app: the view model's operations and the activity's wallpaper launch. */
 class HomeActions(
@@ -77,11 +81,6 @@ class HomeActions(
     /** Opens the system wallpaper chooser; false when nothing could handle it. */
     val openWallpaperChooser: () -> Boolean,
 )
-
-/** Opacity of the black scrim over the wallpaper; the contrast test pins it against a white wallpaper. */
-const val HomeScrimAlpha = 0.6f
-
-private val WallpaperScrim = Color.Black.copy(alpha = HomeScrimAlpha)
 
 /**
  * The whole home screen: the pages over the wallpaper, and on top of them, one at a time, the app drawer
@@ -101,6 +100,26 @@ fun HomeScreen(
     homePressed: Flow<Unit> = emptyFlow(),
     closeFolderSignal: Int = 0,
     access: PlatformAccess? = null,
+) {
+    val config = ui.config
+    RewindTheme(ui.pack, config.plainFont, rememberReducedMotion(config.reducedMotion)) {
+        // The body font is the default for every Text; display-font spots set theirs explicitly.
+        ProvideTextStyle(LocalTextStyle.current.merge(TextStyle(fontFamily = RewindTheme.current.body))) {
+            HomeContent(ui, previews, icons, actions, modifier, homePressed, closeFolderSignal, access)
+        }
+    }
+}
+
+@Composable
+private fun HomeContent(
+    ui: HomeUiState,
+    previews: Map<String, NotificationPreview>,
+    icons: IconLoader,
+    actions: HomeActions,
+    modifier: Modifier,
+    homePressed: Flow<Unit>,
+    closeFolderSignal: Int,
+    access: PlatformAccess?,
 ) {
     val config = ui.config
     val onboarding = access != null && !config.onboarded
@@ -164,7 +183,7 @@ fun HomeScreen(
         drawerOpen = true
     }
 
-    Box(modifier.fillMaxSize().testTag("home-root").background(WallpaperScrim)) {
+    Box(modifier.fillMaxSize().testTag("home-root").packBackdrop(RewindTheme.current)) {
         PageHost(
             state = ui,
             pagerState = pager,
@@ -196,6 +215,7 @@ fun HomeScreen(
                     onRowOptions = { favMenu = page.id to it },
                     onDismissPreview = actions.dismissPreview,
                     onOverlayChange = { pageOverlay(page.id, it) },
+                    active = page.id == config.pages.getOrNull(pager.currentPage)?.id,
                 )
                 is GridContent -> GridPage(
                     content = content,
