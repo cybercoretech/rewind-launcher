@@ -34,21 +34,34 @@ class PackCatalogTest {
         }
     }
 
+    private fun reasonOf(result: PackLoad, id: String): String {
+        assertFallback(result, id)
+        return (result as PackLoad.Fallback).reason
+    }
+
     @Test
     fun brokenPackFallsBackToPlain() {
         val good = disk("packs/neon-grid/pack.json")!!
         // valid JSON, fails contrast: text colour equals background
         val lowContrast = good.replace("\"text\": \"#f4ecff\"", "\"text\": \"#0a0418\"")
-        val cases = mapOf(
-            "missing" to null,
-            "empty" to "{}",
-            "contrast" to lowContrast,
-            "mismatch" to good.replace("\"id\": \"neon-grid\"", "\"id\": \"other\""),
-        )
-        for ((id, json) in cases) {
-            val catalog = PackCatalog { path -> if (path == "packs/$id/pack.json") json else null }
-            assertFallback(catalog.load(id), id)
-        }
+        val otherId = good.replace("\"id\": \"neon-grid\"", "\"id\": \"other\"")
+        assertTrue(lowContrast != good && otherId != good)
+
+        val missing = reasonOf(PackCatalog { null }.load("phosphor"), "phosphor")
+        assertTrue(missing, missing.contains("missing"))
+
+        val thrown = reasonOf(PackCatalog { error("boom") }.load("phosphor"), "phosphor")
+        assertTrue(thrown, thrown.contains("missing"))
+
+        val parse = reasonOf(PackCatalog { "{}" }.load("phosphor"), "phosphor")
+        assertTrue(parse, parse.startsWith("parse error"))
+
+        val contrast = reasonOf(PackCatalog { lowContrast }.load("neon-grid"), "neon-grid")
+        assertTrue(contrast, !contrast.startsWith("parse error") && !contrast.contains("missing") &&
+            !contrast.contains("does not match") && !contrast.contains("unknown"))
+
+        val mismatch = reasonOf(PackCatalog { otherId }.load("phosphor"), "phosphor")
+        assertTrue(mismatch, mismatch.contains("does not match"))
     }
 
     @Test

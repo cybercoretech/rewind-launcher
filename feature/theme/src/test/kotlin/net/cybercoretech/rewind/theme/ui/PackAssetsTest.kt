@@ -6,6 +6,7 @@ import net.cybercoretech.rewind.theme.parsePack
 import net.cybercoretech.rewind.theme.scrimAlpha
 import net.cybercoretech.rewind.theme.validationError
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,9 +39,10 @@ class PackAssetsTest {
         )
         for (font in PackFont.entries.filter { it != PackFont.SYSTEM }) {
             val name = files[font]
-            assertTrue("no file mapped for $font", name != null)
+            assertNotNull("no file mapped for $font", name)
             assertTrue("missing $name", File(fontDir, name!!).isFile)
         }
+        assertTrue(File(fontDir, "ibm_plex_mono_bold.ttf").isFile)
     }
 
     @Test
