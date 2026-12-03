@@ -173,4 +173,40 @@ class ReconcileTest {
         assertEquals(listOf(AppKey("d", "New", 0)), out.dock)
         assertEquals(AppKey("g", "New", 0), (out.grid().single() as AppItem).key)
     }
+
+    private fun placedEverywhere(k: AppKey) = RewindConfig(
+        pages = listOf(
+            Page("l", ListContent(listOf(k))),
+            Page("g", GridContent(items = listOf<GridItem>(AppItem("a", Cell(0, 0), k)))),
+        ),
+        homePageId = "l",
+        dock = listOf(k),
+    )
+
+    @Test fun pruneRemovesUninstalled() {
+        val gone = AppKey("p", "A", 0)
+        val keep = AppKey("q", "Q", 0)
+        val cfg = placedEverywhere(gone).copy(dock = listOf(gone, keep))
+        val state = CatalogState(entries = mapOf(keep to AppEntry(keep, "Q", ProfileKind.PERSONAL)))
+        val out = cfg.pruneUninstalled(state) { _, _ -> false }
+        assertEquals(ListContent(emptyList()), out.pages[0].content)
+        assertEquals(emptyList<GridItem>(), out.grid())
+        assertEquals(listOf(keep), out.dock)
+    }
+
+    @Test fun pruneKeepsInstalledButMissing() {
+        val missing = AppKey("p", "A", 0)
+        val cfg = placedEverywhere(missing)
+        val asked = mutableListOf<Pair<String, Long>>()
+        val out = cfg.pruneUninstalled(CatalogState()) { pkg, user -> asked += pkg to user; true }
+        assertEquals(cfg, out)
+        assertEquals(listOf("p" to 0L), asked)
+    }
+
+    @Test fun pruneKeepsUnavailableProfile() {
+        val locked = AppKey("p", "A", 10)
+        val cfg = placedEverywhere(locked)
+        val out = cfg.pruneUninstalled(CatalogState(unavailableUsers = setOf(10L))) { _, _ -> false }
+        assertEquals(cfg, out)
+    }
 }

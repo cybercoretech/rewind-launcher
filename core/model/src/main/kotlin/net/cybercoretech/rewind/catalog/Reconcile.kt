@@ -34,6 +34,25 @@ fun RewindConfig.reconcile(event: CatalogEvent, state: CatalogState): RewindConf
 }
 
 /**
+ * Cold-start cleanup for packages removed while Rewind was not running (no removal event ever arrives for
+ * those). Every placed key whose user is available and that is missing from [CatalogState.entries] is checked
+ * with [isInstalled]; only packages that are really gone are removed, exactly like a [CatalogEvent.PackageRemoved].
+ * A key whose package is still installed (e.g. a renamed activity) is kept, as is any key of an unavailable profile.
+ */
+fun RewindConfig.pruneUninstalled(
+    state: CatalogState,
+    isInstalled: (packageName: String, userSerial: Long) -> Boolean,
+): RewindConfig {
+    val missing = allAppKeys()
+        .filter { it !in state.entries && it.userSerial !in state.unavailableUsers }
+        .map { it.userSerial to it.packageName }
+        .distinct()
+    return missing.filterNot { (user, pkg) -> isInstalled(pkg, user) }.fold(this) { config, (user, pkg) ->
+        config.reconcile(CatalogEvent.PackageRemoved(user, pkg), state)
+    }
+}
+
+/**
  * Remaps placed keys whose launcher component vanished (e.g. an update renamed the activity) when the
  * package now exposes exactly one launcher activity for that user. Never creates a repeated key in a
  * list, dock, folder or grid page: where the replacement is already present the stale key is dropped.
