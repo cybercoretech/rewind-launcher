@@ -6,4 +6,16 @@
         <item quantity="one">%d app</item>
         <item quantity="other">%d apps</item>
     </plurals>
+    <string name="grid_menu_remove">Remove</string>
+    <string name="grid_menu_app_info">App info</string>
+    <string name="grid_menu_remove_folder">Remove folder</string>
+    <string name="grid_menu_remove_folder_hint">Takes the folder and its apps off this page. The apps stay on your phone.</string>
+    <string name="grid_menu_remove_from_folder">Remove from folder</string>
+    <string name="grid_menu_edit">Edit</string>
+    <string name="grid_menu_close">Close menu</string>
+    <string name="grid_page_full">This page is full</string>
+    <string name="picker_title">Add an app</string>
+    <string name="picker_filter_hint">Filter apps</string>
+    <string name="picker_add">Add %1$s</string>
+    <string name="picker_close">Close app picker</string>
 </resources>

@@ -8,7 +8,9 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,7 +35,9 @@ import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.pages.AndroidIconLoader
 import net.cybercoretech.rewind.pages.PageHost
 import net.cybercoretech.rewind.pages.animateToHome
+import net.cybercoretech.rewind.pages.grid.GridEditEvent
 import net.cybercoretech.rewind.pages.grid.GridPage
+import net.cybercoretech.rewind.pages.grid.toOp
 import net.cybercoretech.rewind.pages.list.ListPage
 import net.cybercoretech.rewind.pages.list.SwipeDir
 import net.cybercoretech.rewind.pages.rememberPageHostState
@@ -101,10 +105,19 @@ class MainActivity : ComponentActivity() {
                                 editing = false,
                                 onLaunch = viewModel::launch,
                                 onOpenFolder = {},
-                                onEditEvent = {}, // editing gestures arrive with Task 11
+                                onEditEvent = { event ->
+                                    when (event) {
+                                        is GridEditEvent.AppInfo -> viewModel.appInfo(event.key)
+                                        // GridPage opens the app picker itself; Task 12 will put a page-edit sheet in front.
+                                        GridEditEvent.LongPressEmpty -> Unit
+                                        else -> event.toOp(page.id)?.let(viewModel::apply)
+                                    }
+                                },
                                 icons = icons,
                                 active = pager.settledPage == config.pages.indexOfFirst { it.id == page.id },
                                 closeFolderSignal = homeTick,
+                                pickerApps = ui.visible,
+                                snackbarHost = remember(page.id) { SnackbarHostState() },
                             )
                         }
                     }

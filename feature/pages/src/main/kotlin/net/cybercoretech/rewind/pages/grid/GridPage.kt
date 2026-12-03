@@ -1,35 +1,50 @@
 // Adapted from Ghostdeck 34bb178:app/src/main/kotlin/net/cybercoretech/ghostdeck/home/PageGrid.kt
 // Adapted: whole-cell placement became half-cell Cell(x, y, w, h); Spectral/purpose styling, tile environment,
-// geometry registry, cell-outline debug aid and all edit code removed. Folder state is owned here.
+// geometry registry and cell-outline debug aid removed. Folder state is owned here. Editing (Task 11) is adapted
+// from Ghostdeck's home/edit/*, see pages/grid/edit/.
 package net.cybercoretech.rewind.pages.grid
 
 import android.graphics.Rect
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import kotlin.math.roundToInt
 import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.model.AppItem
@@ -37,7 +52,20 @@ import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.FolderItem
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.pages.AppIcon
+import net.cybercoretech.rewind.model.GridItem
+import net.cybercoretech.rewind.model.firstFreeCell
+import net.cybercoretech.rewind.pages.AppImage
 import net.cybercoretech.rewind.pages.IconLoader
+import net.cybercoretech.rewind.pages.R
+import net.cybercoretech.rewind.pages.grid.edit.AppPickerSheet
+import net.cybercoretech.rewind.pages.grid.edit.DragLayer
+import net.cybercoretech.rewind.pages.grid.edit.DropResult
+import net.cybercoretech.rewind.pages.grid.edit.EditCallbacks
+import net.cybercoretech.rewind.pages.grid.edit.ItemMenu
+import net.cybercoretech.rewind.pages.grid.edit.MenuAction
+import net.cybercoretech.rewind.pages.grid.edit.editGestures
+import net.cybercoretech.rewind.pages.grid.edit.resolveDrop
+import kotlinx.coroutines.launch
 
 private val MaxIcon = 56.dp
 private const val IconFraction = 0.6f
@@ -47,9 +75,13 @@ private const val IconFraction = 0.6f
  * grid has twice that many half-cells). A tap launches an app with its bounds or opens a folder.
  *
  * An [AppItem] whose key is not in [apps] (paused or locked profile) draws nothing but keeps its cell, so
- * neighbours never reflow. [editing] is accepted for the editing gestures and is ignored for now. The page owns
- * which folder is open; opening one also reports it through [onOpenFolder]. The only edit event emitted so far is
- * [GridEditEvent.LongPressEmpty]. The folder closes when [active] turns false (the page was left) or when
+ * neighbours never reflow. [editing] is accepted but ignored: every long press edits. The page owns which folder is
+ * open; opening one also reports it through [onOpenFolder].
+ *
+ * Editing: long-press an item, then drag it ([GridEditEvent.Move], or [GridEditEvent.MakeFolder] when an app is
+ * dropped on another item; a drop that would overlap snaps back and emits nothing), or lift without moving for its
+ * menu. Long-press on empty space emits [GridEditEvent.LongPressEmpty] and opens the app picker over [pickerApps].
+ * A full page shows "This page is full" on [snackbarHost] instead of placing. The folder closes when [active] turns false (the page was left) or when
  * [closeFolderSignal] changes (Home pressed). Tiles keep Compose's 48 dp minimum touch target. Drags are never consumed, so the surrounding pager still swipes over icons.
  */
 @Composable
@@ -65,6 +97,9 @@ fun GridPage(
     icons: IconLoader = IconLoader.None,
     active: Boolean = true,
     closeFolderSignal: Int = 0,
+    /** The apps the picker offers (the visible ones); the picker sorts them by label. */
+    pickerApps: List<AppEntry> = emptyList(),
+    snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     val openFolder = content.items.filterIsInstance<FolderItem>().firstOrNull { it.id == openFolderId }
@@ -82,18 +117,60 @@ fun GridPage(
     }
     val currentOnEditEvent by rememberUpdatedState(onEditEvent)
     val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val fullMessage = stringResource(R.string.grid_page_full)
+    val editLabel = stringResource(R.string.grid_menu_edit)
+    // Which sheet is open lives here, not in the view model.
+    var menuItemId by remember { mutableStateOf<String?>(null) }
+    var folderMenuKey by remember { mutableStateOf<AppKey?>(null) }
+    var pickerOpen by remember { mutableStateOf(false) }
+    var heldId by remember { mutableStateOf<String?>(null) }
+    var dragId by remember { mutableStateOf<String?>(null) }
+    var pointer by remember { mutableStateOf(Offset.Zero) }
+    val menuItem = content.items.firstOrNull { it.id == menuItemId }
+    // An item removed from outside (e.g. its app was uninstalled) takes its menu with it.
+    LaunchedEffect(menuItem == null) { if (menuItem == null) menuItemId = null }
+    LaunchedEffect(openFolder == null) { if (openFolder == null) folderMenuKey = null }
+    fun showFull() { scope.launch { snackbarHost.showSnackbar(fullMessage) } }
     BoxWithConstraints(modifier.fillMaxSize()) {
+        val pageSize = IntSize(constraints.maxWidth, constraints.maxHeight)
         // One half-cell in px; a Cell(x, y, w, h) covers x*subW, y*subH, w*subW, h*subH.
         val subW = constraints.maxWidth.toFloat() / (content.columns * 2)
         val subH = constraints.maxHeight.toFloat() / (content.rows * 2)
         val rects = content.items.map { it.id to it.cell.rect(subW, subH) }
         val currentRects by rememberUpdatedState(rects)
-        androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxSize().testTag("page-grid").pointerInput(Unit) {
-                detectTapGestures(onLongPress = { at ->
-                    if (currentRects.none { (_, r) -> r.contains(at) }) currentOnEditEvent(GridEditEvent.LongPressEmpty)
-                })
-            },
+        // A placeholder (app of a paused profile) draws nothing, so it cannot be held or dragged.
+        fun drawn(item: GridItem) = item is FolderItem || (item is AppItem && item.key in apps)
+        val callbacks = rememberUpdatedState(
+            EditCallbacks(
+                hit = { at -> content.items.firstOrNull { drawn(it) && it.cell.rect(subW, subH).contains(at) }?.id },
+                onHold = { heldId = it },
+                onDragStart = { id, at -> heldId = null; dragId = id; pointer = at },
+                onDragMove = { pointer = it },
+                onDragEnd = { at ->
+                    val id = dragId
+                    dragId = null
+                    when (val result = id?.let { content.resolveDrop(it, at, pageSize) }) {
+                        is DropResult.Move -> currentOnEditEvent(GridEditEvent.Move(id, result.cell))
+                        is DropResult.MakeFolder -> currentOnEditEvent(GridEditEvent.MakeFolder(id, result.targetId))
+                        is DropResult.SnapBack, null -> Unit // the item stays in its cell
+                    }
+                },
+                onHoldRelease = { heldId = null; menuItemId = it },
+                onCancel = { heldId = null; dragId = null },
+            ),
+        )
+        Box(
+            Modifier.fillMaxSize().testTag("page-grid")
+                .pointerInput(Unit) {
+                    detectTapGestures(onLongPress = { at ->
+                        if (currentRects.none { (_, r) -> r.contains(at) }) {
+                            pickerOpen = true
+                            currentOnEditEvent(GridEditEvent.LongPressEmpty)
+                        }
+                    })
+                }
+                .editGestures(callbacks),
         ) {
             content.items.forEach { item ->
                 // Keyed by item id: a tile's state moves with the item, not with the slot.
@@ -106,6 +183,8 @@ fun GridPage(
                     val tile = Modifier
                         .offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
                         .size(w, h)
+                        .alpha(if (item.id == dragId || item.id == heldId) 0.4f else 1f)
+                        .semantics { customActions = listOf(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true }) }
                     val iconSize = minOf(w * IconFraction, h * IconFraction, MaxIcon)
                     when (item) {
                         is AppItem -> apps[item.key]?.let { app ->
@@ -132,6 +211,22 @@ fun GridPage(
                     }
                 }
             }
+            val dragged = content.items.firstOrNull { it.id == dragId }
+            if (dragged != null) {
+                DragLayer(
+                    pointer = pointer,
+                    result = content.resolveDrop(dragged.id, pointer, pageSize),
+                    subW = subW, subH = subH,
+                    targetRect = { id -> rects.firstOrNull { it.first == id }?.second },
+                    ghost = { size ->
+                        when (dragged) {
+                            is AppItem -> AppImage(dragged.key, size, icons)
+                            is FolderItem -> Box(Modifier.size(size).background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(size * 0.22f)))
+                        }
+                    },
+                    ownCell = dragged.cell,
+                )
+            }
         }
         openFolder?.let { folder ->
             FolderSheet(
@@ -143,12 +238,68 @@ fun GridPage(
                     onLaunch(key, bounds)
                 },
                 onDismiss = { openFolderId = null },
+                onAppLongPress = { folderMenuKey = it },
+            )
+            folderMenuKey?.let { key ->
+                ItemMenu(
+                    title = apps[key]?.label ?: "",
+                    actions = listOf(
+                        MenuAction(stringResource(R.string.grid_menu_remove_from_folder), "menu-remove-from-folder") {
+                            folderMenuKey = null
+                            // removeFromFolder does nothing on a full grid, so say so instead of staying silent.
+                            if (firstFreeCell(content) == null) showFull()
+                            else currentOnEditEvent(GridEditEvent.RemoveFromFolder(folder.id, key))
+                        },
+                    ),
+                    onDismiss = { folderMenuKey = null },
+                )
+            }
+        }
+        menuItem?.let { item ->
+            val actions = when (item) {
+                is AppItem -> listOf(
+                    MenuAction(stringResource(R.string.grid_menu_remove), "menu-remove") {
+                        menuItemId = null
+                        currentOnEditEvent(GridEditEvent.Remove(item.id))
+                    },
+                    MenuAction(stringResource(R.string.grid_menu_app_info), "menu-app-info") {
+                        menuItemId = null
+                        currentOnEditEvent(GridEditEvent.AppInfo(item.key))
+                    },
+                )
+                is FolderItem -> listOf(
+                    MenuAction(
+                        stringResource(R.string.grid_menu_remove_folder), "menu-remove",
+                        hint = stringResource(R.string.grid_menu_remove_folder_hint),
+                    ) {
+                        menuItemId = null
+                        currentOnEditEvent(GridEditEvent.Remove(item.id))
+                    },
+                )
+            }
+            ItemMenu(
+                title = when (item) { is AppItem -> apps[item.key]?.label ?: ""; is FolderItem -> item.title },
+                actions = actions,
+                onDismiss = { menuItemId = null },
             )
         }
+        if (pickerOpen) {
+            AppPickerSheet(
+                apps = pickerApps,
+                icons = icons,
+                onPick = { key ->
+                    pickerOpen = false
+                    val cell = firstFreeCell(content)
+                    if (cell == null) showFull() else currentOnEditEvent(GridEditEvent.AddApp(key, cell))
+                },
+                onDismiss = { pickerOpen = false },
+            )
+        }
+        SnackbarHost(snackbarHost, Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
 }
 
-private fun net.cybercoretech.rewind.model.Cell.rect(subW: Float, subH: Float) =
+internal fun net.cybercoretech.rewind.model.Cell.rect(subW: Float, subH: Float) =
     androidx.compose.ui.geometry.Rect(x * subW, y * subH, (x + w) * subW, (y + h) * subH)
 
 private fun androidx.compose.ui.geometry.Rect.contains(p: Offset) = p.x in left..right && p.y in top..bottom

@@ -15,6 +15,14 @@ class GridOpsTest {
 
     private fun RewindConfig.items() = (pages[1].content as GridContent).items
 
+    @Test fun fitsIsTheSharedPlacementRule() {
+        val grid = GridContent(items = listOf(AppItem("a", Cell(0, 0), key(0))))
+        assertEquals(false, grid.fits(Cell(1, 1), ignoring = null))
+        assertEquals(true, grid.fits(Cell(1, 1), ignoring = "a"))
+        assertEquals(true, grid.fits(Cell(2, 0), ignoring = null))
+        assertEquals(false, grid.fits(Cell(9, 0), ignoring = null)) // sticks out of the 10-wide grid
+    }
+
     @Test fun placeAppUsesGivenCellAndRejectsBadOnes() {
         val c = cfg(AppItem("a", Cell(0, 0), key(0)))
         val out = c.placeApp("g", key(1), Cell(2, 0))

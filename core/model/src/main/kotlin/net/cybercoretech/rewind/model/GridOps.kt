@@ -68,7 +68,8 @@ internal fun FolderItem.collapsed(apps: List<AppKey>): GridItem? = when {
     else -> null
 }
 
-private fun GridContent.fits(cell: Cell, ignoring: String?): Boolean =
+/** True when [cell] lies inside the grid and overlaps no item other than [ignoring]: the rule every op uses. */
+fun GridContent.fits(cell: Cell, ignoring: String?): Boolean =
     cell.w >= 1 && cell.h >= 1 && cell.x >= 0 && cell.y >= 0 &&
         cell.x + cell.w <= columns * 2 && cell.y + cell.h <= rows * 2 &&
         items.none { it.id != ignoring && it.cell.overlaps(cell) }

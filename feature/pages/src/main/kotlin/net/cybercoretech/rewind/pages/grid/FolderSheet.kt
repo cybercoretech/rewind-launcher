@@ -46,6 +46,7 @@ import net.cybercoretech.rewind.model.FolderItem
 import net.cybercoretech.rewind.pages.AppIcon
 import net.cybercoretech.rewind.pages.AppImage
 import net.cybercoretech.rewind.pages.IconLoader
+import net.cybercoretech.rewind.pages.grid.edit.consumingLongPress
 import net.cybercoretech.rewind.pages.homeLabelStyle
 
 /** A folder on the grid: a 2x2 preview of up to four of its [visible] apps and, optionally, its title. */
@@ -103,6 +104,8 @@ internal fun FolderSheet(
     onLaunch: (AppKey, Rect?) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A long press on an app (it does not also launch it); the page offers "Remove from folder". */
+    onAppLongPress: (AppKey) -> Unit = {},
 ) {
     BackHandler(onBack = onDismiss)
     val closeLabel = stringResource(R.string.grid_close_folder)
@@ -127,7 +130,9 @@ internal fun FolderSheet(
                     AppIcon(
                         key = app.key, label = app.label, iconSize = 48.dp, showLabel = true, available = true,
                         icons = icons, onTap = { onLaunch(app.key, it) },
-                        modifier = Modifier.size(width = 88.dp, height = 80.dp).semantics { role = Role.Button; contentDescription = app.label },
+                        modifier = Modifier.size(width = 88.dp, height = 80.dp)
+                            .consumingLongPress { onAppLongPress(app.key) }
+                            .semantics { role = Role.Button; contentDescription = app.label },
                     )
                 }
             }

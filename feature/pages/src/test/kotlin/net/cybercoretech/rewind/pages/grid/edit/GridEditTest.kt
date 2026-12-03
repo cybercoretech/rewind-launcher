@@ -1,0 +1,271 @@
+package net.cybercoretech.rewind.pages.grid.edit
+
+import android.content.Context
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import net.cybercoretech.rewind.catalog.AppEntry
+import net.cybercoretech.rewind.catalog.ProfileKind
+import net.cybercoretech.rewind.model.AppItem
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.Cell
+import net.cybercoretech.rewind.model.FolderItem
+import net.cybercoretech.rewind.model.GridContent
+import net.cybercoretech.rewind.model.GridItem
+import net.cybercoretech.rewind.model.Page
+import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.pages.grid.GridEditEvent
+import net.cybercoretech.rewind.pages.grid.GridPage
+import net.cybercoretech.rewind.pages.grid.toOp
+import net.cybercoretech.rewind.pages.tileTag
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35]) // Robolectric's SDK ceiling
+class GridEditTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+
+    @Before fun animationsOff() {
+        Settings.Global.putFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+    }
+
+    private val phone = AppKey("com.phone", "Main", 0)
+    private val maps = AppKey("com.maps", "Main", 0)
+    private val mail = AppKey("com.mail", "Main", 0)
+    private val entries = listOf(
+        AppEntry(phone, "Phone", ProfileKind.PERSONAL),
+        AppEntry(maps, "Maps", ProfileKind.PERSONAL),
+        AppEntry(mail, "Mail", ProfileKind.PERSONAL),
+    )
+    private val apps = entries.associateBy { it.key }
+
+    // 300 x 360 dp at density 1: on a 5 x 6 grid one half-cell is 30 x 30.
+    private val gridSize = Modifier.size(300.dp, 360.dp)
+    private val events = mutableListOf<GridEditEvent>()
+
+    private fun content(vararg items: GridItem, columns: Int = 5, rows: Int = 6) = GridContent(columns, rows, items.toList())
+
+    private fun show(c: GridContent) {
+        rule.setContent {
+            GridPage(c, apps, false, { _, _ -> }, {}, { events += it }, gridSize, pickerApps = entries)
+        }
+    }
+
+    /** Holds a finger on the page at [from] past the long-press time, optionally moves it to [to], and lifts it. */
+    private fun holdAndDrag(from: Offset, to: Offset? = null) {
+        // Each performTouchInput flushes its events, so the clock moves between the calls.
+        rule.onNodeWithTag("page-grid").performTouchInput { down(from) }
+        rule.mainClock.advanceTimeBy(800)
+        if (to != null) {
+            rule.onNodeWithTag("page-grid").performTouchInput { moveTo((from + to) / 2f) }
+            rule.onNodeWithTag("page-grid").performTouchInput { moveTo(to) }
+        }
+        rule.onNodeWithTag("page-grid").performTouchInput { up() }
+        rule.waitForIdle()
+    }
+
+    private val a = AppItem("a", Cell(0, 0), phone)
+    private val b = AppItem("b", Cell(4, 0), maps)
+
+    @Test fun dragMovesItem() {
+        show(content(a))
+        holdAndDrag(from = Offset(30f, 30f), to = Offset(150f, 150f))
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.Move("a", Cell(4, 4, 2, 2))), events)
+        rule.onAllNodes(hasTestTag("item-menu")).assertCountEquals(0)
+    }
+
+    @Test fun dropOnAppMakesFolder() {
+        show(content(a, b))
+        holdAndDrag(from = Offset(30f, 30f), to = Offset(150f, 30f)) // inside b (x 120..180)
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.MakeFolder("a", "b")), events)
+    }
+
+    @Test fun dropOnFolderJoinsIt() {
+        show(content(a, FolderItem("f", Cell(4, 0), "Tools", listOf(maps, mail))))
+        holdAndDrag(from = Offset(30f, 30f), to = Offset(150f, 30f))
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.MakeFolder("a", "f")), events)
+    }
+
+    @Test fun dropOverlappingWithoutBeingOnItSnapsBack() {
+        show(content(a, b))
+        // The finger (110) is left of b, but the centred item would cover half-cells 3..5 and b starts at 4.
+        holdAndDrag(from = Offset(30f, 30f), to = Offset(110f, 30f))
+        assertTrue("nothing is emitted, the item stays: $events", events.isEmpty())
+    }
+
+    @Test fun menuRemove() {
+        show(content(a))
+        holdAndDrag(from = Offset(30f, 30f)) // released without moving
+        rule.onNodeWithTag("item-menu").assertIsDisplayed()
+        rule.onNodeWithTag("menu-app-info").assertIsDisplayed()
+        assertTrue("the long press did not also tap or edit", events.isEmpty())
+        rule.onNodeWithTag("menu-remove").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.Remove("a")), events)
+        rule.onAllNodes(hasTestTag("item-menu")).assertCountEquals(0)
+    }
+
+    @Test fun menuAppInfo() {
+        show(content(a))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onNodeWithTag("menu-app-info").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.AppInfo(phone)), events)
+    }
+
+    @Test fun folderMenuOnlyOffersRemoveFolderAndSaysWhatItDoes() {
+        show(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onAllNodes(hasTestTag("menu-app-info")).assertCountEquals(0)
+        rule.onNodeWithTag("menu-remove").assertTextContains("Remove folder", substring = true)
+        rule.onNodeWithTag("menu-remove").assertTextContains("stay on your phone", substring = true)
+        rule.onNodeWithTag("menu-remove").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.Remove("f")), events)
+    }
+
+    @Test fun menuClosesOnScrimAndEmitsNothing() {
+        show(content(a))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onNodeWithTag("item-menu-scrim").performTouchInput { click(topLeft + Offset(2f, 2f)) }
+        rule.onAllNodes(hasTestTag("item-menu")).assertCountEquals(0)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test fun accessibilityEditActionOpensTheMenu() {
+        show(content(a))
+        val actions = rule.onNodeWithTag(phone.tileTag()).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        rule.runOnUiThread { actions.first { it.label == "Edit" }.action() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("item-menu").assertIsDisplayed()
+    }
+
+    @Test fun dragDoesNotPageThePager() {
+        lateinit var pager: PagerState
+        val c = content(AppItem("a", Cell(0, 0, 10, 12), phone))
+        rule.setContent {
+            pager = rememberPagerState { 2 }
+            HorizontalPager(pager, gridSize) {
+                GridPage(c, apps, false, { _, _ -> }, {}, { events += it }, gridSize, pickerApps = entries)
+            }
+        }
+        // A long press then a long sideways drag: the item is dragged, the pager stays on page 0.
+        holdAndDrag(from = Offset(100f, 100f), to = Offset(10f, 100f))
+        assertEquals(0, pager.currentPage)
+        assertEquals(0f, pager.currentPageOffsetFraction, 0.001f)
+    }
+
+    // ---- app picker ----
+
+    @Test fun longPressOnEmptyOpensThePickerAlphabetically() {
+        show(content(a))
+        holdAndDrag(from = Offset(250f, 300f))
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.LongPressEmpty), events)
+        rule.onNodeWithTag("app-picker").assertIsDisplayed()
+        val tops = listOf("Mail", "Maps", "Phone").map { rule.onNodeWithTag("picker-" + entries.first { e -> e.label == it }.key.tileTag()).getBoundsInRoot().top.value }
+        assertEquals("rows are sorted by label", tops.sorted(), tops)
+        assertEquals(3, tops.toSet().size)
+    }
+
+    @Test fun pickerFilterIsAPlainCaseInsensitiveContains() {
+        show(content())
+        holdAndDrag(from = Offset(250f, 300f))
+        rule.onNodeWithTag("picker-filter").performTextInput("MAP")
+        rule.onNodeWithTag("picker-" + maps.tileTag()).assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("picker-" + phone.tileTag())).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("picker-" + mail.tileTag())).assertCountEquals(0)
+    }
+
+    @Test fun addFromPickerUsesFirstFreeCell() {
+        show(content(a))
+        holdAndDrag(from = Offset(250f, 300f))
+        events.clear()
+        rule.onNodeWithContentDescription("Add Maps").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApp(maps, Cell(2, 0, 2, 2))), events)
+        rule.onAllNodes(hasTestTag("app-picker")).assertCountEquals(0)
+    }
+
+    @Test fun pickerSaysFullWhenNoRoom() {
+        // 2 x 1 grid = 4 x 2 half-cells; the item at x = 1..2 leaves only one-wide slivers.
+        show(content(AppItem("a", Cell(1, 0), phone), columns = 2, rows = 1))
+        holdAndDrag(from = Offset(20f, 100f))
+        rule.onNodeWithTag("app-picker").assertIsDisplayed()
+        events.clear()
+        rule.onNodeWithContentDescription("Add Maps").performClick()
+        assertTrue("nothing is placed: $events", events.isEmpty())
+        rule.onNodeWithText("This page is full").assertIsDisplayed()
+    }
+
+    // ---- folder sheet ----
+
+    private fun openFolderAndLongPress(c: GridContent, key: AppKey) {
+        show(c)
+        rule.onNodeWithContentDescription("Folder Tools, 2 apps").performClick()
+        rule.onNode(hasTestTag(key.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(800)
+        rule.onNode(hasTestTag(key.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { up() }
+        rule.waitForIdle()
+    }
+
+    @Test fun folderSheetLongPressOffersRemoveFromFolder() {
+        openFolderAndLongPress(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))), maps)
+        assertTrue("the long press did not launch", events.isEmpty())
+        rule.onNodeWithTag("menu-remove-from-folder").assertIsDisplayed()
+        rule.onNodeWithTag("menu-remove-from-folder").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.RemoveFromFolder("f", maps)), events)
+    }
+
+    @Test fun removeFromFolderOnAFullPageSaysSo() {
+        // The folder fills the only 2 x 2 spot of a 2 x 1 grid: nowhere to put the app that comes out.
+        openFolderAndLongPress(content(FolderItem("f", Cell(1, 0), "Tools", listOf(phone, maps)), columns = 2, rows = 1), maps)
+        rule.onNodeWithTag("menu-remove-from-folder").performClick()
+        assertTrue("the op is not even attempted: $events", events.isEmpty())
+        rule.onNodeWithText("This page is full").assertIsDisplayed()
+    }
+
+    // ---- events to config ops ----
+
+    private val config = RewindConfig(
+        pages = listOf(Page("g", content(a, b))),
+        homePageId = "g",
+    )
+
+    private fun RewindConfig.items() = (pages.single().content as GridContent).items
+
+    @Test fun eventsMapToTheGridOps() {
+        assertEquals(Cell(4, 4, 2, 2), GridEditEvent.Move("a", Cell(4, 4)).toOp("g")!!(config).items().first { it.id == "a" }.cell)
+        assertEquals(listOf("b"), GridEditEvent.Remove("a").toOp("g")!!(config).items().map { it.id })
+        assertTrue(GridEditEvent.MakeFolder("a", "b").toOp("g")!!(config).items().single() is FolderItem)
+        assertEquals(Cell(2, 0, 2, 2), GridEditEvent.AddApp(mail, Cell(2, 0)).toOp("g")!!(config).items().last().cell)
+        assertNull(GridEditEvent.LongPressEmpty.toOp("g"))
+        assertNull(GridEditEvent.AppInfo(phone).toOp("g"))
+    }
+}
