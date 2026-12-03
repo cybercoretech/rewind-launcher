@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -63,12 +64,16 @@ import net.cybercoretech.rewind.pages.grid.edit.DropResult
 import net.cybercoretech.rewind.pages.grid.edit.EditCallbacks
 import net.cybercoretech.rewind.pages.grid.edit.ItemMenu
 import net.cybercoretech.rewind.pages.grid.edit.MenuAction
+import net.cybercoretech.rewind.pages.grid.edit.atLeast
 import net.cybercoretech.rewind.pages.grid.edit.editGestures
 import net.cybercoretech.rewind.pages.grid.edit.resolveDrop
 import kotlinx.coroutines.launch
 
 private val MaxIcon = 56.dp
 private const val IconFraction = 0.6f
+
+/** Compose's default minimum touch target, which a tile's tap area is widened to. */
+private val MinTouchTarget = 48.dp
 
 /**
  * The grid page: free-placed icons and folders on a half-cell grid (a [GridContent.columns] x [GridContent.rows]
@@ -82,7 +87,9 @@ private const val IconFraction = 0.6f
  * dropped on another item; a drop that would overlap snaps back and emits nothing), or lift without moving for its
  * menu. Long-press on empty space emits [GridEditEvent.LongPressEmpty] and opens the app picker over [pickerApps].
  * A full page shows "This page is full" on [snackbarHost] instead of placing. The folder closes when [active] turns false (the page was left) or when
- * [closeFolderSignal] changes (Home pressed). Tiles keep Compose's 48 dp minimum touch target. Drags are never consumed, so the surrounding pager still swipes over icons.
+ * [closeFolderSignal] changes (Home pressed). Tiles keep Compose's 48 dp minimum touch target, and a long press
+ * in that widened area targets the item. Touches are consumed only once a long press on an item has started, so
+ * an ordinary swipe over icons still pages the surrounding pager; a long press and drag does not.
  */
 @Composable
 fun GridPage(
@@ -138,19 +145,25 @@ fun GridPage(
         val subW = constraints.maxWidth.toFloat() / (content.columns * 2)
         val subH = constraints.maxHeight.toFloat() / (content.rows * 2)
         val rects = content.items.map { it.id to it.cell.rect(subW, subH) }
-        val currentRects by rememberUpdatedState(rects)
+        val minTouchPx = with(density) { MinTouchTarget.toPx() }
+        // What counts as "on an item" for long-press: the drawn tile widened to Compose's minimum tap target.
+        val currentRects by rememberUpdatedState(rects.map { (id, r) -> id to r.atLeast(minTouchPx, minTouchPx) })
         // A placeholder (app of a paused profile) draws nothing, so it cannot be held or dragged.
         fun drawn(item: GridItem) = item is FolderItem || (item is AppItem && item.key in apps)
         val callbacks = rememberUpdatedState(
             EditCallbacks(
-                hit = { at -> content.items.firstOrNull { drawn(it) && it.cell.rect(subW, subH).contains(at) }?.id },
+                hit = { at ->
+                    // Same area as the tile's tap target; the nearest centre wins where two overlap.
+                    content.items.filter { drawn(it) && it.cell.rect(subW, subH).atLeast(minTouchPx, minTouchPx).contains(at) }
+                        .minByOrNull { (it.cell.rect(subW, subH).center - at).getDistance() }?.id
+                },
                 onHold = { heldId = it },
                 onDragStart = { id, at -> heldId = null; dragId = id; pointer = at },
                 onDragMove = { pointer = it },
                 onDragEnd = { at ->
                     val id = dragId
                     dragId = null
-                    when (val result = id?.let { content.resolveDrop(it, at, pageSize) }) {
+                    when (val result = id?.let { content.resolveDrop(it, at, pageSize, ::drawn) }) {
                         is DropResult.Move -> currentOnEditEvent(GridEditEvent.Move(id, result.cell))
                         is DropResult.MakeFolder -> currentOnEditEvent(GridEditEvent.MakeFolder(id, result.targetId))
                         is DropResult.SnapBack, null -> Unit // the item stays in its cell
@@ -184,7 +197,11 @@ fun GridPage(
                         .offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
                         .size(w, h)
                         .alpha(if (item.id == dragId || item.id == heldId) 0.4f else 1f)
-                        .semantics { customActions = listOf(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true }) }
+                        .semantics {
+                            // Picked up (held or dragged) reads as selected to accessibility and to tests.
+                            selected = item.id == dragId || item.id == heldId
+                            customActions = listOf(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true })
+                        }
                     val iconSize = minOf(w * IconFraction, h * IconFraction, MaxIcon)
                     when (item) {
                         is AppItem -> apps[item.key]?.let { app ->
@@ -215,7 +232,7 @@ fun GridPage(
             if (dragged != null) {
                 DragLayer(
                     pointer = pointer,
-                    result = content.resolveDrop(dragged.id, pointer, pageSize),
+                    result = content.resolveDrop(dragged.id, pointer, pageSize, ::drawn),
                     subW = subW, subH = subH,
                     targetRect = { id -> rects.firstOrNull { it.first == id }?.second },
                     ghost = { size ->

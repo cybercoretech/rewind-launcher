@@ -16,7 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -56,13 +56,12 @@ internal fun DragLayer(
                 .size(with(density) { r.width.toDp() }, with(density) { r.height.toDp() })
                 .background(color.copy(alpha = 0.18f), RoundedCornerShape(16.dp))
                 .border(1.dp, color, RoundedCornerShape(16.dp))
-                .clearAndSetSemantics { }
-                .testTag(tag),
+                .clearAndSetSemantics { testTag = tag },
         )
     }
     val ghostPx = with(density) { GHOST_SIZE.toPx() }
     Box(
         Modifier.offset { IntOffset((pointer.x - ghostPx / 2).toInt(), (pointer.y - ghostPx / 2).toInt()) }
-            .size(GHOST_SIZE).alpha(0.9f).clearAndSetSemantics { }.testTag("drag-ghost"),
+            .size(GHOST_SIZE).alpha(0.9f).clearAndSetSemantics { testTag = "drag-ghost" },
     ) { ghost(GHOST_SIZE) }
 }

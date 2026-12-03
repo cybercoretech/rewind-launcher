@@ -51,15 +51,19 @@ internal fun Modifier.editGestures(callbacks: State<EditCallbacks>): Modifier = 
         if (early != null) return@awaitEachGesture // a tap or a swipe: not ours
         callbacks.value.onHold(id)
         var dragging = false
+        // Only a normal lift completes the gesture; anything else (cancel, someone else consumed it, the
+        // composable leaving) reaches the finally below as a cancel, in the hold phase as well as in a drag.
+        var completed = false
         try {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id }
+                val takenByOther = change?.isConsumed == true
                 event.changes.forEach { it.consume() }
-                if (change == null || !change.pressed) {
-                    val at = change?.position ?: down.position
-                    if (dragging) callbacks.value.onDragEnd(at) else callbacks.value.onHoldRelease(id)
-                    dragging = false
+                if (change == null || takenByOther) break
+                if (!change.pressed) {
+                    if (dragging) callbacks.value.onDragEnd(change.position) else callbacks.value.onHoldRelease(id)
+                    completed = true
                     break
                 }
                 if (!dragging && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
@@ -69,7 +73,7 @@ internal fun Modifier.editGestures(callbacks: State<EditCallbacks>): Modifier = 
                 if (dragging) callbacks.value.onDragMove(change.position)
             }
         } finally {
-            if (dragging) callbacks.value.onCancel()
+            if (!completed) callbacks.value.onCancel()
         }
     }
 }

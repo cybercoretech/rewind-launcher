@@ -12,6 +12,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.cancel
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -122,6 +126,82 @@ class GridEditTest {
         // The finger (110) is left of b, but the centred item would cover half-cells 3..5 and b starts at 4.
         holdAndDrag(from = Offset(30f, 30f), to = Offset(110f, 30f))
         assertTrue("nothing is emitted, the item stays: $events", events.isEmpty())
+    }
+
+    @Test fun dropOnHiddenPlaceholderSnapsBack() {
+        // An app of a paused profile keeps its slot but draws nothing: it is an obstacle, never a merge target.
+        val hidden = AppItem("h", Cell(4, 0), AppKey("com.work", "Main", 10))
+        show(content(a, hidden))
+        holdAndDrag(from = Offset(30f, 30f), to = Offset(150f, 30f)) // inside the invisible h (x 120..180)
+        assertTrue("no MakeFolder and no Move: $events", events.isEmpty())
+    }
+
+    @Test fun dropOnOwnCellIsNoOp() {
+        show(content(a))
+        holdAndDrag(from = Offset(30f, 30f), to = Offset(40f, 40f)) // past the touch slop, same snapped cell
+        assertTrue("nothing to change: $events", events.isEmpty())
+    }
+
+    @Test fun halfCellNudgeOverlappingSelfMoves() {
+        show(content(a))
+        holdAndDrag(from = Offset(30f, 30f), to = Offset(50f, 30f)) // snaps to x = 1: overlaps only itself
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.Move("a", Cell(1, 0, 2, 2))), events)
+    }
+
+    @Test fun dropClampedAtGridEdge() {
+        show(content(a))
+        holdAndDrag(from = Offset(30f, 30f), to = Offset(299f, 359f))
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.Move("a", Cell(8, 10, 2, 2))), events)
+    }
+
+    @Test fun ordinarySwipeOnIconStillPages() {
+        lateinit var pager: PagerState
+        val c = content(AppItem("a", Cell(0, 0, 10, 12), phone))
+        rule.setContent {
+            pager = rememberPagerState { 2 }
+            HorizontalPager(pager, gridSize) {
+                GridPage(c, apps, false, { _, _ -> }, {}, { events += it }, gridSize, pickerApps = entries)
+            }
+        }
+        rule.onNodeWithTag(phone.tileTag()).performTouchInput { swipeLeft() } // no long press
+        rule.waitForIdle()
+        assertEquals(1, pager.currentPage)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test fun cancelDuringHoldClearsHeldAndDoesNothing() {
+        show(content(a))
+        rule.onNodeWithTag("page-grid").performTouchInput { down(Offset(30f, 30f)) }
+        rule.mainClock.advanceTimeBy(800)
+        rule.onNodeWithTag(phone.tileTag()).assertIsSelected() // lifted while held
+        rule.onNodeWithTag("page-grid").performTouchInput { cancel() }
+        rule.waitForIdle()
+        rule.onNodeWithTag(phone.tileTag()).assertIsNotSelected()
+        rule.onAllNodes(hasTestTag("item-menu")).assertCountEquals(0)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test fun cancelDuringDragDropsNothing() {
+        show(content(a))
+        rule.onNodeWithTag("page-grid").performTouchInput { down(Offset(30f, 30f)) }
+        rule.mainClock.advanceTimeBy(800)
+        rule.onNodeWithTag("page-grid").performTouchInput { moveTo(Offset(90f, 90f)) }
+        rule.onNodeWithTag("page-grid").performTouchInput { moveTo(Offset(150f, 150f)) }
+        rule.onNodeWithTag("drag-ghost").assertIsDisplayed()
+        rule.onNodeWithTag("page-grid").performTouchInput { cancel() }
+        rule.waitForIdle()
+        rule.onAllNodes(hasTestTag("drag-ghost")).assertCountEquals(0)
+        rule.onNodeWithTag(phone.tileTag()).assertIsNotSelected()
+        rule.onAllNodes(hasTestTag("item-menu")).assertCountEquals(0)
+        assertTrue("a cancel is not a drop: $events", events.isEmpty())
+    }
+
+    @Test fun longPressOnTheWidenedTapMarginTargetsTheItem() {
+        // 12 x 12 grid: the tile is 25 x 30 dp at x 125..150, y 150..180; its 48 dp tap area reaches x 113.5.
+        show(content(AppItem("a", Cell(10, 10), phone), columns = 12, rows = 12))
+        holdAndDrag(from = Offset(118f, 165f))
+        rule.onNodeWithTag("item-menu").assertIsDisplayed()
+        assertTrue("not treated as empty space: $events", events.isEmpty())
     }
 
     @Test fun menuRemove() {
