@@ -11,7 +11,7 @@ Source: `rewind-icon-preview.svg` (108x108 canvas, rendered to `rewind-icon-prev
 | Glow | vector drawables cannot blur: a second copy, 1.14x, 20% alpha, behind the chevrons |
 | Monochrome | chevrons only, solid white (`drawable/ic_launcher_monochrome.xml`) |
 
-Layers are wired in `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`.
+Layers are wired in `mipmap-anydpi/ic_launcher.xml` and `ic_launcher_round.xml`.
 
 ## Safe zone
 
