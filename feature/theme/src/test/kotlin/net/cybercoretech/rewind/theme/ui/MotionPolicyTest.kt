@@ -50,6 +50,31 @@ class MotionPolicyTest {
     }
 
     @Test
+    fun resumeRereadsSystemAnimatorScale() {
+        setScale(1f)
+        val owner = object : androidx.lifecycle.LifecycleOwner {
+            val registry = androidx.lifecycle.LifecycleRegistry.createUnsafe(this)
+            override val lifecycle: androidx.lifecycle.Lifecycle get() = registry
+        }
+        owner.registry.currentState = androidx.lifecycle.Lifecycle.State.RESUMED
+        var reduced = false
+        rule.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.lifecycle.compose.LocalLifecycleOwner provides owner,
+            ) { reduced = rememberReducedMotion(false) }
+        }
+        rule.waitForIdle()
+        assertFalse(reduced)
+        setScale(0f)
+        rule.runOnIdle {
+            owner.registry.currentState = androidx.lifecycle.Lifecycle.State.STARTED
+            owner.registry.currentState = androidx.lifecycle.Lifecycle.State.RESUMED
+        }
+        rule.waitForIdle()
+        assertTrue(reduced)
+    }
+
+    @Test
     fun noReducedMotionKeepsPackMotion() {
         setScale(1f)
         // phosphor: flicker pages, block scroller, blinking cursor

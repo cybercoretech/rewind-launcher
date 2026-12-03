@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -11,15 +12,14 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 /**
  * Pixel capture for Robolectric (`GraphicsMode.NATIVE`, mdpi so 1 dp = 1 px).
  *
- * `captureToImage()` of ui-test 1.9.3 times out under Robolectric (its forceRedraw waits for a
- * looper turn that never comes while the test thread blocks), so the root view is drawn into a
+ * `captureToImage()` (ui-test 1.9.3 here) times out in its forceRedraw under Robolectric, so the root view is drawn into a
  * bitmap directly and cropped to the node.
  */
 internal class Pixels(private val bmp: Bitmap) {
     val width get() = bmp.width
     val height get() = bmp.height
-    operator fun get(x: Int, y: Int): androidx.compose.ui.graphics.Color =
-        androidx.compose.ui.graphics.Color(bmp.getPixel(x, y))
+    operator fun get(x: Int, y: Int): Color =
+        Color(bmp.getPixel(x, y))
 }
 
 internal class Capturer(private val rule: ComposeContentTestRule) {

@@ -39,8 +39,8 @@ private fun DrawScope.drawScanlines() {
 private fun DrawScope.drawHorizonGrid(color: Color) {
     val stroke = density
     val horizon = size.height * (1f - GRID_FRACTION)
-    val span = size.height - horizon
-    // Row 0 sits on the horizon, row 7 on the bottom edge; gap i = g0 * ratio^i.
+    // Row 0 sits on the horizon, row 7 fills the last pixel row (top at height - stroke); gap i = g0 * ratio^i.
+    val span = size.height - stroke - horizon
     val g0 = span * (GRID_GAP_RATIO - 1f) / (Math.pow(GRID_GAP_RATIO.toDouble(), (GRID_ROWS - 1).toDouble()).toFloat() - 1f)
     var y = horizon
     var gap = g0

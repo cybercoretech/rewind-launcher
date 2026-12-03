@@ -78,6 +78,47 @@ class SurfacesTest {
     }
 
     @Test
+    fun horizonGridDrawsAllEightRows() {
+        val px = backdropPixels(bundledPack("neon-grid"), 100, 400)
+        val scrim = Color(android.graphics.Color.parseColor(bundledPack("neon-grid").palette.background))
+            .copy(alpha = bundledPack("neon-grid").scrimAlpha()).compositeOver(Color.White)
+        // Columns picked so no diagonal crosses all four at the same y: only full-width rows qualify.
+        val xs = listOf(13, 31, 64, 87)
+        var runs = 0
+        var inRun = false
+        for (y in 0 until 400) {
+            val bright = xs.all { !close(px[it, y], scrim) }
+            if (bright && !inRun) runs++
+            inRun = bright
+        }
+        assertEquals(8, runs)
+    }
+
+    @Test
+    fun flatAndGlowPanelsRoundCornersAndGlowBordersEdge() {
+        val flat = net.cybercoretech.rewind.theme.BuiltInPacks.PLAIN
+        val glow = bundledPack("phosphor")
+        cap.setContent {
+            androidx.compose.foundation.layout.Column {
+                RewindTheme(flat, plainFont = false, reducedMotion = false) {
+                    PackPanel(Modifier.size(100.dp, 60.dp).testTag("flat")) {}
+                }
+                RewindTheme(glow, plainFont = false, reducedMotion = false) {
+                    PackPanel(Modifier.size(100.dp, 60.dp).testTag("glow")) {}
+                }
+            }
+        }
+        for ((pack, tag) in listOf(flat to "flat", glow to "glow")) {
+            val surface = Color(android.graphics.Color.parseColor(pack.palette.surface))
+            val px = cap.capture(rule.onNodeWithTag(tag))
+            assertTrue("$tag corner (0,0) is outside the 16 dp radius", !close(px[0, 0], surface))
+            assertTrue("$tag centre is surface", close(px[50, 30], surface))
+            if (tag == "glow") assertTrue("glow border on the top edge differs from surface", !close(px[50, 0], surface))
+            else assertTrue("flat has no border", close(px[50, 0], surface))
+        }
+    }
+
+    @Test
     fun bevelPanelHasTitleBar() {
         val pack = bundledPack("beveled")
         cap.setContent {
