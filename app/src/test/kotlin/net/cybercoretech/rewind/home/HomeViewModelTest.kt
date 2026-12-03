@@ -1,0 +1,194 @@
+package net.cybercoretech.rewind.home
+
+import android.graphics.Rect
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import net.cybercoretech.rewind.apps.AppLauncher
+import net.cybercoretech.rewind.apps.DefaultAppsResolver
+import net.cybercoretech.rewind.apps.InstalledCheck
+import net.cybercoretech.rewind.catalog.AppCatalog
+import net.cybercoretech.rewind.catalog.AppEntry
+import net.cybercoretech.rewind.catalog.CatalogEvent
+import net.cybercoretech.rewind.catalog.ProfileKind
+import net.cybercoretech.rewind.data.ConfigStore
+import net.cybercoretech.rewind.data.LoadResult
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.ListContent
+import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.model.defaultConfig
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class HomeViewModelTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private val scope = TestScope(StandardTestDispatcher())
+    private val dispatcher get() = StandardTestDispatcher(scope.testScheduler)
+
+    private val dialer = AppKey("com.dialer", "Main", 0)
+    private val sms = AppKey("com.sms", "Main", 0)
+    private val events = MutableSharedFlow<CatalogEvent>(extraBufferCapacity = 16)
+    private val launched = mutableListOf<AppKey>()
+    private val installed = mutableSetOf<Pair<String, Long>>()
+    private lateinit var store: ConfigStore
+
+    @Before fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        store = ConfigStore(tmp.newFolder("files"))
+    }
+
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private fun vm(quietMs: Long = 500) = HomeViewModel(
+        store = store,
+        catalog = object : AppCatalog { override val events = this@HomeViewModelTest.events },
+        defaults = DefaultAppsResolver { listOf(dialer, sms) },
+        launcher = object : AppLauncher {
+            override fun launch(key: AppKey, bounds: Rect?) { launched += key }
+            override fun appInfo(key: AppKey) = Unit
+            override fun uninstall(key: AppKey) = Unit
+        },
+        installed = InstalledCheck { pkg, user -> (pkg to user) in installed },
+        io = dispatcher,
+        pruneQuietMs = quietMs,
+    )
+
+    private fun entry(k: AppKey, label: String) = AppEntry(k, label, ProfileKind.PERSONAL)
+
+    private fun loaded(): RewindConfig = (store.load() as LoadResult.Loaded).config
+
+    @Test fun missingConfigCreatesDefault() = scope.runTest {
+        val vm = vm()
+        runCurrent()
+        assertEquals(defaultConfig(listOf(dialer, sms)), vm.state.value!!.config)
+        assertEquals(defaultConfig(listOf(dialer, sms)), loaded())
+        assertNull(vm.state.value!!.notice)
+    }
+
+    @Test fun corruptConfigShowsNotice() = scope.runTest {
+        File(tmp.root, "files/config.json").writeText("{ not json")
+        val vm = vm()
+        runCurrent()
+        assertEquals(
+            "Your layout file couldn't be read, so Rewind started fresh. The old file was kept.",
+            vm.state.value!!.notice,
+        )
+        assertEquals(defaultConfig(listOf(dialer, sms)), loaded())
+        vm.dismissNotice()
+        assertNull(vm.state.value!!.notice)
+    }
+
+    @Test fun unreadableConfigIsNeverOverwritten() = scope.runTest {
+        val file = File(tmp.root, "files/config.json")
+        val unreadable = ConfigStore(file.parentFile, reader = { throw java.io.IOException("denied") })
+        store.save(defaultConfig(listOf(sms)))
+        store = unreadable
+        val vm = vm()
+        runCurrent()
+        assertNotNull(vm.state.value!!.notice)
+        vm.apply { it.copy(favouritesLimit = 3) }
+        runCurrent()
+        assertEquals(defaultConfig(listOf(sms)), ConfigStore(file.parentFile).let { (it.load() as LoadResult.Loaded).config })
+    }
+
+    @Test fun catalogEventsReconcile() = scope.runTest {
+        store.save(defaultConfig(listOf(dialer, sms)))
+        val vm = vm()
+        runCurrent()
+        events.emit(CatalogEvent.Snapshot(0, ProfileKind.PERSONAL, listOf(entry(dialer, "Phone"), entry(sms, "Messages"))))
+        runCurrent()
+        events.emit(CatalogEvent.PackageRemoved(0, "com.sms"))
+        runCurrent()
+        val favourites = (loaded().pages[0].content as ListContent).favourites
+        assertEquals(listOf(dialer), favourites)
+        assertEquals(listOf(dialer), vm.state.value!!.visible.map { it.key })
+    }
+
+    @Test fun applySavesAndUpdatesState() = scope.runTest {
+        val vm = vm()
+        runCurrent()
+        vm.apply { it.copy(favouritesLimit = 7) }
+        runCurrent()
+        assertEquals(7, vm.state.value!!.config.favouritesLimit)
+        assertEquals(7, loaded().favouritesLimit)
+    }
+
+    @Test fun launchDelegatesToLauncher() = scope.runTest {
+        val vm = vm()
+        runCurrent()
+        vm.launch(dialer, null)
+        assertEquals(listOf(dialer), launched)
+    }
+
+    @Test fun pruneRunsOnceAfterSnapshotBurstSettles() = scope.runTest {
+        store.save(defaultConfig(listOf(dialer, sms)))
+        installed += "com.dialer" to 0L // dialer is installed but its snapshot lacks it; sms is truly gone
+        val vm = vm(quietMs = 500)
+        runCurrent()
+        events.emit(CatalogEvent.Snapshot(0, ProfileKind.PERSONAL, emptyList()))
+        runCurrent()
+        events.emit(CatalogEvent.Snapshot(10, ProfileKind.WORK, emptyList()))
+        advanceTimeBy(400)
+        runCurrent()
+        assertEquals("not yet: the burst is still settling", listOf(dialer, sms), loaded().dock)
+        advanceTimeBy(200)
+        runCurrent()
+        val saved = loaded()
+        assertEquals(listOf(dialer), saved.dock)
+        assertEquals(listOf(dialer), (saved.pages[0].content as ListContent).favourites)
+        assertEquals(saved, vm.state.value!!.config)
+        // a later snapshot does not prune again
+        installed.clear()
+        events.emit(CatalogEvent.Snapshot(0, ProfileKind.PERSONAL, emptyList()))
+        advanceTimeBy(2000)
+        runCurrent()
+        assertEquals(listOf(dialer), loaded().dock)
+    }
+
+    @Test fun saveFailureShowsNoticeAndKeepsLatestConfig() = scope.runTest {
+        File(tmp.root, "files/config.json.tmp").mkdirs() // the temp file cannot be created: every save throws
+        val vm = vm()
+        runCurrent()
+        assertEquals(SAVE_FAILED_NOTICE, vm.state.value!!.notice)
+        vm.apply { it.copy(favouritesLimit = 9) }
+        runCurrent()
+        assertEquals(9, vm.state.value!!.config.favouritesLimit)
+        assertEquals(SAVE_FAILED_NOTICE, vm.state.value!!.notice)
+        // the loop survived the failures: it still saves once the problem is gone
+        File(tmp.root, "files/config.json.tmp").delete()
+        vm.apply { it.copy(favouritesLimit = 8) }
+        runCurrent()
+        assertEquals(8, loaded().favouritesLimit)
+    }
+
+    @Test fun pendingSaveIsFlushedWhenViewModelIsCleared() = scope.runTest {
+        val owner = ViewModelStore()
+        val vm = ViewModelProvider(owner, object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = vm() as T
+        })[HomeViewModel::class.java]
+        runCurrent()
+        vm.apply { it.copy(favouritesLimit = 5) }
+        owner.clear() // before the saves loop ran
+        runCurrent()
+        assertEquals(5, loaded().favouritesLimit)
+    }
+}

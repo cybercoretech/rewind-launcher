@@ -1,0 +1,579 @@
+package net.cybercoretech.rewind.home
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipe
+
+import androidx.compose.ui.test.swipeUp
+import androidx.activity.ComponentActivity
+import android.content.Context
+import android.provider.Settings
+import androidx.compose.ui.geometry.Offset
+import androidx.test.core.app.ApplicationProvider
+import net.cybercoretech.rewind.catalog.AppEntry
+import net.cybercoretech.rewind.catalog.ProfileKind
+import net.cybercoretech.rewind.model.AppItem
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.Cell
+import net.cybercoretech.rewind.model.DrawerStyle
+import net.cybercoretech.rewind.model.GridContent
+import net.cybercoretech.rewind.model.ListContent
+import net.cybercoretech.rewind.model.Page
+import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.onboarding.PlatformAccess
+import net.cybercoretech.rewind.pages.HomeUiState
+import net.cybercoretech.rewind.pages.tileTag
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w360dp-h800dp") // Robolectric's SDK ceiling; a tall screen so every row is on it
+class HomeScreenTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+
+    @Before fun animationsOff() {
+        Settings.Global.putFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+    }
+
+    private fun key(n: String) = AppKey("com.$n", "Main", 0)
+    private val entries = listOf("phone", "maps", "mail", "camera").map { AppEntry(key(it), it.replaceFirstChar(Char::uppercase), ProfileKind.PERSONAL) }
+    private val apps = entries.associateBy { it.key }
+
+    private val listPage = Page("l", ListContent(listOf(key("phone"))))
+    private val gridPage = Page("g", GridContent(items = listOf(AppItem("a", Cell(0, 0), key("phone")))))
+    private val fullGrid = Page("g", GridContent(columns = 1, rows = 1, items = listOf(AppItem("a", Cell(0, 0, 2, 2), key("phone")))))
+
+    private var ui by mutableStateOf(state(RewindConfig(pages = listOf(listPage, gridPage), homePageId = "l")))
+    private val launched = mutableListOf<AppKey>()
+    private val infos = mutableListOf<AppKey>()
+    private var wallpaperOk = true
+    private var wallpaperCalls = 0
+
+    private fun state(config: RewindConfig, list: List<AppEntry> = entries) =
+        HomeUiState(config, list.associateBy { it.key }, list.sortedBy { it.label }, notice = null)
+
+    private val home = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    private var access: PlatformAccess? = null
+
+    private fun show(config: RewindConfig? = null, list: List<AppEntry> = entries) {
+        if (config != null) ui = state(config, list)
+        rule.setContent {
+            HomeScreen(
+                ui = ui,
+                previews = emptyMap(),
+                homePressed = home,
+                access = access,
+                icons = net.cybercoretech.rewind.pages.IconLoader.None,
+                actions = HomeActions(
+                    apply = { op -> ui = ui.copy(config = op(ui.config)) },
+                    launch = { k, _ -> launched += k },
+                    appInfo = { infos += it },
+                    dismissNotice = {},
+                    openPreview = {},
+                    openWallpaperChooser = { wallpaperCalls++; wallpaperOk },
+                ),
+            )
+        }
+    }
+
+    private fun gridHome() = RewindConfig(pages = listOf(gridPage, listPage), homePageId = "g")
+
+    private fun swipeUpOnPage() = rule.onNodeWithTag("home-root").performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.3f) }
+    private fun longPressEmptyGrid() = rule.onNodeWithTag("page-grid").performTouchInput { longClick(Offset(width * 0.8f, height * 0.8f)) }
+
+    // ---- drawer ----
+
+    @Test fun swipeUpOpensTheDrawer() {
+        show(gridHome())
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-drawer").assertExists()
+        rule.onNodeWithTag("drawer-search").assertIsNotFocused()
+    }
+
+    @Test fun swipeDownOpensTheDrawerWithSearchFocused() {
+        show(gridHome())
+        rule.onNodeWithTag("home-root").performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.7f) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-drawer").assertExists()
+        rule.onNodeWithTag("drawer-search").assertIsFocused()
+    }
+
+    @Test fun swipeUpAlsoWorksOnTheListPage() {
+        show()
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-drawer").assertExists()
+    }
+
+    @Test fun backClosesTheDrawer() {
+        show(gridHome())
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
+    }
+
+    @Test fun launchingFromTheDrawerClosesIt() {
+        show(gridHome())
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.onNodeWithTag("drawer-row-com.maps/Main/0").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(key("maps")), launched)
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
+    }
+
+    @Test fun reopeningTheDrawerResetsTheQuery() {
+        show(gridHome())
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.onNodeWithTag("drawer-search").performTextInput("map")
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.onNodeWithTag("drawer-row-com.phone/Main/0").assertExists()
+    }
+
+    @Test fun drawerStyleFollowsTheConfig() {
+        show(gridHome().copy(drawerStyle = DrawerStyle.GRID))
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.onNodeWithTag("drawer-grid").assertExists()
+    }
+
+    // ---- drawer menu ----
+
+    private fun openMenuFor(n: String) {
+        rule.onNodeWithTag("drawer-row-com.$n/Main/0").performTouchInput { longClick() }
+        rule.waitForIdle()
+    }
+
+    @Test fun drawerMenuAddsToFavouritesAndCloses() {
+        show()
+        swipeUpOnPage()
+        rule.waitForIdle()
+        openMenuFor("maps")
+        rule.onNodeWithTag("drawer-menu-favourite").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(key("phone"), key("maps")), (ui.config.pages[0].content as ListContent).favourites)
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
+    }
+
+    @Test fun drawerMenuAddToThisPagePlacesAtFirstFreeCell() {
+        show(gridHome())
+        swipeUpOnPage()
+        rule.waitForIdle()
+        openMenuFor("maps")
+        rule.onNodeWithTag("drawer-menu-page").performClick()
+        rule.waitForIdle()
+        val items = (ui.config.pages[0].content as GridContent).items
+        assertEquals(2, items.size)
+        assertEquals(Cell(2, 0), items.last().cell)
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
+    }
+
+    @Test fun drawerMenuAddToThisPageIsHiddenOnAListPage() {
+        show()
+        swipeUpOnPage()
+        rule.waitForIdle()
+        openMenuFor("maps")
+        rule.onAllNodesWithTag("drawer-menu-page").assertCountEquals(0)
+        rule.onNodeWithTag("drawer-menu-favourite").assertExists()
+    }
+
+    @Test fun drawerMenuAddToThisPageOnAFullGridSaysSo() {
+        show(RewindConfig(pages = listOf(fullGrid), homePageId = "g"))
+        swipeUpOnPage()
+        rule.waitForIdle()
+        openMenuFor("maps")
+        rule.onNodeWithTag("drawer-menu-page").performClick()
+        rule.waitForIdle()
+        assertEquals(1, (ui.config.pages[0].content as GridContent).items.size)
+        rule.onNodeWithText("This page is full").assertExists()
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
+    }
+
+    @Test fun drawerMenuAppInfoClosesTheDrawer() {
+        show()
+        swipeUpOnPage()
+        rule.waitForIdle()
+        openMenuFor("maps")
+        rule.onNodeWithTag("drawer-menu-info").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(key("maps")), infos)
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
+    }
+
+    // ---- page edit sheet ----
+
+    @Test fun longPressOnEmptyGridSpaceOpensTheEditSheet() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("page-edit-sheet").assertExists()
+        rule.onAllNodesWithTag("app-picker").assertCountEquals(0)
+    }
+
+    @Test fun addAppFromTheSheetOpensThatPagesPicker() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-add-app").performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("page-edit-sheet").assertCountEquals(0)
+        rule.onNodeWithTag("app-picker").assertExists()
+    }
+
+    @Test fun longPressOnTheListHeaderOpensTheEditSheet() {
+        show()
+        rule.onNodeWithTag("header-time").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("page-edit-sheet").assertExists()
+        rule.onAllNodesWithTag("sheet-add-app").assertCountEquals(0)
+    }
+
+    @Test fun sheetActionsApplyThroughApplyAndClose() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithText("Change to List").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.config.pages[0].content is ListContent)
+        rule.onAllNodesWithTag("page-edit-sheet").assertCountEquals(0)
+    }
+
+    @Test fun wallpaperRowLaunchesTheChooser() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-wallpaper").performClick()
+        rule.waitForIdle()
+        assertEquals(1, wallpaperCalls)
+        rule.onAllNodesWithTag("page-edit-sheet").assertCountEquals(0)
+    }
+
+    @Test fun wallpaperFailureShowsASnackbar() {
+        wallpaperOk = false
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-wallpaper").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Couldn't open the wallpaper picker").assertExists()
+    }
+
+    // ---- settings ----
+
+    @Test fun settingsOpenFromTheSheetAndBackCloses() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-screen").assertExists()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("settings-screen").assertCountEquals(0)
+    }
+
+    @Test fun settingsChangesGoThroughApply() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-drawer-grid").performClick()
+        rule.onNodeWithTag("settings-side-left").performClick()
+        rule.onNodeWithTag("settings-labels").performClick()
+        rule.onNodeWithTag("settings-limit-plus").performClick()
+        assertEquals(DrawerStyle.GRID, ui.config.drawerStyle)
+        assertEquals(net.cybercoretech.rewind.model.Side.LEFT, ui.config.scrollerSide)
+        assertEquals(false, ui.config.showGridLabels)
+        assertEquals(13, ui.config.favouritesLimit)
+    }
+
+    // ---- settings reach the pages ----
+
+    @Test fun gridLabelsSettingHidesLabelsOnGridPages() {
+        show(gridHome().copy(showGridLabels = false))
+        rule.onAllNodesWithTag(key("phone").tileTag()).assertCountEquals(1)
+        rule.onAllNodes(androidx.compose.ui.test.hasText("Phone")).assertCountEquals(0)
+    }
+
+    @Test fun leftScrollerSettingMirrorsTheListPageScroller() {
+        show(RewindConfig(pages = listOf(listPage), homePageId = "l", scrollerSide = net.cybercoretech.rewind.model.Side.LEFT))
+        val scroller = rule.onNodeWithTag("scroller").fetchSemanticsNode().boundsInRoot
+        val root = rule.onNodeWithTag("home-root").fetchSemanticsNode().boundsInRoot
+        assertTrue("scroller on the left edge: ${scroller.left}", scroller.left < root.width / 4f)
+    }
+
+    // ---- fix round 1: the drawer swipe must not fire through overlays drawn inside a page ----
+
+    private fun openPicker() {
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-add-app").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-picker").assertExists()
+    }
+
+    private fun assertNoDrawer() {
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
+    }
+
+    @Test fun swipeOnPickerListDoesNotOpenDrawer() {
+        show(gridHome())
+        openPicker()
+        rule.onNodeWithTag("app-picker").performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.9f) }
+        assertNoDrawer()
+        rule.onNodeWithTag("app-picker").performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.3f) }
+        assertNoDrawer()
+        rule.onNodeWithTag("app-picker").assertExists()
+    }
+
+    @Test fun swipeOnOpenFolderDoesNotOpenDrawer() {
+        val folder = net.cybercoretech.rewind.model.FolderItem("f", Cell(0, 0), "Tools", listOf(key("phone"), key("maps")))
+        show(RewindConfig(pages = listOf(Page("g", GridContent(items = listOf(folder)))), homePageId = "g"))
+        rule.onNodeWithTag("folder-f").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("folder-sheet").assertExists()
+        // A swipe on the scrim may also count as a tap that closes the folder; either way it must not open the drawer.
+        rule.onNodeWithTag("folder-scrim").performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.5f) }
+        assertNoDrawer()
+        if (rule.onAllNodesWithTag("folder-sheet").fetchSemanticsNodes().isEmpty()) rule.onNodeWithTag("folder-f").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("folder-sheet").performTouchInput { swipeDown(startY = centerY - 10f, endY = centerY + 40f) }
+        assertNoDrawer()
+        if (rule.onAllNodesWithTag("folder-sheet").fetchSemanticsNodes().isEmpty()) rule.onNodeWithTag("folder-f").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("folder-sheet").performTouchInput { swipeUp(startY = centerY + 10f, endY = centerY - 40f) }
+        assertNoDrawer()
+    }
+
+    @Test fun swipeOnGridItemMenuScrimDoesNotOpenDrawer() {
+        show(gridHome())
+        val actions = rule.onNodeWithTag(key("phone").tileTag()).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+        rule.runOnUiThread { actions.first { it.label == "Edit" }.action() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("item-menu").assertExists()
+        rule.onNodeWithTag("item-menu-scrim").performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.2f) }
+        assertNoDrawer()
+    }
+
+    @Test fun swipeOnPinnedSectionListDoesNotOpenDrawer() {
+        val many = (1..12).map { AppEntry(key("a$it"), "Alpha %02d".format(it), ProfileKind.PERSONAL) }
+        show(RewindConfig(pages = listOf(Page("l", ListContent(listOf(many[0].key)))), homePageId = "l"), many)
+        // Scrub to "A" and lift: a section of more than 8 apps is pinned as a full list.
+        rule.onNodeWithTag("scroller").performTouchInput { down(center); up() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("full-list").assertExists()
+        rule.onNodeWithTag("full-list").performTouchInput { swipeDown(startY = height * 0.2f, endY = height * 0.9f) }
+        assertNoDrawer()
+        rule.onNodeWithTag("full-scrim").performTouchInput { swipeUp(startY = height * 0.9f, endY = height * 0.2f) }
+        assertNoDrawer()
+    }
+
+    @Test fun waveScrollerDragDoesNotOpenDrawer() {
+        show()
+        rule.onNodeWithTag("scroller").performTouchInput { swipeUp(startY = bottom - 1f, endY = top + 1f) }
+        assertNoDrawer()
+        rule.onNodeWithTag("scroller").performTouchInput { swipeDown(startY = top + 1f, endY = bottom - 1f) }
+        assertNoDrawer()
+    }
+
+    @Test fun gridEditDragDoesNotOpenDrawer() {
+        show(gridHome())
+        // 5 x 6 grid on 360 x 800: a half-cell is 36 x 66, so the first icon centres on (36, 66).
+        rule.onNodeWithTag("page-grid").performTouchInput { down(Offset(36f, 66f)) }
+        rule.mainClock.advanceTimeBy(800)
+        rule.onNodeWithTag("page-grid").performTouchInput { moveTo(Offset(36f, 200f)) }
+        rule.onNodeWithTag("page-grid").performTouchInput { moveTo(Offset(36f, 500f)) }
+        rule.onNodeWithTag("page-grid").performTouchInput { up() }
+        assertNoDrawer()
+        val moved = (ui.config.pages[0].content as GridContent).items.single().cell
+        assertTrue("the item was dragged: $moved", moved.y > 0)
+    }
+
+    // ---- fix round 1: smaller items ----
+
+    @Test fun homePressedClosesThePicker() {
+        show(gridHome())
+        openPicker()
+        rule.runOnIdle { home.tryEmit(Unit) }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("app-picker").assertCountEquals(0)
+    }
+
+    @Test fun pickerDoesNotReopenWhenThePageComesBackAsAGrid() {
+        show(gridHome())
+        openPicker()
+        val asList = ui.config.let { c -> c.copy(pages = c.pages.map { if (it.id == "g") it.copy(content = ListContent(emptyList())) else it }) }
+        val asGrid = ui.config
+        rule.runOnIdle { ui = ui.copy(config = asList) }
+        rule.waitForIdle()
+        rule.runOnIdle { ui = ui.copy(config = asGrid) }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("app-picker").assertCountEquals(0)
+    }
+
+    @Test fun backWithTheDrawerMenuOpenClosesOnlyTheMenu() {
+        show()
+        swipeUpOnPage()
+        rule.waitForIdle()
+        openMenuFor("maps")
+        rule.onNodeWithTag("item-menu").assertExists()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("item-menu").assertCountEquals(0)
+        rule.onNodeWithTag("app-drawer").assertExists()
+    }
+
+    // ---- onboarding ----
+
+    private val platform = PlatformAccess(
+        isHomeRoleHeld = { true }, isListenerEnabled = { true },
+        requestHomeRole = { it() }, openListenerSettings = {},
+    )
+
+    @Test fun onboardingShowsUntilTheConfigIsOnboarded() {
+        access = platform
+        show(gridHome())
+        rule.onNodeWithTag("onboarding-screen").assertExists()
+        rule.onNodeWithTag("onboarding-action").performClick() // "Done": both permission steps are hidden
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("onboarding-screen").assertCountEquals(0)
+        assertTrue(ui.config.onboarded)
+    }
+
+    @Test fun anOnboardedConfigShowsNoOnboarding() {
+        access = platform
+        show(gridHome().copy(onboarded = true))
+        rule.onAllNodesWithTag("onboarding-screen").assertCountEquals(0)
+    }
+
+    @Test fun drawerAndSheetCannotOpenOverOnboarding() {
+        access = platform
+        show(gridHome())
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("page-edit-sheet").assertCountEquals(0)
+        rule.onNodeWithTag("onboarding-screen").assertExists()
+    }
+
+    @Test fun homePressDoesNotCloseOnboarding() {
+        access = platform
+        show(gridHome())
+        home.tryEmit(Unit)
+        rule.waitForIdle()
+        rule.onNodeWithTag("onboarding-screen").assertExists()
+    }
+
+    // ---- fix wave ----
+
+    @Test fun horizontalSwipeOnThePickerScrimDoesNotPageAway() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-add-app").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-picker").assertExists()
+        // y = 10 px is on the bare scrim above the sheet
+        rule.onNodeWithTag("picker-scrim").performTouchInput { swipe(Offset(width * 0.9f, 10f), Offset(width * 0.1f, 10f), 300) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-picker").assertExists()
+        rule.onAllNodesWithTag("header-time").assertCountEquals(0) // still on the grid page, not the list
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("app-picker").assertCountEquals(0)
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-drawer").assertExists()
+    }
+
+    @Test fun backOnTheBarePagesIsSwallowed() {
+        show()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        var finishing = true
+        rule.activityRule.scenario.onActivity { finishing = it.isFinishing }
+        assertTrue("Back on the home screen must not finish it", !finishing)
+    }
+
+    @Test fun longPressOnAFavouriteOffersRemoveAndAppInfo() {
+        show()
+        rule.onNodeWithTag("row-com.phone/Main/0").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("item-menu").assertExists()
+        rule.onNodeWithTag("fav-menu-info").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(key("phone")), infos)
+        assertTrue(launched.isEmpty())
+        rule.onAllNodesWithTag("item-menu").assertCountEquals(0)
+        rule.onNodeWithTag("row-com.phone/Main/0").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("fav-menu-remove").performClick()
+        rule.waitForIdle()
+        assertEquals(emptyList<AppKey>(), (ui.config.pages[0].content as ListContent).favourites)
+        rule.onAllNodesWithTag("item-menu").assertCountEquals(0)
+    }
+
+    private fun longPressListHeader() = rule.onNodeWithTag("header-time").performTouchInput { longClick() }
+
+    @Test fun removingAPageCanBeUndone() {
+        val before = RewindConfig(pages = listOf(listPage, gridPage), homePageId = "l")
+        show(before)
+        longPressListHeader()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-remove").performClick()
+        rule.waitForIdle()
+        assertEquals(1, ui.config.pages.size)
+        rule.onNodeWithText("Page removed").assertExists()
+        rule.onNodeWithText("Undo").performClick()
+        rule.waitForIdle()
+        assertEquals(before, ui.config)
+    }
+
+    @Test fun changingAPageTypeCanBeUndone() {
+        val before = RewindConfig(pages = listOf(listPage, gridPage), homePageId = "l")
+        show(before)
+        longPressListHeader()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-convert").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.config.pages[0].content is GridContent)
+        rule.onNodeWithText("Page changed").assertExists()
+        rule.onNodeWithText("Undo").performClick()
+        rule.waitForIdle()
+        assertEquals(before, ui.config)
+    }
+}

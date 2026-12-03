@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notice_dismiss">Dismiss</string>
+    <string name="list_row_options">Options</string>
+</resources>

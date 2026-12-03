@@ -1,0 +1,168 @@
+package net.cybercoretech.rewind.home
+
+import android.graphics.Rect
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import net.cybercoretech.rewind.apps.AppLauncher
+import net.cybercoretech.rewind.apps.DefaultAppsResolver
+import net.cybercoretech.rewind.apps.InstalledCheck
+import net.cybercoretech.rewind.catalog.AppCatalog
+import net.cybercoretech.rewind.catalog.CatalogEvent
+import net.cybercoretech.rewind.catalog.CatalogState
+import net.cybercoretech.rewind.catalog.pruneUninstalled
+import net.cybercoretech.rewind.catalog.reconcile
+import net.cybercoretech.rewind.data.ConfigStore
+import net.cybercoretech.rewind.data.LoadResult
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.model.defaultConfig
+import net.cybercoretech.rewind.pages.HomeUiState
+
+private const val TAG = "Rewind"
+internal const val CORRUPT_NOTICE = "Your layout file couldn't be read, so Rewind started fresh. The old file was kept."
+internal const val UNREADABLE_NOTICE = "Your layout file couldn't be read just now, so Rewind is using a temporary layout and won't change the file."
+internal const val SAVE_FAILED_NOTICE = "Your layout couldn't be saved."
+
+/**
+ * Owns the layout: loads [store] once, reconciles it with the [catalog] and saves every change.
+ *
+ * [io] must be single-threaded (the app passes `Dispatchers.IO.limitedParallelism(1)`) because [ConfigStore] is
+ * not thread-safe; all store access runs there. Everything else runs on the main thread. [state] is null until
+ * the first load has finished.
+ *
+ * Cold-start prune: no removal event arrives for packages uninstalled while Rewind was not running, so after the
+ * first catalog snapshot burst has been quiet for [pruneQuietMs] the config is pruned once (per view model) with
+ * [pruneUninstalled]. The quiet period stands in for "a snapshot arrived for every profile": the catalog does not
+ * say how many profiles to expect, and [InstalledCheck] keeps items of profiles whose snapshot is still missing.
+ */
+class HomeViewModel(
+    private val store: ConfigStore,
+    private val catalog: AppCatalog,
+    private val defaults: DefaultAppsResolver,
+    private val launcher: AppLauncher,
+    private val installed: InstalledCheck,
+    private val io: CoroutineDispatcher,
+    private val pruneQuietMs: Long = 500,
+) : ViewModel() {
+    private val _state = MutableStateFlow<HomeUiState?>(null)
+    val state: StateFlow<HomeUiState?> = _state
+
+    private var catalogState = CatalogState()
+    /** False after an unreadable file: it was left untouched and must stay that way. */
+    @Volatile private var persist = true
+    private var pruned = false
+    private var pruneJob: Job? = null
+    /** The newest config not yet written; a signal wakes the saves loop. Not a channel of configs: an element handed to a suspended receiver would be lost if the scope is cancelled first. */
+    private val pending = AtomicReference<RewindConfig?>(null)
+    private val saveSignal = Channel<Unit>(Channel.CONFLATED)
+
+    private fun save(config: RewindConfig) {
+        pending.set(config)
+        saveSignal.trySend(Unit)
+    }
+
+    init {
+        viewModelScope.launch(io) {
+            for (signal in saveSignal) pending.getAndSet(null)?.let(::saveQuietly)
+        }
+        viewModelScope.launch {
+            start()
+            catalog.events.collect(::onEvent)
+        }
+    }
+
+    /** Never throws: one bad save must not end the saves loop or crash the app. Runs on [io]. */
+    private fun saveQuietly(config: RewindConfig) {
+        if (!persist) return
+        try {
+            store.save(config)
+        } catch (e: Exception) {
+            Log.w(TAG, "Saving the layout failed", e)
+            // update is atomic: a plain read-modify-write here (io thread) could overwrite a newer state from main.
+            _state.update { it?.copy(notice = SAVE_FAILED_NOTICE) }
+        }
+    }
+
+    /** The scope is cancelled before this runs, so a change still waiting in the channel is saved here. */
+    override fun onCleared() {
+        val unsaved = pending.getAndSet(null) ?: return
+        CoroutineScope(io + NonCancellable).launch { saveQuietly(unsaved) }
+    }
+
+    private suspend fun start() {
+        val loaded = withContext(io) {
+            when (val result = store.load()) {
+                is LoadResult.Loaded -> Startup(result.config, null, save = false)
+                LoadResult.Missing -> Startup(defaultConfig(defaults.resolve()), null, save = true)
+                is LoadResult.Corrupt -> Startup(defaultConfig(defaults.resolve()), CORRUPT_NOTICE, save = true)
+                is LoadResult.Unreadable -> Startup(defaultConfig(defaults.resolve()), UNREADABLE_NOTICE, save = false, persist = false)
+            }
+        }
+        persist = loaded.persist
+        publish(loaded.config, loaded.notice)
+        if (loaded.save) save(loaded.config)
+    }
+
+    private class Startup(val config: RewindConfig, val notice: String?, val save: Boolean, val persist: Boolean = true)
+
+    private fun publish(config: RewindConfig, notice: String? = _state.value?.notice) {
+        _state.value = HomeUiState(
+            config = config,
+            apps = catalogState.entries,
+            visible = catalogState.visibleApps(Locale.getDefault()),
+            notice = notice,
+        )
+    }
+
+    private fun onEvent(event: CatalogEvent) {
+        val current = _state.value ?: return
+        catalogState = catalogState.reduce(event)
+        val next = current.config.reconcile(event, catalogState)
+        publish(next)
+        if (next != current.config) save(next)
+        if (event is CatalogEvent.Snapshot && !pruned) {
+            pruneJob?.cancel()
+            pruneJob = viewModelScope.launch {
+                delay(pruneQuietMs)
+                pruned = true
+                val config = _state.value?.config ?: return@launch
+                val cleaned = config.pruneUninstalled(catalogState) { pkg, user -> installed.isInstalled(pkg, user) }
+                if (cleaned != config) {
+                    publish(cleaned)
+                    save(cleaned)
+                }
+            }
+        }
+    }
+
+    /** Applies [op] to the config, publishes it and saves it. */
+    fun apply(op: (RewindConfig) -> RewindConfig) {
+        val current = _state.value ?: return
+        val next = op(current.config)
+        if (next == current.config) return
+        publish(next)
+        save(next)
+    }
+
+    fun launch(key: AppKey, bounds: Rect?) = launcher.launch(key, bounds)
+
+    fun appInfo(key: AppKey) = launcher.appInfo(key)
+
+    fun dismissNotice() {
+        _state.value = _state.value?.copy(notice = null)
+    }
+}

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_title">This page</string>
+    <string name="sheet_close">Close page menu</string>
+    <string name="sheet_add_app">Add app</string>
+    <string name="sheet_to_list">Change to List</string>
+    <string name="sheet_to_grid">Change to Grid</string>
+    <string name="sheet_add_page">Add page</string>
+    <string name="sheet_remove_page">Remove page</string>
+    <string name="sheet_make_home">Make home</string>
+    <string name="sheet_show_dock">Show dock</string>
+    <string name="sheet_hide_dock">Hide dock</string>
+    <string name="sheet_wallpaper">Wallpaper</string>
+    <string name="sheet_settings">Settings</string>
+
+    <string name="menu_add_favourite">Add to favourites</string>
+    <string name="menu_add_page">Add to this page</string>
+    <string name="menu_remove_favourite">Remove from favourites</string>
+    <string name="page_removed">Page removed</string>
+    <string name="page_changed">Page changed</string>
+    <string name="undo">Undo</string>
+    <string name="menu_app_info">App info</string>
+    <string name="page_full">This page is full</string>
+    <string name="favourites_full">Favourites are full</string>
+
+    <string name="wallpaper_chooser_title">Wallpaper</string>
+    <string name="wallpaper_failed">Couldn\'t open the wallpaper picker</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_close">Close settings</string>
+    <string name="settings_drawer_style">Drawer style</string>
+    <string name="settings_style_list">List</string>
+    <string name="settings_style_grid">Grid</string>
+    <string name="settings_scroller_side">Scroller side</string>
+    <string name="settings_side_left">Left</string>
+    <string name="settings_side_right">Right</string>
+    <string name="settings_grid_labels">Show grid labels</string>
+    <string name="settings_favourites_limit">Favourites limit</string>
+    <string name="settings_limit_less">Fewer favourites</string>
+    <string name="settings_limit_more">More favourites</string>
+
+    <string name="settings_previews">Notification previews</string>
+    <string name="settings_previews_on">On</string>
+    <string name="settings_previews_off">Off</string>
+
+    <string name="onboarding_home_title">Make Rewind your home screen</string>
+    <string name="onboarding_home_body">Android will ask you to confirm. You can change this any time in system settings.</string>
+    <string name="onboarding_home_action">Set as home</string>
+    <string name="onboarding_listener_title">Show notifications under your apps</string>
+    <string name="onboarding_listener_body">Rewind reads notifications only to show them on your home screen. Nothing leaves your phone.</string>
+    <string name="onboarding_listener_action">Open notification access</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_done_title">You\'re set</string>
+    <string name="onboarding_done_list">Page 1 is your List page: your favourite apps, with their notifications underneath.</string>
+    <string name="onboarding_done_grid">Page 2 is your Grid page: put apps and folders wherever you like.</string>
+    <string name="onboarding_done_drawer">Swipe up to open the app drawer.</string>
+    <string name="onboarding_done_settings">Long-press empty space to open page settings.</string>
+    <string name="onboarding_done">Done</string>
+    <string name="onboarding_home_on">Rewind is your home screen.</string>
+    <string name="onboarding_listener_on">Notification previews are on.</string>
+</resources>

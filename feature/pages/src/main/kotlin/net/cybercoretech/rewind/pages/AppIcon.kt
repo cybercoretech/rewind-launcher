@@ -1,0 +1,130 @@
+// Vendored from Ghostdeck 34bb178:app/src/main/kotlin/net/cybercoretech/ghostdeck/home/AppIcon.kt
+// Adapted: Spectral/purpose styling, tokens, motion policy, badges, swipe-up actions, shortcuts and folders
+// removed. A plain system icon (via IconLoader) in a rounded tile, a label, tap with launch bounds.
+package net.cybercoretech.rewind.pages
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import net.cybercoretech.rewind.model.AppKey
+
+private const val UNAVAILABLE_ALPHA = 0.4f
+
+/** Opacity of white secondary home text (date, notification previews). */
+const val HomeSecondaryTextAlpha = 0.85f
+
+/** Colour of the soft dark halo behind light home text, so it reads on any wallpaper (as Launcher3 does). */
+val HomeShadowColor = Color.Black.copy(alpha = 0.6f)
+
+/** The soft shadow alone, for home text whose colour and size the caller sets. */
+@Composable
+fun homeShadow(): TextStyle {
+    val density = LocalDensity.current.density
+    return TextStyle(shadow = Shadow(HomeShadowColor, offset = Offset(0f, 1f * density), blurRadius = 4f * density))
+}
+
+/** Home label text; the shadow (1 dp down, 4 dp blur; [density] converts to the px Shadow wants) keeps it legible. */
+fun homeLabelStyle(color: Color = Color.White, density: Float = 1f): TextStyle = TextStyle(
+    color = color, fontSize = 11.sp,
+    shadow = Shadow(HomeShadowColor, offset = Offset(0f, 1f * density), blurRadius = 4f * density),
+)
+
+/** The tag a tile of [key] carries, for tests. */
+fun AppKey.tileTag(): String = "item-$packageName/$className/$userSerial"
+
+/** One app tile: icon in a rounded tile, optional label, tap that reports where it was for the launch animation. */
+@Composable
+fun AppIcon(
+    key: AppKey,
+    label: String,
+    iconSize: Dp,
+    showLabel: Boolean,
+    available: Boolean,
+    icons: IconLoader,
+    onTap: (android.graphics.Rect?) -> Unit,
+    modifier: Modifier = Modifier,
+    /** A long press (the drawer's app menu); null leaves the tile with a plain tap. */
+    onLongPress: (() -> Unit)? = null,
+) {
+    // The coordinates are kept as a plain reference and turned into a Rect only when a tap needs it.
+    val coords = remember { CoordsHolder() }
+    Box(
+        modifier
+            .testTag(key.tileTag())
+            .alpha(if (available) 1f else UNAVAILABLE_ALPHA)
+            .onGloballyPositioned { coords.layout = it }
+            // Icon-only tiles (the dock) still need a name for screen readers.
+            .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = label })
+            .combinedClickable(onLongClick = onLongPress) { onTap(coords.windowRect()) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            AppImage(key, iconSize, icons)
+            if (showLabel) {
+                Text(
+                    label,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
+                    style = homeLabelStyle(density = LocalDensity.current.density),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+private class CoordsHolder {
+    var layout: LayoutCoordinates? = null
+
+    fun windowRect(): android.graphics.Rect? =
+        layout?.takeIf { it.isAttached }?.boundsInWindow()?.let {
+            android.graphics.Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt())
+        }
+}
+
+/** The system icon of [key] in a rounded tile. Loads off the main thread; the tile is empty until it lands. */
+@Composable
+fun AppImage(key: AppKey, size: Dp, icons: IconLoader) {
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val bitmap by produceState<ImageBitmap?>(null, key, px) {
+        value = withContext(Dispatchers.Default) { icons.load(key, px) }
+    }
+    Box(Modifier.size(size).background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(size * 0.22f))) {
+        bitmap?.let { Image(it, contentDescription = null, modifier = Modifier.size(size)) }
+    }
+}

@@ -1,0 +1,308 @@
+package net.cybercoretech.rewind.pages.list
+
+import net.cybercoretech.rewind.pages.swallowHorizontalDrags
+import android.graphics.Rect
+import net.cybercoretech.rewind.search.Section
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import net.cybercoretech.rewind.pages.consumeNestedScrollLeftovers
+import net.cybercoretech.rewind.pages.homeShadow
+import net.cybercoretech.rewind.pages.HomeSecondaryTextAlpha
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import net.cybercoretech.rewind.pages.R
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.ZonedDateTime
+import java.util.Locale
+import net.cybercoretech.rewind.apps.notifications.NotificationPreview
+import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
+import net.cybercoretech.rewind.catalog.AppEntry
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.ListContent
+import net.cybercoretech.rewind.search.AlphabetIndex
+
+enum class SwipeDir { LEFT, RIGHT }
+
+private val SwipeThreshold = 80.dp
+
+internal fun AppKey.rowTag(): String = "row-$packageName/$className/$userSerial"
+internal fun AppKey.previewTag(): String = "preview-$packageName/$className/$userSerial"
+
+/**
+ * The list page: time and date, the favourites as large text rows and, on the right edge, the wave scroller.
+ * Favourites missing from [apps] (hidden or unavailable profiles) are skipped. [visible] feeds the scroller's
+ * letters and popups. A tap on a row launches it; a horizontal swipe past a threshold reports [onSwipeAction].
+ */
+@Composable
+fun ListPage(
+    content: ListContent,
+    apps: Map<AppKey, AppEntry>,
+    visible: List<AppEntry>,
+    previews: Map<String, NotificationPreview>,
+    onLaunch: (AppKey, Rect?) -> Unit,
+    onSwipeAction: (AppKey, SwipeDir) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenPreview: (String) -> Unit = {},
+    /** A horizontal swipe on a preview line: dismiss that notification (its key). */
+    onDismissPreview: (String) -> Unit = {},
+    /** A long press (or the TalkBack options action) on a favourite row. */
+    onRowOptions: (AppKey) -> Unit = {},
+    clock: () -> ZonedDateTime = { ZonedDateTime.now() },
+    leftHanded: Boolean = false,
+    swipeDirs: Set<SwipeDir> = setOf(SwipeDir.RIGHT),
+    is24Hour: Boolean? = null,
+    /** A long press on the header or on empty space below the rows; never on a row or the scroller. */
+    onLongPressEmpty: () -> Unit = {},
+    /** True while the pinned full section list is open; the caller then pauses the drawer swipes. */
+    onOverlayChange: (Boolean) -> Unit = {},
+) {
+    val favourites = remember(content, apps) { content.favourites.mapNotNull { apps[it] } }
+    val sections = remember(visible) { AlphabetIndex.build(visible, Locale.getDefault()) }
+    val letters = remember(sections) { sections.map { it.letter } }
+
+    var activeIndex by remember { mutableStateOf<Int?>(null) }
+    var thumbY by remember { mutableFloatStateOf(0f) }
+    var rootTop by remember { mutableFloatStateOf(0f) }
+    val rowBounds = remember { HashMap<AppKey, Rect>() }
+    // A big section the finger lifted off: shown as a full tappable list until dismissed.
+    var pinned by remember { mutableStateOf<Section?>(null) }
+    BackHandler(enabled = pinned != null) { pinned = null }
+    val currentOnOverlayChange by rememberUpdatedState(onOverlayChange)
+    val pinnedOpen = pinned != null
+    DisposableEffect(pinnedOpen) {
+        currentOnOverlayChange(pinnedOpen)
+        onDispose { currentOnOverlayChange(false) }
+    }
+
+    val currentOnLongPressEmpty by rememberUpdatedState(onLongPressEmpty)
+    Box(
+        modifier.fillMaxSize().onGloballyPositioned { rootTop = it.positionInWindow().y }
+            // Rows and the scroller consume their presses first, so only empty space reaches this.
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { currentOnLongPressEmpty() }) },
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            ListHeader(clock, is24Hour = is24Hour)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                items(favourites, key = { it.key.rowTag() }) { app ->
+                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions)
+                }
+            }
+        }
+        pinned?.let { section ->
+            Box(
+                Modifier.fillMaxSize().consumeNestedScrollLeftovers().testTag("full-scrim")
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { pinned = null }
+                    .swallowHorizontalDrags(),
+            )
+            SectionList(
+                section = section,
+                onLaunch = { key, bounds ->
+                    pinned = null
+                    onLaunch(key, bounds)
+                },
+                modifier = Modifier
+                    .consumeNestedScrollLeftovers()
+                    .align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd)
+                    .padding(start = ScrollerWidth + 16.dp, end = ScrollerWidth + 16.dp, top = 24.dp, bottom = 24.dp)
+                    .fillMaxWidth(0.7f)
+                    .heightIn(max = 420.dp),
+            )
+        }
+        if (letters.isNotEmpty()) {
+            WaveScroller(
+                letters = letters,
+                onTouch = { index, window ->
+                    if (index != null) pinned = null
+                    activeIndex = index
+                    if (index != null) thumbY = window.y
+                },
+                onLift = { window ->
+                    val hit = rowBounds.entries.firstOrNull { it.value.contains(window.x.toInt(), window.y.toInt()) }
+                    val section = activeIndex?.let { sections.getOrNull(it) }
+                    if (hit != null) onLaunch(hit.key, hit.value)
+                    else if (section != null && section.apps.size > POPUP_MAX_APPS) pinned = section
+                },
+                modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd),
+                leftHanded = leftHanded,
+            )
+            val section = activeIndex?.let { sections.getOrNull(it) }
+            if (section != null) {
+                LetterPopup(
+                    section = section,
+                    onRowBounds = { key, rect -> rowBounds[key] = rect },
+                    onRowGone = { rowBounds.remove(it) },
+                    modifier = Modifier
+                        .align(if (leftHanded) Alignment.TopStart else Alignment.TopEnd)
+                        .padding(start = ScrollerWidth + 32.dp, end = ScrollerWidth + 32.dp)
+                        .centeredOn(thumbY - rootTop),
+                )
+            }
+        }
+    }
+}
+
+/** Places the content vertically centred on [centerY] (px in the parent), kept inside the parent. */
+private fun Modifier.centeredOn(centerY: Float): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+    val maxY = (constraints.maxHeight - p.height).coerceAtLeast(0)
+    layout(p.width, p.height) { p.place(0, (centerY - p.height / 2f).toInt().coerceIn(0, maxY)) }
+}
+
+@Composable
+private fun FavouriteRow(
+    app: AppEntry,
+    preview: NotificationPreview?,
+    swipeDirs: Set<SwipeDir>,
+    leftHanded: Boolean,
+    onLaunch: (AppKey, Rect?) -> Unit,
+    onSwipeAction: (AppKey, SwipeDir) -> Unit,
+    onOpenPreview: (String) -> Unit,
+    onDismissPreview: (String) -> Unit,
+    onRowOptions: (AppKey) -> Unit,
+) {
+    val optionsLabel = stringResource(R.string.list_row_options)
+    val thresholdPx = with(LocalDensity.current) { SwipeThreshold.toPx() }
+    var drag by remember { mutableFloatStateOf(0f) }
+    var previewDrag by remember { mutableFloatStateOf(0f) }
+    val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    Column(
+        Modifier.fillMaxWidth()
+            .testTag(app.key.rowTag())
+            .onGloballyPositioned { coords[0] = it }
+            .graphicsLayer { translationX = drag / 3f }
+            .pointerInput(app.key, thresholdPx, swipeDirs) {
+                // Claim a horizontal drag only towards a direction that has an action; otherwise leave the events
+                // unconsumed so the parent pager can use them.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var total = 0f
+                    val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                        val dir = if (over < 0f) SwipeDir.LEFT else SwipeDir.RIGHT
+                        if (dir in swipeDirs) {
+                            change.consume()
+                        }
+                    }
+                    if (first == null) return@awaitEachGesture
+                    total = first.position.x - down.position.x
+                    drag = total
+                    try {
+                        val done = horizontalDrag(first.id) { change ->
+                            change.consume()
+                            total += change.positionChangeIgnoreConsumed().x
+                            drag = total
+                        }
+                        if (done) {
+                            if (total <= -thresholdPx) onSwipeAction(app.key, SwipeDir.LEFT)
+                            else if (total >= thresholdPx) onSwipeAction(app.key, SwipeDir.RIGHT)
+                        }
+                    } finally {
+                        drag = 0f
+                    }
+                }
+            }
+            .semantics { customActions = listOf(CustomAccessibilityAction(optionsLabel) { onRowOptions(app.key); true }) }
+            .combinedClickable(role = Role.Button, onLongClick = { onRowOptions(app.key) }) {
+                val b = coords[0]?.takeIf { it.isAttached }?.let {
+                    val pos = it.positionInWindow()
+                    Rect(pos.x.toInt(), pos.y.toInt(), (pos.x + it.size.width).toInt(), (pos.y + it.size.height).toInt())
+                }
+                onLaunch(app.key, b)
+            }
+            // The scroller's side gets the wider gap.
+            .padding(
+                start = if (leftHanded) ScrollerWidth + 16.dp else 24.dp,
+                end = if (leftHanded) 24.dp else ScrollerWidth + 16.dp,
+                top = 8.dp, bottom = 8.dp,
+            ),
+    ) {
+        Text(app.label, color = Color.White, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = homeShadow())
+        if (preview != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    previewLine(preview),
+                    color = Color.White.copy(alpha = HomeSecondaryTextAlpha), fontSize = 14.sp, style = homeShadow(),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).testTag(app.key.previewTag())
+                        .graphicsLayer { translationX = previewDrag / 2f }
+                        .clickable(role = Role.Button) { onOpenPreview(preview.sbnKey) }
+                        // Innermost, so a horizontal drag on the preview (either way) is its own: swipe to dismiss.
+                        .pointerInput(preview.sbnKey, thresholdPx) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                var total = 0f
+                                val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                                    ?: return@awaitEachGesture
+                                total = first.position.x - down.position.x
+                                previewDrag = total
+                                try {
+                                    val done = horizontalDrag(first.id) { change ->
+                                        change.consume()
+                                        total += change.positionChangeIgnoreConsumed().x
+                                        previewDrag = total
+                                    }
+                                    if (done && kotlin.math.abs(total) >= thresholdPx) onDismissPreview(preview.sbnKey)
+                                } finally {
+                                    previewDrag = 0f
+                                }
+                            }
+                        },
+                )
+                if (preview.count > 1) {
+                    Text("+${preview.count - 1}", color = Color.White.copy(alpha = HomeSecondaryTextAlpha), fontSize = 12.sp, style = homeShadow())
+                }
+            }
+        }
+    }
+}
+
+private fun previewLine(p: NotificationPreview): String =
+    listOf(p.title, p.text).filter { it.isNotBlank() }.joinToString(": ")

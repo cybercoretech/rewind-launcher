@@ -1,6 +1,9 @@
 <resources>
+    <!-- The home window shows the system wallpaper: transparent window background, no cached background. -->
     <style name="Theme.Rewind" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowShowWallpaper">true</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

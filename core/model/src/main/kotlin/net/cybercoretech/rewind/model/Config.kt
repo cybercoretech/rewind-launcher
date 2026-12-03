@@ -10,6 +10,13 @@ enum class DrawerStyle {
     @SerialName("grid") GRID,
 }
 
+/** Which screen edge the letter scroller sits on. */
+@Serializable
+enum class Side {
+    @SerialName("left") LEFT,
+    @SerialName("right") RIGHT,
+}
+
 @Serializable
 data class RewindConfig(
     val schema: Int = 1,
@@ -18,6 +25,10 @@ data class RewindConfig(
     val dock: List<AppKey> = emptyList(),
     val drawerStyle: DrawerStyle = DrawerStyle.LIST,
     val favouritesLimit: Int = 12,
+    val scrollerSide: Side = Side.RIGHT,
+    val showGridLabels: Boolean = true,
+    /** False until first-run onboarding is finished or skipped; old files without the field decode as false. */
+    val onboarded: Boolean = false,
 )
 
 val RewindJson: Json = Json {
@@ -27,7 +38,8 @@ val RewindJson: Json = Json {
 }
 
 private const val SUPPORTED_SCHEMA = 1
-private val FAVOURITES_RANGE = 1..30
+/** The favourites limit [RewindConfig.validationError] accepts; the settings stepper stays inside it. */
+val FAVOURITES_RANGE = 1..30
 private val GRID_SIZE_RANGE = 1..12
 
 /** The first problem found, as a short human-readable string, or null when the config is valid. */
