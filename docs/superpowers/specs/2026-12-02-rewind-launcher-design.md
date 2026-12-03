@@ -1,7 +1,7 @@
 # Rewind Launcher: Design Spec
 
 > **Name:** **Rewind Launcher** **(owner, 2026-12-02)**. Name check on 2026-12-02: no Android launcher called Rewind was found on the web or F-Droid. Rewind.ai is an unrelated AI app in a different category. `rewind-launcher.pages.dev` had no DNS record (free) at the time of the check.
-> **Date:** 2026-12-02 · **Revision:** 2 (rev 2: owner answered the open questions: no weather add-on, no gesture screen lock, no Nova backup import, shared library named `rewind-ghost`) · **Status:** open questions resolved; waiting for the owner's approval of the spec
+> **Date:** 2026-12-02 · **Revision:** 3 (rev 2: owner answered the open questions: no weather add-on, no gesture screen lock, no Nova backup import, shared library named `rewind-ghost` · rev 3: app icon "Scanline" chosen, custom Rewind icon pack added, §6.5) · **Status:** approved by the owner (rev 2 merged as PR #1); rev 3 adds owner requests
 > **Owner:** darkstardevx · **Org:** cybercoretech · **Repo:** https://github.com/cybercoretech/rewind-launcher (public, created by the owner 2026-12-02) · **Site:** `rewind-launcher.pages.dev` (Cloudflare Pages)
 > **First device:** Samsung Galaxy S25 (One UI)
 
@@ -161,6 +161,18 @@ The home screen is a row of pages you swipe between. **Each page picks its own l
 - Sounds off by default; haptics follow the system setting.
 - The font can be swapped for a plain readable font without leaving the pack.
 
+### 6.5 App icon and the Rewind icon pack (owner, rev 3)
+
+**App icon: "Scanline" (owner chose concept C, 2026-12-02).** Two solid rewind chevrons with a cyan → violet → magenta diagonal gradient (`#22e6ff` → `#9b6bff` → `#ff2bd6`), cut by thin horizontal scanlines, with a soft neon glow, on near-black `#040308`. Source: `design/icon/rewind-icon-preview.svg`.
+- Shipped as an Android adaptive icon (108 dp canvas; the chevrons stay inside the 66 dp safe zone) with a background layer, a foreground layer and a **monochrome layer** for Android 13+ themed icons.
+- Also used for the Play/F-Droid listing (512 px) and the site favicon.
+
+**Rewind icon pack (owner).** Original icons drawn in the app icon's style: bold flat glyphs, neon gradient, optional scanline cut, dark tile.
+- Covers the most common apps first: phone, messages, contacts, camera, gallery, browser, settings, clock, calendar, mail, maps, music, files, Play Store, plus Samsung's own apps on the S25. The list grows by release.
+- Each theme pack restyles it (palette, frame, scanlines on or off), so one icon set works in every pack.
+- Apps without a custom icon get the active theme's icon frame (§8).
+- Stored in the standard `appfilter.xml` format, so it can later be published as **a separate icon pack app for other launchers** (Claude's call: inside Rewind first, standalone pack in M6).
+
 ---
 
 ## 7. Built-in widget pack (owner)
@@ -227,13 +239,13 @@ Asset rule: every wallpaper, sound and icon is original work or under a licence 
 
 | # | Milestone | Done when |
 |---|---|---|
-| **M0** | Scaffold, vendored Ghostdeck foundations, privacy gate, CI, README/handoff | Builds in CI; can be set as default home |
+| **M0** | Scaffold, vendored Ghostdeck foundations, privacy gate, CI, the Scanline app icon, README/handoff | Builds in CI; can be set as default home |
 | **M1** | Page host + **List** and **Grid** pages, dock, drawer, search, onboarding | Usable daily on the S25 |
-| **M2** | Theme engine + **Phosphor, Neon Grid, Beveled**, fonts, icon packs, icon frames | Switching packs changes the whole look |
+| **M2** | Theme engine + **Phosphor, Neon Grid, Beveled**, fonts, icon packs, icon frames, **Rewind icon pack v1** | Switching packs changes the whole look |
 | **M3** | Widget pack part 1 (clocks, cassette, pager, battery), widget board page, Glance exports | Widgets work on Rewind and other launchers |
 | **M4** | Wallpapers, live wallpapers, sound packs, showcase page | Each M2 pack is complete with sound and wallpaper |
 | **M5** | Remaining six packs, widget pack part 2, screensavers, virtual pet, Easter eggs, boot splash | Full retro catalogue |
-| **M6** | Theme maker site, docs, Cloudflare Pages site, F-Droid release (cybercoretech/fdroid) | Public 1.0 |
+| **M6** | Theme maker site, docs, Cloudflare Pages site, F-Droid release (cybercoretech/fdroid), standalone Rewind icon pack app | Public 1.0 |
 
 One implementation plan per milestone group, written after this spec is approved.
 
@@ -275,3 +287,5 @@ All rev 1 questions answered by the owner on 2026-12-02 (see §15). None open.
 | 2026-12-02 | No gesture screen lock | owner |
 | 2026-12-02 | No Nova backup import | owner |
 | 2026-12-02 | Shared library name **`rewind-ghost`** | owner |
+| 2026-12-02 | App icon: "Scanline" (concept C), dark and neon | owner |
+| 2026-12-02 | Custom Rewind icon pack, in M2; standalone pack app in M6 | owner (pack) / Claude (timing, standalone) |
