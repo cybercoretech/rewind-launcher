@@ -1,6 +1,10 @@
 package net.cybercoretech.rewind.pages.grid.edit
 
 import android.content.Context
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.size
@@ -82,7 +86,13 @@ class GridEditTest {
 
     private fun show(c: GridContent) {
         rule.setContent {
-            GridPage(c, apps, false, { _, _ -> }, {}, { events += it }, gridSize, pickerApps = entries)
+            // The caller owns the picker (Task 12 opens it from the page edit sheet); this stands in for it.
+            var open by remember { mutableStateOf(false) }
+            GridPage(
+                c, apps, false, { _, _ -> }, {},
+                { events += it; if (it == GridEditEvent.LongPressEmpty) open = true },
+                gridSize, pickerApps = entries, pickerOpen = open, onPickerOpenChange = { open = it },
+            )
         }
     }
 
@@ -273,6 +283,29 @@ class GridEditTest {
         val tops = listOf("Mail", "Maps", "Phone").map { rule.onNodeWithTag("picker-" + entries.first { e -> e.label == it }.key.tileTag()).getBoundsInRoot().top.value }
         assertEquals("rows are sorted by label", tops.sorted(), tops)
         assertEquals(3, tops.toSet().size)
+    }
+
+    @Test fun longPressOnEmptyDoesNotOpenThePickerByItself() {
+        rule.setContent {
+            GridPage(content(a), apps, false, { _, _ -> }, {}, { events += it }, gridSize, pickerApps = entries)
+        }
+        holdAndDrag(from = Offset(250f, 300f))
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.LongPressEmpty), events)
+        rule.onAllNodes(hasTestTag("app-picker")).assertCountEquals(0)
+    }
+
+    @Test fun pickerOpenParameterShowsAndDismissReports() {
+        val changes = mutableListOf<Boolean>()
+        rule.setContent {
+            GridPage(
+                content(a), apps, false, { _, _ -> }, {}, { events += it }, gridSize,
+                pickerApps = entries, pickerOpen = true, onPickerOpenChange = { changes += it },
+            )
+        }
+        rule.onNodeWithTag("app-picker").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Add Maps").performClick()
+        assertEquals(listOf(false), changes)
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApp(maps, Cell(2, 0, 2, 2))), events)
     }
 
     @Test fun pickerFilterIsAPlainCaseInsensitiveContains() {

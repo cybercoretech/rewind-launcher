@@ -38,7 +38,8 @@ suspend fun PagerState.animateToHome(config: RewindConfig) = animateScrollToPage
 /**
  * The pages in a pager, the page indicator and, when the current page shows it, the dock. Owns no state: the
  * layout comes in as [state], pager position as [pagerState]. [pageContent] draws one page (the list or grid).
- * A notice, if any, sits at the top of the home page and can be dismissed.
+ * A notice, if any, sits at the top of the home page and can be dismissed. Vertical swipes the pages do not use
+ * themselves report [onSwipeUp] and [onSwipeDown] (see [drawerSwipe]).
  */
 @Composable
 fun PageHost(
@@ -48,10 +49,14 @@ fun PageHost(
     icons: IconLoader = IconLoader.None,
     onLaunch: (AppKey, android.graphics.Rect?) -> Unit = { _, _ -> },
     onDismissNotice: () -> Unit = {},
+    /** Swipe up on a page: open the drawer. */
+    onSwipeUp: () -> Unit = {},
+    /** Swipe down on a page: open the drawer with the search field focused. */
+    onSwipeDown: () -> Unit = {},
     pageContent: @Composable (Page) -> Unit,
 ) {
     val config = state.config
-    Column(modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize().drawerSwipe(onSwipeUp, onSwipeDown)) {
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { index ->
             val page = config.pages[index]
             Box(Modifier.fillMaxSize()) {

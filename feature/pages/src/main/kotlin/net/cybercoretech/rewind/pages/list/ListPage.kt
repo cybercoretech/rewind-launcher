@@ -25,6 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +80,8 @@ fun ListPage(
     leftHanded: Boolean = false,
     swipeDirs: Set<SwipeDir> = setOf(SwipeDir.RIGHT),
     is24Hour: Boolean? = null,
+    /** A long press on the header or on empty space below the rows; never on a row or the scroller. */
+    onLongPressEmpty: () -> Unit = {},
 ) {
     val favourites = remember(content, apps) { content.favourites.mapNotNull { apps[it] } }
     val sections = remember(visible) { AlphabetIndex.build(visible, Locale.getDefault()) }
@@ -91,14 +95,17 @@ fun ListPage(
     var pinned by remember { mutableStateOf<Section?>(null) }
     BackHandler(enabled = pinned != null) { pinned = null }
 
+    val currentOnLongPressEmpty by rememberUpdatedState(onLongPressEmpty)
     Box(
-        modifier.fillMaxSize().onGloballyPositioned { rootTop = it.positionInWindow().y },
+        modifier.fillMaxSize().onGloballyPositioned { rootTop = it.positionInWindow().y }
+            // Rows and the scroller consume their presses first, so only empty space reaches this.
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { currentOnLongPressEmpty() }) },
     ) {
         Column(Modifier.fillMaxSize()) {
             ListHeader(clock, is24Hour = is24Hour)
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 items(favourites, key = { it.key.rowTag() }) { app ->
-                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, onLaunch, onSwipeAction, onOpenPreview)
+                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview)
                 }
             }
         }
@@ -165,6 +172,7 @@ private fun FavouriteRow(
     app: AppEntry,
     preview: NotificationPreview?,
     swipeDirs: Set<SwipeDir>,
+    leftHanded: Boolean,
     onLaunch: (AppKey, Rect?) -> Unit,
     onSwipeAction: (AppKey, SwipeDir) -> Unit,
     onOpenPreview: (String) -> Unit,
@@ -214,7 +222,12 @@ private fun FavouriteRow(
                 }
                 onLaunch(app.key, b)
             }
-            .padding(start = 24.dp, end = ScrollerWidth + 16.dp, top = 8.dp, bottom = 8.dp),
+            // The scroller's side gets the wider gap.
+            .padding(
+                start = if (leftHanded) ScrollerWidth + 16.dp else 24.dp,
+                end = if (leftHanded) 24.dp else ScrollerWidth + 16.dp,
+                top = 8.dp, bottom = 8.dp,
+            ),
     ) {
         Text(app.label, color = Color.White, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (preview != null) {

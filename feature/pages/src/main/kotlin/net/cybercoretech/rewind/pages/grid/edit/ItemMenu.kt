@@ -33,11 +33,11 @@ import androidx.compose.ui.unit.sp
 import net.cybercoretech.rewind.pages.R
 
 /** One row of the menu. [hint] is a second line that also becomes part of the row's accessibility description. */
-internal class MenuAction(val label: String, val tag: String, val hint: String? = null, val onClick: () -> Unit)
+class MenuAction(val label: String, val tag: String, val hint: String? = null, val onClick: () -> Unit)
 
 /** The long-press menu of a grid item: its [title] and one row per action, over a scrim. Back or the scrim close it. */
 @Composable
-internal fun ItemMenu(
+fun ItemMenu(
     title: String,
     actions: List<MenuAction>,
     onDismiss: () -> Unit,

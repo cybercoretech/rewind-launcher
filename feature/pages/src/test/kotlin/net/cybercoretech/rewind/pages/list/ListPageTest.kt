@@ -21,6 +21,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -75,6 +77,7 @@ class ListPageTest {
     private val launched = mutableListOf<AppKey>()
     private val swipes = mutableListOf<Pair<AppKey, SwipeDir>>()
     private val opened = mutableListOf<String>()
+    private var longPresses = 0
 
     private fun show(
         favourites: List<AppKey> = listOf(phone, messages, hidden, calendar),
@@ -84,6 +87,7 @@ class ListPageTest {
         allVisible: List<AppEntry> = visible,
         is24Hour: Boolean? = false,
         clockFn: () -> ZonedDateTime = clock,
+        leftHanded: Boolean = false,
     ) = rule.setContent {
         ListPage(
             content = ListContent(favourites),
@@ -96,6 +100,8 @@ class ListPageTest {
             onSwipeAction = { key, dir -> swipes += key to dir },
             onOpenPreview = { opened += it },
             clock = clockFn,
+            leftHanded = leftHanded,
+            onLongPressEmpty = { longPresses++ },
         )
     }
 
@@ -324,5 +330,48 @@ class ListPageTest {
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertTextContainsAny(s: String) {
         val text = fetchSemanticsNode().config[SemanticsProperties.Text].joinToString { it.text }
         assertTrue("'$text' should contain '$s'", text.contains(s))
+    }
+
+    @Test fun longPressOnHeaderFiresEmptyLongPress() {
+        show()
+        rule.onNodeWithTag("header-time").performTouchInput { longClick() }
+        assertEquals(1, longPresses)
+    }
+
+    @Test fun longPressOnEmptySpaceBelowRowsFiresEmptyLongPress() {
+        show(favourites = listOf(phone))
+        val rows = rule.onNodeWithTag(rowTag(phone)).fetchSemanticsNode().boundsInRoot
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        rule.onRoot().performTouchInput { down(Offset(root.width / 3f, rows.bottom + 100f)); advanceEventTime(800); up() }
+        assertEquals(1, longPresses)
+        assertTrue(launched.isEmpty())
+    }
+
+    @Test fun longPressOnARowDoesNotFireEmptyLongPress() {
+        show()
+        rule.onNodeWithTag(rowTag(phone)).performTouchInput { longClick() }
+        assertEquals(0, longPresses)
+    }
+
+    @Test fun longPressOnTheScrollerDoesNotFireEmptyLongPress() {
+        show()
+        rule.onNodeWithTag("scroller").performTouchInput { longClick() }
+        assertEquals(0, longPresses)
+    }
+
+    @Test fun leftHandedPutsTheScrollerOnTheLeftEdge() {
+        show(leftHanded = true)
+        val scroller = rule.onNodeWithTag("scroller").fetchSemanticsNode().boundsInRoot
+        val root = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue("scroller on the left: ${scroller.left}", scroller.left < root.width / 4f)
+    }
+
+    @Test fun leftHandedMovesRowPaddingToTheScrollerSide() {
+        show(leftHanded = true)
+        val row = rule.onNodeWithTag(rowTag(phone)).fetchSemanticsNode().boundsInRoot
+        val label = rule.onNodeWithText("Phone", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val scroller = rule.onNodeWithTag("scroller").fetchSemanticsNode().boundsInRoot
+        assertTrue("text starts right of the scroller", label.left >= scroller.right)
+        assertTrue(row.left < scroller.right)
     }
 }

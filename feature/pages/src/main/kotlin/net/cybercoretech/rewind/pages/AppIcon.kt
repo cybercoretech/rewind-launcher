@@ -5,7 +5,7 @@ package net.cybercoretech.rewind.pages
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +67,8 @@ fun AppIcon(
     icons: IconLoader,
     onTap: (android.graphics.Rect?) -> Unit,
     modifier: Modifier = Modifier,
+    /** A long press (the drawer's app menu); null leaves the tile with a plain tap. */
+    onLongPress: (() -> Unit)? = null,
 ) {
     // The coordinates are kept as a plain reference and turned into a Rect only when a tap needs it.
     val coords = remember { CoordsHolder() }
@@ -77,7 +79,7 @@ fun AppIcon(
             .onGloballyPositioned { coords.layout = it }
             // Icon-only tiles (the dock) still need a name for screen readers.
             .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = label })
-            .clickable { onTap(coords.windowRect()) },
+            .combinedClickable(onLongClick = onLongPress) { onTap(coords.windowRect()) },
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {

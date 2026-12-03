@@ -85,7 +85,8 @@ private val MinTouchTarget = 48.dp
  *
  * Editing: long-press an item, then drag it ([GridEditEvent.Move], or [GridEditEvent.MakeFolder] when an app is
  * dropped on another item; a drop that would overlap snaps back and emits nothing), or lift without moving for its
- * menu. Long-press on empty space emits [GridEditEvent.LongPressEmpty] and opens the app picker over [pickerApps].
+ * menu. Long-press on empty space only emits [GridEditEvent.LongPressEmpty]; the caller decides what to do (the home
+ * screen opens the page edit sheet) and shows the app picker over [pickerApps] by setting [pickerOpen].
  * A full page shows "This page is full" on [snackbarHost] instead of placing. The folder closes when [active] turns false (the page was left) or when
  * [closeFolderSignal] changes (Home pressed). Tiles keep Compose's 48 dp minimum touch target, and a long press
  * in that widened area targets the item. Touches are consumed only once a long press on an item has started, so
@@ -106,6 +107,9 @@ fun GridPage(
     closeFolderSignal: Int = 0,
     /** The apps the picker offers (the visible ones); the picker sorts them by label. */
     pickerApps: List<AppEntry> = emptyList(),
+    /** Whether the app picker is showing. Owned by the caller; the page asks to close it through [onPickerOpenChange]. */
+    pickerOpen: Boolean = false,
+    onPickerOpenChange: (Boolean) -> Unit = {},
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -123,6 +127,7 @@ fun GridPage(
         }
     }
     val currentOnEditEvent by rememberUpdatedState(onEditEvent)
+    val currentOnPickerOpenChange by rememberUpdatedState(onPickerOpenChange)
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val fullMessage = stringResource(R.string.grid_page_full)
@@ -130,7 +135,6 @@ fun GridPage(
     // Which sheet is open lives here, not in the view model.
     var menuItemId by remember { mutableStateOf<String?>(null) }
     var folderMenuKey by remember { mutableStateOf<AppKey?>(null) }
-    var pickerOpen by remember { mutableStateOf(false) }
     var heldId by remember { mutableStateOf<String?>(null) }
     var dragId by remember { mutableStateOf<String?>(null) }
     var pointer by remember { mutableStateOf(Offset.Zero) }
@@ -178,7 +182,6 @@ fun GridPage(
                 .pointerInput(Unit) {
                     detectTapGestures(onLongPress = { at ->
                         if (currentRects.none { (_, r) -> r.contains(at) }) {
-                            pickerOpen = true
                             currentOnEditEvent(GridEditEvent.LongPressEmpty)
                         }
                     })
@@ -305,11 +308,11 @@ fun GridPage(
                 apps = pickerApps,
                 icons = icons,
                 onPick = { key ->
-                    pickerOpen = false
+                    currentOnPickerOpenChange(false)
                     val cell = firstFreeCell(content)
                     if (cell == null) showFull() else currentOnEditEvent(GridEditEvent.AddApp(key, cell))
                 },
-                onDismiss = { pickerOpen = false },
+                onDismiss = { currentOnPickerOpenChange(false) },
             )
         }
         SnackbarHost(snackbarHost, Modifier.align(Alignment.BottomCenter).padding(16.dp))
