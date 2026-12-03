@@ -7,4 +7,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "Rewind"
-include(":app", ":core:model", ":core:data", ":core:apps", ":feature:pages")
+include(":app", ":core:model", ":core:data", ":core:apps", ":feature:pages", ":feature:theme")

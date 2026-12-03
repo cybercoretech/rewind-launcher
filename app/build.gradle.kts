@@ -68,6 +68,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:apps"))
     implementation(project(":feature:pages"))
+    implementation(project(":feature:theme"))
     implementation(composeBom)
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.11.0")
