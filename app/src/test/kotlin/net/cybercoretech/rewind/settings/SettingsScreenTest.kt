@@ -10,7 +10,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.model.DrawerStyle
+import net.cybercoretech.rewind.model.IconChoice
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.Page
 import net.cybercoretech.rewind.model.RewindConfig
@@ -49,6 +51,39 @@ class SettingsScreenTest {
         rule.onNodeWithTag("settings-side-left").assertIsSelected()
         rule.onNodeWithTag("settings-labels").assertIsOff()
         rule.onNodeWithTag("settings-limit-value").assertTextEquals("9")
+    }
+
+    @Test fun iconsRowShowsRewindForMissingPack() {
+        show(base.copy(iconChoice = IconChoice.External("gone").encode()))
+        rule.onNodeWithTag("settings-icons-value", useUnmergedTree = true).assertTextEquals("Rewind")
+    }
+
+    @Test fun iconsRowShowsInstalledPackLabel() {
+        rule.setContent {
+            SettingsScreen(
+                config = base.copy(iconChoice = IconChoice.External("com.x.pack").encode()), onApply = {}, onClose = {},
+                installedIconPacks = listOf(IconPack("com.x.pack", "X Pack")),
+            )
+        }
+        rule.onNodeWithTag("settings-icons-value", useUnmergedTree = true).assertTextEquals("X Pack")
+    }
+
+    @Test fun reduceMotionAndPlainFontToggleConfig() {
+        show()
+        rule.onNodeWithTag("settings-reduce-motion").performClick()
+        rule.onNodeWithTag("settings-plain-font").performClick()
+        assertEquals(true, ops[0](base).reducedMotion)
+        assertEquals(true, ops[1](base).plainFont)
+    }
+
+    @Test fun themeAndIconsRowsOpenTheirScreens() {
+        var theme = 0
+        var icons = 0
+        rule.setContent { SettingsScreen(config = base, onApply = {}, onClose = {}, onOpenTheme = { theme++ }, onOpenIcons = { icons++ }) }
+        rule.onNodeWithTag("settings-theme").performClick()
+        rule.onNodeWithTag("settings-icons").performClick()
+        assertEquals(1, theme)
+        assertEquals(1, icons)
     }
 
     @Test fun drawerStyleChanges() {

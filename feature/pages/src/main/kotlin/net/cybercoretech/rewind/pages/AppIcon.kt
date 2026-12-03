@@ -126,7 +126,9 @@ fun AppImage(key: AppKey, size: Dp, icons: IconLoader) {
     val bitmap by produceState<ImageBitmap?>(null, key, px, generation) {
         value = withContext(Dispatchers.Default) { icons.load(key, px) }
     }
-    Box(Modifier.size(size).background(RewindTheme.current.tokens.text.copy(alpha = 0.08f), RoundedCornerShape(size * 0.22f))) {
+    // A framed icon draws its own tile; behind it the faint tile would show through the frame's transparent corners.
+    val tile = if (icons.drawsOwnTile) Modifier else Modifier.background(RewindTheme.current.tokens.text.copy(alpha = 0.08f), RoundedCornerShape(size * 0.22f))
+    Box(Modifier.size(size).then(tile)) {
         bitmap?.let { Image(it, contentDescription = null, modifier = Modifier.size(size)) }
     }
 }

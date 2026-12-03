@@ -1,0 +1,66 @@
+package net.cybercoretech.rewind
+
+import android.content.Context
+import android.content.pm.LauncherApps
+import android.graphics.drawable.Drawable
+import android.os.UserManager
+import androidx.compose.ui.graphics.ImageBitmap
+import kotlinx.coroutines.flow.StateFlow
+import net.cybercoretech.rewind.apps.icons.AndroidRoleApps
+import net.cybercoretech.rewind.apps.icons.AppFilterParser
+import net.cybercoretech.rewind.apps.icons.IconPackRepository
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.IconChoice
+import net.cybercoretech.rewind.pages.IconLoader
+import net.cybercoretech.rewind.theme.ui.R as ThemeR
+import net.cybercoretech.rewind.theme.ui.icons.ThemedIcons
+
+private const val GLYPH_PREFIX = "rw_glyph_"
+
+/** Builds the app's [ThemedIcons]: system icons from [LauncherApps], the glyph pack from `:feature:theme`, role apps and icon packs. */
+fun themedIconsFor(context: Context): ThemedIcons {
+    val app = context.applicationContext
+    val launcherApps = app.getSystemService(LauncherApps::class.java)
+    val userManager = app.getSystemService(UserManager::class.java)
+    val resources = app.resources
+    val filter = resources.getXml(ThemeR.xml.rewind_appfilter).use { AppFilterParser.parse(it) }
+    return ThemedIcons(
+        // LauncherApps hands out a new drawable per call (and badges work-profile apps).
+        system = { key, _ -> systemIcon(launcherApps, userManager, key) },
+        glyphDrawable = { name -> glyph(app, name) },
+        filter = filter,
+        roles = AndroidRoleApps(app)::resolve,
+        external = IconPackRepository(app),
+    )
+}
+
+private fun systemIcon(launcherApps: LauncherApps, userManager: UserManager, key: AppKey): Drawable? = try {
+    val user = userManager.getUserForSerialNumber(key.userSerial)
+    user?.let { launcherApps.getActivityList(key.packageName, it) }
+        ?.firstOrNull { it.componentName.className == key.className }
+        ?.getIcon(0)
+} catch (_: SecurityException) {
+    null
+} catch (_: IllegalStateException) {
+    null
+}
+
+/** `rw_glyph_<name>`, looked up by name (kept from resource shrinking by `res/raw/rewind_keep.xml`); a new drawable per call. */
+@Suppress("DiscouragedApi") // glyphs are looked up by name by design
+private fun glyph(context: Context, name: String): Drawable? {
+    val id = context.resources.getIdentifier(GLYPH_PREFIX + name, "drawable", context.packageName)
+    return if (id == 0) null else context.getDrawable(id)
+}
+
+/**
+ * [IconLoader] over [ThemedIcons]. [choice] must be set before [ThemedIcons.select] is called with the same choice, so a
+ * recomposition triggered by the generation bump already sees whether frames carry their own tile.
+ */
+class ThemedIconLoader(private val icons: ThemedIcons) : IconLoader {
+    @Volatile var choice: IconChoice = IconChoice.Rewind
+
+    override fun load(key: AppKey, sizePx: Int): ImageBitmap? = icons.icon(key, sizePx)
+    override val generation: StateFlow<Int> get() = icons.generation
+    // System shows the app's own icon unframed on the M1 faint tile; Rewind and icon packs draw their own framed tile.
+    override val drawsOwnTile: Boolean get() = choice != IconChoice.System
+}

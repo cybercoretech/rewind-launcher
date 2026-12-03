@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,7 +31,8 @@ import net.cybercoretech.rewind.home.openWallpaperChooser
 import net.cybercoretech.rewind.onboarding.PlatformAccess
 import net.cybercoretech.rewind.onboarding.isPreviewListenerEnabled
 import net.cybercoretech.rewind.onboarding.openPreviewListenerSettings
-import net.cybercoretech.rewind.pages.AndroidIconLoader
+import net.cybercoretech.rewind.apps.icons.IconPackRepository
+import net.cybercoretech.rewind.model.IconChoice
 import net.cybercoretech.rewind.theme.ui.PackCatalog
 import net.cybercoretech.rewind.theme.ui.assetReader
 
@@ -68,7 +70,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val icons = AndroidIconLoader(applicationContext)
+        val themedIcons = themedIconsFor(applicationContext)
+        val icons = ThemedIconLoader(themedIcons)
         val homeRole = HomeRole(this)
         val access = PlatformAccess(
             isHomeRoleHeld = homeRole::isHeld,
@@ -92,9 +95,22 @@ class MainActivity : ComponentActivity() {
                     openPreview = NotificationPreviews::open,
                     dismissPreview = NotificationPreviews::dismiss,
                     openWallpaperChooser = { openWallpaperChooser(getString(R.string.wallpaper_chooser_title), ::startActivity) },
+                    installedIconPacks = { IconPackRepository(applicationContext).installed() },
+                    themePacks = { PackCatalog(assetReader(applicationContext)).all() },
                 )
             }
             // The window shows the system wallpaper; HomeScreen puts a subtle scrim over it.
+            // One effect each: forward catalog events to the icon cache, and keep it on the config's pack and icon choice.
+            LaunchedEffect(Unit) { viewModel.catalogEvents.collect(themedIcons::invalidateFor) }
+            val pack = state?.pack
+            val iconChoice = state?.config?.iconChoice
+            LaunchedEffect(pack, iconChoice) {
+                if (pack != null && iconChoice != null) {
+                    val choice = IconChoice.parse(iconChoice) ?: IconChoice.Rewind
+                    icons.choice = choice
+                    themedIcons.select(pack, choice)
+                }
+            }
             state?.let { ui ->
                 HomeScreen(
                     ui = ui,

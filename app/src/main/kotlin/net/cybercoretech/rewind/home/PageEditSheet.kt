@@ -62,6 +62,8 @@ fun PageEditSheet(
     modifier: Modifier = Modifier,
     /** Called just before [onApply] for the changes that can be undone (remove page, change type). */
     onUndoable: (PageChange) -> Unit = {},
+    /** Opens the theme picker. */
+    onTheme: () -> Unit = {},
 ) {
     BackHandler(onBack = onDismiss)
     val page = config.pages.firstOrNull { it.id == pageId } ?: return
@@ -97,6 +99,7 @@ fun PageEditSheet(
                     stringResource(if (page.showDock) R.string.sheet_hide_dock else R.string.sheet_show_dock), "sheet-dock",
                 ) { apply { it.setShowDock(pageId, !page.showDock) } }
                 SheetRow(stringResource(R.string.sheet_wallpaper), "sheet-wallpaper") { onWallpaper(); onDismiss() }
+                SheetRow(stringResource(R.string.sheet_theme), "sheet-theme") { onTheme(); onDismiss() }
                 SheetRow(stringResource(R.string.sheet_settings), "sheet-settings") { onSettings(); onDismiss() }
             }
         }

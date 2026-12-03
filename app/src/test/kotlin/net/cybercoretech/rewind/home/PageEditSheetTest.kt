@@ -39,14 +39,22 @@ class PageEditSheetTest {
     private var addApp = 0
     private var wallpaper = 0
     private var settings = 0
+    private var theme = 0
     private var dismissed = 0
 
     private fun show(config: RewindConfig, pageId: String) = rule.setContent {
         PageEditSheet(
             config = config, pageId = pageId,
             onApply = { ops += it },
-            onAddApp = { addApp++ }, onWallpaper = { wallpaper++ }, onSettings = { settings++ }, onDismiss = { dismissed++ },
+            onAddApp = { addApp++ }, onWallpaper = { wallpaper++ }, onSettings = { settings++ }, onTheme = { theme++ }, onDismiss = { dismissed++ },
         )
+    }
+
+    @Test fun themeRowOpensPicker() {
+        show(two, "g")
+        rule.onNodeWithTag("sheet-theme").performClick()
+        assertEquals(1, theme)
+        assertEquals(1, dismissed)
     }
 
     @Test fun removeDisabledOnLastPage() {

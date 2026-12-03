@@ -18,6 +18,9 @@ fun interface IconLoader {
     /** Bumps whenever previously loaded icons are stale (pack or choice changed, package updated); on-screen icons then ask again. */
     val generation: StateFlow<Int> get() = NEVER_CHANGES
 
+    /** True when the loaded bitmaps carry their own tile (a pack frame), so [AppImage] must not draw its faint one behind them. */
+    val drawsOwnTile: Boolean get() = false
+
     companion object {
         /** Draws nothing: the tile shows its empty rounded background. */
         val None = IconLoader { _, _ -> null }

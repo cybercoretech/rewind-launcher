@@ -12,7 +12,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -69,6 +71,11 @@ class HomeViewModel(
 ) : ViewModel() {
     private val _state = MutableStateFlow<HomeUiState?>(null)
     val state: StateFlow<HomeUiState?> = _state
+
+    private val _catalogEvents = MutableSharedFlow<CatalogEvent>(extraBufferCapacity = 64)
+
+    /** Every catalog event as it arrives (even before the first load); the themed icon cache drops what it makes stale. */
+    val catalogEvents: SharedFlow<CatalogEvent> = _catalogEvents
 
     private var catalogState = CatalogState()
     /** False after an unreadable file: it was left untouched and must stay that way. */
@@ -153,6 +160,7 @@ class HomeViewModel(
     }
 
     private fun onEvent(event: CatalogEvent) {
+        _catalogEvents.tryEmit(event)
         val current = _state.value ?: return
         catalogState = catalogState.reduce(event)
         val next = current.config.reconcile(event, catalogState)

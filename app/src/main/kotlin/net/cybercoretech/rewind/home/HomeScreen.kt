@@ -64,7 +64,16 @@ import net.cybercoretech.rewind.pages.grid.toOp
 import net.cybercoretech.rewind.pages.list.ListPage
 import net.cybercoretech.rewind.pages.list.SwipeDir
 import net.cybercoretech.rewind.pages.rememberPageHostState
+import net.cybercoretech.rewind.settings.IconChooser
 import net.cybercoretech.rewind.settings.SettingsScreen
+import net.cybercoretech.rewind.settings.ThemePicker
+import net.cybercoretech.rewind.theme.BuiltInPacks
+import net.cybercoretech.rewind.theme.ThemePack
+import net.cybercoretech.rewind.apps.icons.IconPack
+import net.cybercoretech.rewind.model.IconChoice
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import net.cybercoretech.rewind.theme.ui.RewindTheme
 import net.cybercoretech.rewind.theme.ui.packBackdrop
 import net.cybercoretech.rewind.theme.ui.rememberReducedMotion
@@ -80,6 +89,10 @@ class HomeActions(
     val dismissPreview: (String) -> Unit = {},
     /** Opens the system wallpaper chooser; false when nothing could handle it. */
     val openWallpaperChooser: () -> Boolean,
+    /** The installed icon packs; blocking, so the screen calls it off the main thread. */
+    val installedIconPacks: () -> List<IconPack> = { emptyList() },
+    /** The packs the theme picker lists (Plain first); blocking, called off the main thread. */
+    val themePacks: () -> List<ThemePack> = { listOf(BuiltInPacks.PLAIN) },
 )
 
 /**
@@ -134,6 +147,8 @@ private fun HomeContent(
     var sheetPageId by remember { mutableStateOf<String?>(null) }
     var pickerPageId by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var themeOpen by remember { mutableStateOf(false) }
+    var iconsOpen by remember { mutableStateOf(false) }
     // Long-pressed favourite (page id to app): its Remove / App info menu.
     var favMenu by remember { mutableStateOf<Pair<String, AppKey>?>(null) }
     // Bumped on every open so a reopen during the exit animation gets a fresh drawer (empty query, own focus).
@@ -144,7 +159,7 @@ private fun HomeContent(
 
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || drawerOpen || onboarding ||
-        sheetPageId != null || drawerMenuKey != null || favMenu != null || settingsOpen
+        sheetPageId != null || drawerMenuKey != null || favMenu != null || settingsOpen || themeOpen || iconsOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
 
@@ -167,8 +182,18 @@ private fun HomeContent(
             sheetPageId = null
             pickerPageId = null
             settingsOpen = false
+            themeOpen = false
+            iconsOpen = false
             pager.animateToHome(latestConfig)
         }
+    }
+    // Read off the main thread each time Settings or the chooser opens, so a pack installed meanwhile shows up.
+    val iconPacksWanted = settingsOpen || iconsOpen
+    val installedIconPacks by produceState(emptyList<IconPack>(), iconPacksWanted) {
+        if (iconPacksWanted) value = withContext(Dispatchers.IO) { runCatching { actions.installedIconPacks() }.getOrDefault(emptyList()) }
+    }
+    val themePacks by produceState(listOf(BuiltInPacks.PLAIN), themeOpen) {
+        if (themeOpen) value = withContext(Dispatchers.IO) { runCatching { actions.themePacks() }.getOrDefault(listOf(BuiltInPacks.PLAIN)) }
     }
     fun say(text: String) { scope.launch { snackbar.showSnackbar(text) } }
     val pageFull = stringResource(R.string.page_full)
@@ -331,6 +356,7 @@ private fun HomeContent(
                 onAddApp = { pickerPageId = id },
                 onWallpaper = { if (!actions.openWallpaperChooser()) say(wallpaperFailed) },
                 onSettings = { settingsOpen = true },
+                onTheme = { themeOpen = true },
                 onDismiss = { sheetPageId = null },
             )
         }
@@ -341,6 +367,23 @@ private fun HomeContent(
             onClose = { settingsOpen = false },
             isListenerEnabled = access?.isListenerEnabled,
             onOpenListenerSettings = access?.openListenerSettings,
+            installedIconPacks = installedIconPacks,
+            onOpenTheme = { themeOpen = true },
+            onOpenIcons = { iconsOpen = true },
+        )
+
+        if (themeOpen) ThemePicker(
+            packs = themePacks,
+            selectedId = config.packId,
+            onPick = { id -> actions.apply { it.copy(packId = id) } },
+            onClose = { themeOpen = false },
+        )
+
+        if (iconsOpen) IconChooser(
+            installed = installedIconPacks,
+            choice = IconChoice.parse(config.iconChoice) ?: IconChoice.Rewind,
+            onPick = { choice -> actions.apply { it.copy(iconChoice = choice.encode()) } },
+            onClose = { iconsOpen = false },
         )
 
         if (access != null && onboarding) OnboardingScreen(

@@ -38,7 +38,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.cybercoretech.rewind.R
+import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.model.DrawerStyle
+import net.cybercoretech.rewind.model.IconChoice
 import net.cybercoretech.rewind.model.FAVOURITES_RANGE
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.Side
@@ -58,6 +60,10 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     isListenerEnabled: (() -> Boolean)? = null,
     onOpenListenerSettings: (() -> Unit)? = null,
+    /** The installed icon packs, to name the chosen one; empty until they have been read. */
+    installedIconPacks: List<IconPack> = emptyList(),
+    onOpenTheme: () -> Unit = {},
+    onOpenIcons: () -> Unit = {},
 ) {
     BackHandler(onBack = onClose)
     Column(
@@ -96,6 +102,10 @@ fun SettingsScreen(
             // The row is the control; the switch only shows its state.
             Switch(checked = config.showGridLabels, onCheckedChange = null)
         }
+        ValueRow(R.string.settings_theme, "settings-theme", RewindTheme.current.pack.name, onOpenTheme)
+        ValueRow(R.string.settings_icons, "settings-icons", iconsLabel(config.iconChoice, installedIconPacks), onOpenIcons)
+        SwitchRow(R.string.settings_reduce_motion, "settings-reduce-motion", config.reducedMotion) { on -> onApply { it.copy(reducedMotion = on) } }
+        SwitchRow(R.string.settings_plain_font, "settings-plain-font", config.plainFont) { on -> onApply { it.copy(plainFont = on) } }
         if (isListenerEnabled != null && onOpenListenerSettings != null) {
             val on by rememberOnResume(isListenerEnabled)
             Row(
@@ -125,6 +135,41 @@ fun SettingsScreen(
                 onApply { it.copy(favouritesLimit = (it.favouritesLimit + 1).coerceIn(FAVOURITES_RANGE)) }
             }
         }
+    }
+}
+
+/** The Icons row's value: the chosen pack's label, or Rewind when that pack is not installed. */
+@Composable
+private fun iconsLabel(encoded: String, installed: List<IconPack>): String = when (val choice = IconChoice.parse(encoded)) {
+    IconChoice.System -> stringResource(R.string.icons_system)
+    is IconChoice.External -> installed.firstOrNull { it.packageName == choice.packageName }?.label ?: stringResource(R.string.icons_rewind)
+    IconChoice.Rewind, null -> stringResource(R.string.icons_rewind)
+}
+
+@Composable
+private fun ValueRow(label: Int, tag: String, value: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(tag)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), Modifier.weight(1f), color = surfaceText, fontSize = 16.sp)
+        Text(value, Modifier.testTag("$tag-value"), color = surfaceText.copy(alpha = 0.75f), fontSize = 16.sp)
+    }
+}
+
+@Composable
+private fun SwitchRow(label: Int, tag: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(tag)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(label), Modifier.weight(1f), color = surfaceText, fontSize = 16.sp)
+        // The row is the control; the switch only shows its state.
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
