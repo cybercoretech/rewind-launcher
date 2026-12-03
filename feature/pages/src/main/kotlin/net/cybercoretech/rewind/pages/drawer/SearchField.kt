@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import net.cybercoretech.rewind.theme.ui.RewindTheme
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -36,19 +36,20 @@ fun SearchField(
     focusRequester: FocusRequester = FocusRequester(),
 ) {
     val label = stringResource(R.string.drawer_search_label)
+    val textColor = RewindTheme.current.tokens.surfaceText
     BasicTextField(
         value = query,
         onValueChange = onQueryChange,
         singleLine = true,
-        textStyle = TextStyle(color = Color.White, fontSize = 18.sp),
-        cursorBrush = SolidColor(Color.White),
+        textStyle = TextStyle(color = textColor, fontSize = 18.sp),
+        cursorBrush = SolidColor(textColor),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSearch() }),
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).focusRequester(focusRequester)
             .testTag("drawer-search").semantics { contentDescription = label },
         decorationBox = { field ->
-            Box(Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(24.dp)).padding(horizontal = 20.dp, vertical = 12.dp)) {
-                if (query.isEmpty()) Text(stringResource(R.string.drawer_search_hint), color = Color.White.copy(alpha = 0.6f), fontSize = 18.sp)
+            Box(Modifier.fillMaxWidth().background(textColor.copy(alpha = 0.12f), RoundedCornerShape(24.dp)).padding(horizontal = 20.dp, vertical = 12.dp)) {
+                if (query.isEmpty()) Text(stringResource(R.string.drawer_search_hint), color = textColor.copy(alpha = 0.75f), fontSize = 18.sp)
                 field()
             }
         },

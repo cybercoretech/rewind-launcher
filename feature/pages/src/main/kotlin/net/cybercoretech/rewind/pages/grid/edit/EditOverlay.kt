@@ -23,8 +23,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import net.cybercoretech.rewind.pages.grid.rect
 import net.cybercoretech.rewind.model.Cell
+import net.cybercoretech.rewind.theme.ui.RewindTheme
 
-private val Accent = Color(0xFF6FD0FF)
+/** Semantic error colour: a refused drop is red under every pack. */
 private val Refused = Color(0xFFFF6B6B)
 private val GHOST_SIZE = 56.dp
 
@@ -44,9 +45,10 @@ internal fun DragLayer(
     ownCell: Cell,
 ) {
     val density = LocalDensity.current
+    val accent = RewindTheme.current.tokens.accent
     val outline: Triple<Rect, Color, String>? = when (result) {
-        is DropResult.Move -> Triple(result.cell.rect(subW, subH), Accent, "drop-preview")
-        is DropResult.MakeFolder -> targetRect(result.targetId)?.let { Triple(it, Accent, "drop-folder-target") }
+        is DropResult.Move -> Triple(result.cell.rect(subW, subH), accent, "drop-preview")
+        is DropResult.MakeFolder -> targetRect(result.targetId)?.let { Triple(it, accent, "drop-folder-target") }
         is DropResult.SnapBack -> if (result.cell == ownCell) null else Triple(result.cell.rect(subW, subH), Refused, "drop-refused")
         null -> null
     }

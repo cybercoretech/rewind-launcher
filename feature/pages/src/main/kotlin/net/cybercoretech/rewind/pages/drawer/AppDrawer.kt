@@ -35,7 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
+import net.cybercoretech.rewind.theme.ui.RewindTheme
+import net.cybercoretech.rewind.theme.ui.scrollerStyle
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -126,7 +127,7 @@ fun AppDrawer(
     val leftHanded = scrollerSide == Side.LEFT
 
     Column(
-        modifier.fillMaxSize().testTag("app-drawer").background(Color(0xFF0B0B10))
+        modifier.fillMaxSize().testTag("app-drawer").background(RewindTheme.current.tokens.surface)
             .statusBarsPadding().navigationBarsPadding(),
     ) {
         SearchField(
@@ -141,7 +142,7 @@ fun AppDrawer(
             when {
                 searching && results.isEmpty() -> Text(
                     stringResource(R.string.drawer_no_results),
-                    color = Color.White.copy(alpha = 0.7f), fontSize = 18.sp,
+                    color = RewindTheme.current.tokens.surfaceText.copy(alpha = 0.75f), fontSize = 18.sp,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 32.dp).testTag("drawer-empty"),
                 )
                 style == DrawerStyle.GRID -> DrawerGrid(shown, icons, launch, onLongPress)
@@ -162,6 +163,7 @@ private fun DrawerGrid(
         items(apps, key = { it.key.drawerRowTag() }) { app ->
             AppIcon(
                 key = app.key, label = app.label, iconSize = 48.dp, showLabel = true, available = true, icons = icons,
+                labelColor = RewindTheme.current.tokens.surfaceText,
                 onTap = { launch(app.key, it) },
                 onLongPress = { onLongPress(app.key) },
                 modifier = Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 2.dp),
@@ -188,13 +190,16 @@ private fun DrawerList(
     val state: LazyListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val edge = ScrollerWidth + 8.dp
+    val theme = RewindTheme.current
+    val surfaceText = theme.tokens.surfaceText
+    val display = theme.display
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().testTag("drawer-list"), state) {
             items(lines, key = { line -> when (line) { is DrawerLine.Header -> "h-${line.letter}"; is DrawerLine.Row -> line.app.key.drawerRowTag() } }) { line ->
                 when (line) {
                     is DrawerLine.Header -> Text(
                         line.letter.toString(),
-                        color = Color.White.copy(alpha = 0.55f), fontSize = 14.sp,
+                        color = surfaceText.copy(alpha = 0.75f), fontFamily = display, fontSize = 14.sp,
                         modifier = Modifier.fillMaxWidth().testTag("drawer-header-${line.letter}")
                             .padding(start = if (leftHanded) edge else 24.dp, end = if (leftHanded) 24.dp else edge, top = 12.dp)
                             .semantics { heading() },
@@ -211,6 +216,8 @@ private fun DrawerList(
                 onLift = {},
                 modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd),
                 leftHanded = leftHanded,
+                style = theme.scrollerStyle(),
+                textColor = surfaceText,
             )
         }
     }
@@ -226,7 +233,7 @@ private fun DrawerRow(
 ) {
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Text(
-        app.label, color = Color.White, fontSize = 24.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        app.label, color = RewindTheme.current.tokens.surfaceText, fontSize = 24.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(app.key.drawerRowTag())
             .onGloballyPositioned { coords[0] = it }
             .semantics { role = Role.Button }

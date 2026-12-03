@@ -41,10 +41,11 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.theme.ui.RewindTheme
 
 private const val UNAVAILABLE_ALPHA = 0.4f
 
-/** Opacity of white secondary home text (date, notification previews). */
+/** Opacity of secondary home text (date, notification previews) in M1; packs now carry textMuted. */
 const val HomeSecondaryTextAlpha = 0.85f
 
 /** Colour of the soft dark halo behind light home text, so it reads on any wallpaper (as Launcher3 does). */
@@ -79,6 +80,8 @@ fun AppIcon(
     modifier: Modifier = Modifier,
     /** A long press (the drawer's app menu); null leaves the tile with a plain tap. */
     onLongPress: (() -> Unit)? = null,
+    /** The label colour; the active pack's home text unless the tile sits on a sheet or the drawer. */
+    labelColor: Color = RewindTheme.current.tokens.text,
 ) {
     // The coordinates are kept as a plain reference and turned into a Rect only when a tap needs it.
     val coords = remember { CoordsHolder() }
@@ -98,7 +101,7 @@ fun AppIcon(
                 Text(
                     label,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
-                    style = homeLabelStyle(density = LocalDensity.current.density),
+                    style = homeLabelStyle(color = labelColor, density = LocalDensity.current.density),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
@@ -124,7 +127,7 @@ fun AppImage(key: AppKey, size: Dp, icons: IconLoader) {
     val bitmap by produceState<ImageBitmap?>(null, key, px) {
         value = withContext(Dispatchers.Default) { icons.load(key, px) }
     }
-    Box(Modifier.size(size).background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(size * 0.22f))) {
+    Box(Modifier.size(size).background(RewindTheme.current.tokens.text.copy(alpha = 0.08f), RoundedCornerShape(size * 0.22f))) {
         bitmap?.let { Image(it, contentDescription = null, modifier = Modifier.size(size)) }
     }
 }

@@ -31,14 +31,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import net.cybercoretech.rewind.pages.consumeNestedScrollLeftovers
 import net.cybercoretech.rewind.pages.homeShadow
-import net.cybercoretech.rewind.pages.HomeSecondaryTextAlpha
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
@@ -65,6 +63,8 @@ import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.search.AlphabetIndex
+import net.cybercoretech.rewind.theme.ui.RewindTheme
+import net.cybercoretech.rewind.theme.ui.scrollerStyle
 
 enum class SwipeDir { LEFT, RIGHT }
 
@@ -100,6 +100,8 @@ fun ListPage(
     onLongPressEmpty: () -> Unit = {},
     /** True while the pinned full section list is open; the caller then pauses the drawer swipes. */
     onOverlayChange: (Boolean) -> Unit = {},
+    /** True while this page is the current one; the header's cursor blink restarts each time it turns true. */
+    active: Boolean = true,
 ) {
     val favourites = remember(content, apps) { content.favourites.mapNotNull { apps[it] } }
     val sections = remember(visible) { AlphabetIndex.build(visible, Locale.getDefault()) }
@@ -126,7 +128,7 @@ fun ListPage(
             .pointerInput(Unit) { detectTapGestures(onLongPress = { currentOnLongPressEmpty() }) },
     ) {
         Column(Modifier.fillMaxSize()) {
-            ListHeader(clock, is24Hour = is24Hour)
+            ListHeader(clock, is24Hour = is24Hour, active = active)
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 items(favourites, key = { it.key.rowTag() }) { app ->
                     FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions)
@@ -169,6 +171,7 @@ fun ListPage(
                 },
                 modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd),
                 leftHanded = leftHanded,
+                style = RewindTheme.current.scrollerStyle(),
             )
             val section = activeIndex?.let { sections.getOrNull(it) }
             if (section != null) {
@@ -205,6 +208,7 @@ private fun FavouriteRow(
     onDismissPreview: (String) -> Unit,
     onRowOptions: (AppKey) -> Unit,
 ) {
+    val tokens = RewindTheme.current.tokens
     val optionsLabel = stringResource(R.string.list_row_options)
     val thresholdPx = with(LocalDensity.current) { SwipeThreshold.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
@@ -260,7 +264,7 @@ private fun FavouriteRow(
                 top = 8.dp, bottom = 8.dp,
             ),
     ) {
-        Text(app.label, color = Color.White, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = homeShadow())
+        Text(app.label, color = tokens.text, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = homeShadow())
         if (preview != null) {
             Row(
                 Modifier.fillMaxWidth().padding(top = 2.dp),
@@ -269,7 +273,7 @@ private fun FavouriteRow(
             ) {
                 Text(
                     previewLine(preview),
-                    color = Color.White.copy(alpha = HomeSecondaryTextAlpha), fontSize = 14.sp, style = homeShadow(),
+                    color = tokens.textMuted, fontSize = 14.sp, style = homeShadow(),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).testTag(app.key.previewTag())
                         .graphicsLayer { translationX = previewDrag / 2f }
@@ -297,7 +301,7 @@ private fun FavouriteRow(
                         },
                 )
                 if (preview.count > 1) {
-                    Text("+${preview.count - 1}", color = Color.White.copy(alpha = HomeSecondaryTextAlpha), fontSize = 12.sp, style = homeShadow())
+                    Text("+${preview.count - 1}", color = tokens.textMuted, fontSize = 12.sp, style = homeShadow())
                 }
             }
         }
