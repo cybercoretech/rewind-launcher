@@ -19,8 +19,9 @@ class LauncherIconTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
     @Test fun adaptiveIconHasMonochromeLayer() {
-        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-            .parse(File("src/main/res/mipmap-anydpi-v26/ic_launcher.xml"))
+        val rel = "src/main/res/mipmap-anydpi/ic_launcher.xml"
+        val file = listOf(File(rel), File("app/$rel")).first { it.exists() }
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val layers = doc.documentElement.childNodes
         val names = (0 until layers.length).map { layers.item(it).nodeName }
         assertTrue("background in $names", "background" in names)

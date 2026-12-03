@@ -146,4 +146,31 @@ class ReconcileTest {
         assertEquals(ListContent(listOf(n)), out.pages[0].content)
         assertEquals(listOf(n), out.dock)
     }
+
+    @Test fun snapshotResolvesStale() {
+        val oldFav = AppKey("p", "Old", 0)
+        val oldDock = AppKey("d", "Old", 0)
+        val oldGrid = AppKey("g", "Old", 0)
+        val work = AppKey("w", "Old", 10)
+        val cfg = RewindConfig(
+            pages = listOf(
+                Page("l", ListContent(listOf(oldFav, work))),
+                Page("g", GridContent(items = listOf<GridItem>(AppItem("a", Cell(0, 0), oldGrid)))),
+            ),
+            homePageId = "l",
+            dock = listOf(oldDock),
+        )
+        val event = snapshot(
+            0, ProfileKind.PERSONAL,
+            entry("p", "New", "P"), entry("d", "New", "D"), entry("g", "New", "G"),
+        )
+        val state = CatalogState()
+            .reduce(snapshot(10, ProfileKind.WORK, entry("w", "New", "W", 10, ProfileKind.WORK)))
+            .reduce(CatalogEvent.ProfileAvailability(10, false))
+            .reduce(event)
+        val out = cfg.reconcile(event, state)
+        assertEquals(ListContent(listOf(AppKey("p", "New", 0), work)), out.pages[0].content)
+        assertEquals(listOf(AppKey("d", "New", 0)), out.dock)
+        assertEquals(AppKey("g", "New", 0), (out.grid().single() as AppItem).key)
+    }
 }

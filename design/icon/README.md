@@ -16,4 +16,4 @@ Layers are wired in `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.x
 ## Safe zone
 
 The adaptive-icon safe zone is the central 66x66 circle-safe area (x and y 21 to 87).
-The chevrons span x 32 to 77 and y 36 to 70, inside it. The 1.14x glow copy spans about x 26.5 to 82.5, y 34 to 72, also inside.
+The chevrons span x 32 to 77 and y 36 to 70, inside it. The 1.14x glow copy spans about x 30.6–78.5, y 33.6–72.4, also inside.

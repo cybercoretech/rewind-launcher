@@ -54,7 +54,7 @@ class ConfigStore(
             if (config.schema != 1) "unsupported schema ${config.schema}"
             else config.validationError() ?: return LoadResult.Loaded(config)
         } catch (e: Exception) {
-            // SerializationException, and IllegalArgumentException from GridSize/Dock validation.
+            // SerializationException, and IllegalArgumentException from config validation (pages, home page, grid cells, folders).
             e.message ?: e.javaClass.simpleName
         }
         val stamp = clock()

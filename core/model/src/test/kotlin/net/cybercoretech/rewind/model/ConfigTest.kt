@@ -37,6 +37,7 @@ class ConfigTest {
         val text = RewindJson.encodeToString(RewindConfig.serializer(), cfg)
         assertEquals(cfg, RewindJson.decodeFromString(RewindConfig.serializer(), text))
         assertEquals(true, text.contains("\"type\":\"grid\"") || text.contains("\"type\": \"grid\""))
+        assertEquals(true, text.contains("\"drawerStyle\":\"grid\""))
     }
 
     @Test fun validConfigHasNoError() {
@@ -62,6 +63,24 @@ class ConfigTest {
             "schema 2" to config(schema = 2),
         )
         for ((name, cfg) in cases) assertNotNull(name, cfg.validationError())
+    }
+
+    @Test fun rejectsHugeCellWithoutOverflow() {
+        val huge = config(
+            pages = listOf(list(), grid("p2", AppItem("a", Cell(Int.MAX_VALUE, 0, 2, 2), key(1)))),
+        )
+        assertNotNull(huge.validationError())
+    }
+
+    @Test fun rejectsBadGridSize() {
+        for (columns in listOf(0, 13)) {
+            val cfg = config(pages = listOf(list(), grid("p2", columns = columns)))
+            assertNotNull("columns $columns", cfg.validationError())
+        }
+        for (rows in listOf(0, 13)) {
+            val cfg = config(pages = listOf(list(), grid("p2", rows = rows)))
+            assertNotNull("rows $rows", cfg.validationError())
+        }
     }
 
     @Test fun touchingItemsDoNotOverlap() {

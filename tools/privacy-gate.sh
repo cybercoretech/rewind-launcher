@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Vendored from Ghostdeck 34bb178:tools/privacy-gate.sh
-# Rewind privacy gate (spec §11a.2). Fails the build when the core APK
+# Rewind privacy gate (spec §4.3). Fails the build when the core APK
 # could reach the network or carries tracker code or tracker dependencies.
 #
 # Usage:

@@ -38,6 +38,12 @@ class GridOpsTest {
         assertSame(c, c.moveItem("g", "a", Cell(1, 0)))
     }
 
+    @Test fun dropOnSameAppRemovesDuplicate() {
+        val c = cfg(AppItem("a", Cell(0, 0), key(0)), AppItem("b", Cell(2, 0), key(0)))
+        val out = c.makeFolder("g", "a", "b")
+        assertEquals(listOf<GridItem>(AppItem("b", Cell(2, 0), key(0))), out.items())
+    }
+
     @Test fun removeItem() {
         val c = cfg(AppItem("a", Cell(0, 0), key(0)))
         assertEquals(emptyList<GridItem>(), c.removeItem("g", "a").items())

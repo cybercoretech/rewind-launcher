@@ -15,6 +15,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Rewind"
         tools:targetApi="36">
+        <!-- Portrait only in M0/M1 (plan Global Constraints) -->
         <activity
             android:name=".MainActivity"
             android:clearTaskOnLaunch="true"
@@ -23,7 +24,8 @@
             android:launchMode="singleTask"
             android:screenOrientation="portrait"
             android:stateNotNeeded="true"
-            android:windowSoftInputMode="adjustPan">
+            android:windowSoftInputMode="adjustPan"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />

@@ -29,7 +29,7 @@ fun RewindConfig.reconcile(event: CatalogEvent, state: CatalogState): RewindConf
     is CatalogEvent.PackageRemoved ->
         if (event.userSerial in state.unavailableUsers) this
         else removeKeys { it.userSerial == event.userSerial && it.packageName == event.packageName }
-    is CatalogEvent.PackageUpserted -> resolveStale(state)
+    is CatalogEvent.PackageUpserted, is CatalogEvent.Snapshot -> resolveStale(state)
     else -> this
 }
 

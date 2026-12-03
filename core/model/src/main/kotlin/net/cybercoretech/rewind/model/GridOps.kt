@@ -33,6 +33,9 @@ fun RewindConfig.makeFolder(pageId: String, dragItemId: String, targetItemId: St
     if (dragItemId == targetItemId) return@editGrid null
     val drag = grid.items.firstOrNull { it.id == dragItemId } as? AppItem ?: return@editGrid null
     val target = grid.items.firstOrNull { it.id == targetItemId } ?: return@editGrid null
+    if (target is AppItem && target.key == drag.key) {
+        return@editGrid grid.copy(items = grid.items.filterNot { it.id == dragItemId })
+    }
     val merged: GridItem = when (target) {
         is AppItem -> FolderItem(ItemIds.new(), target.cell, FOLDER_TITLE, listOf(target.key, drag.key))
         is FolderItem -> target.copy(apps = if (drag.key in target.apps) target.apps else target.apps + drag.key)

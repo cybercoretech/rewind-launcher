@@ -1,9 +1,14 @@
 package net.cybercoretech.rewind.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-enum class DrawerStyle { LIST, GRID }
+@Serializable
+enum class DrawerStyle {
+    @SerialName("list") LIST,
+    @SerialName("grid") GRID,
+}
 
 @Serializable
 data class RewindConfig(
@@ -23,6 +28,7 @@ val RewindJson: Json = Json {
 
 private const val SUPPORTED_SCHEMA = 1
 private val FAVOURITES_RANGE = 1..30
+private val GRID_SIZE_RANGE = 1..12
 
 /** The first problem found, as a short human-readable string, or null when the config is valid. */
 fun RewindConfig.validationError(): String? {
@@ -40,12 +46,15 @@ fun RewindConfig.validationError(): String? {
 }
 
 private fun gridError(pageId: String, grid: GridContent): String? {
+    if (grid.columns !in GRID_SIZE_RANGE || grid.rows !in GRID_SIZE_RANGE) {
+        return "page '$pageId' grid ${grid.columns}x${grid.rows} is outside 1..12"
+    }
     val maxX = grid.columns * 2
     val maxY = grid.rows * 2
     for (item in grid.items) {
         val c = item.cell
         if (c.w < 1 || c.h < 1) return "page '$pageId' item '${item.id}' has an empty cell"
-        if (c.x < 0 || c.y < 0 || c.x + c.w > maxX || c.y + c.h > maxY) {
+        if (c.x < 0 || c.y < 0 || c.x > maxX - c.w || c.y > maxY - c.h) {
             return "page '$pageId' item '${item.id}' is outside the grid"
         }
         if (item is FolderItem && item.apps.size < 2) return "page '$pageId' folder '${item.id}' has fewer than 2 apps"

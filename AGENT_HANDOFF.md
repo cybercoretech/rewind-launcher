@@ -1,6 +1,6 @@
 # Agent handoff: Rewind Launcher
 
-**Updated:** 2026-12-03
+**Updated:** 2026-12-02
 
 ## State
 - Design spec rev 3 (approved; rev 3 adds the Scanline app icon and the Rewind icon pack): `docs/superpowers/specs/2026-12-02-rewind-launcher-design.md`.
