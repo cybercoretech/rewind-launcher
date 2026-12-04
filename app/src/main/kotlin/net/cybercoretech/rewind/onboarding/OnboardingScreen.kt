@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import net.cybercoretech.rewind.theme.PanelStyle
 import net.cybercoretech.rewind.theme.ui.RewindTheme
+import net.cybercoretech.rewind.theme.ui.controlColor
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -107,8 +108,8 @@ fun OnboardingScreen(
                 Body(stringResource(R.string.onboarding_done_grid))
                 Body(stringResource(R.string.onboarding_done_drawer))
                 Body(stringResource(R.string.onboarding_done_settings))
-                if (homeHeld.value) Body(stringResource(R.string.onboarding_home_on), Modifier.testTag("onboarding-home-on"), RewindTheme.current.tokens.accent)
-                if (listenerOn.value) Body(stringResource(R.string.onboarding_listener_on), Modifier.testTag("onboarding-granted"), RewindTheme.current.tokens.accent)
+                if (homeHeld.value) Body(stringResource(R.string.onboarding_home_on), Modifier.testTag("onboarding-home-on"), RewindTheme.current.tokens.controlColor())
+                if (listenerOn.value) Body(stringResource(R.string.onboarding_listener_on), Modifier.testTag("onboarding-granted"), RewindTheme.current.tokens.controlColor())
                 Button(stringResource(R.string.onboarding_done), "onboarding-action", filled = true, onClick = onFinish)
             }
         }
