@@ -32,7 +32,7 @@ jobs:
           bash tools/tests/test-privacy-gate.sh
           bash tools/tests/test-workflow.sh
       - name: Build, test, lint
-        run: ./gradlew assembleDebug testDebugUnitTest lint assembleRelease
+        run: ./gradlew assembleDebug testDebugUnitTest :core:model:test :core:data:test lint assembleRelease
       - name: Privacy gate (APKs)
         run: |
           tools/privacy-gate.sh apk app/build/outputs/apk/release/app-release-unsigned.apk

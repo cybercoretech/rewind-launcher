@@ -32,6 +32,9 @@ for needle in (
     "tools/privacy-gate.sh gradle debugRuntimeClasspath",
     "bash tools/tests/test-privacy-gate.sh",
     "assembleRelease",
+    # Plain Kotlin/JVM modules have no testDebugUnitTest task: their tests run only when named.
+    ":core:model:test",
+    ":core:data:test",
 ):
     if needle not in runs:
         problems.append("workflow must run: " + needle)
