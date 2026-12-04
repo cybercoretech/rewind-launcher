@@ -11,8 +11,39 @@ class NotificationPreviewsTest {
 
     private fun n(
         key: String, pkg: String = "com.a", user: Long = 0, at: Long = 0, title: String = "t", text: String = "x",
-        ongoing: Boolean = false, summary: Boolean = false, canShow: Boolean = true,
-    ) = PreviewSource(key, pkg, user, title, text, at, ongoing, summary, canShow)
+        ongoing: Boolean = false, summary: Boolean = false, canShow: Boolean = true, number: Int = 0,
+    ) = PreviewSource(key, pkg, user, title, text, at, ongoing, summary, canShow, number)
+
+    private fun only() = NotificationPreviews.previews.value[NotificationPreviews.key("com.a", 0)]
+
+    @Test fun badgeCountUsesTheAppsOwnNumber() {
+        NotificationPreviews.recompute(listOf(n("k", number = 3)))
+        assertEquals(3, only()?.badgeCount)
+        assertEquals(1, only()?.count)
+    }
+
+    @Test fun badgeCountCountsOnePerNotificationWithoutANumber() {
+        NotificationPreviews.recompute(listOf(n("a"), n("b")))
+        assertEquals(2, only()?.badgeCount)
+        assertEquals(2, only()?.count)
+    }
+
+    @Test fun badgeCountAddsNumbersAcrossNotifications() {
+        NotificationPreviews.recompute(listOf(n("a", number = 3), n("b", number = 2)))
+        assertEquals(5, only()?.badgeCount)
+    }
+
+    @Test fun aHugeNumberIsCappedAt999() {
+        NotificationPreviews.recompute(listOf(n("a", number = Int.MAX_VALUE), n("b", number = Int.MAX_VALUE)))
+        assertEquals(999, only()?.badgeCount)
+    }
+
+    @Test fun filteredNotificationsAddNothing() {
+        NotificationPreviews.recompute(
+            listOf(n("o", ongoing = true, number = 5), n("s", summary = true, number = 5), n("h", canShow = false, number = 5)),
+        )
+        assertEquals(null, only())
+    }
 
     @Test fun latestNonOngoingWins() {
         NotificationPreviews.recompute(
