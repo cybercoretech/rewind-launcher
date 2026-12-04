@@ -1,6 +1,7 @@
 package net.cybercoretech.rewind.model
 
-private const val DOCK_SIZE = 5
+/** How many apps the dock holds. */
+const val DOCK_SIZE = 5
 private const val OVERFLOW_FOLDER = "More"
 
 enum class PageType { LIST, GRID }
@@ -61,9 +62,12 @@ fun RewindConfig.moveFavourite(pageId: String, from: Int, to: Int): RewindConfig
 /** Keeps the first [DOCK_SIZE] distinct keys. */
 fun RewindConfig.setDock(keys: List<AppKey>): RewindConfig = copy(dock = keys.distinct().take(DOCK_SIZE))
 
+/** True when the dock already holds [DOCK_SIZE] apps. */
+val RewindConfig.dockFull: Boolean get() = dock.size >= DOCK_SIZE
+
 /** Appends [key] to the dock; nothing changes when it is already there or the dock holds [DOCK_SIZE] apps. */
 fun RewindConfig.addToDock(key: AppKey): RewindConfig =
-    if (key in dock || dock.size >= DOCK_SIZE) this else copy(dock = dock + key)
+    if (key in dock || dockFull) this else copy(dock = dock + key)
 
 fun RewindConfig.removeFromDock(key: AppKey): RewindConfig =
     if (key in dock) copy(dock = dock - key) else this

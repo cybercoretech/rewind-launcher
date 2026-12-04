@@ -1,6 +1,7 @@
 package net.cybercoretech.rewind.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -129,8 +130,10 @@ class PageOpsTest {
         val c = cfg(list("a"), dock = listOf(key(0), key(1), key(2)))
         assertEquals(listOf(key(0), key(1), key(2), key(3)), c.addToDock(key(3)).dock)
         assertSame(c, c.addToDock(key(1)))
-        val full = cfg(list("a"), dock = (0 until 5).map(::key))
+        val full = cfg(list("a"), dock = (0 until DOCK_SIZE).map(::key))
         assertSame(full, full.addToDock(key(9)))
+        assertTrue(full.dockFull)
+        assertFalse(c.dockFull)
         assertEquals(listOf(key(0), key(2)), c.removeFromDock(key(1)).dock)
         assertSame(c, c.removeFromDock(key(9)))
         assertEquals(listOf(key(1), key(2), key(0)), c.moveInDock(0, 9).dock)
