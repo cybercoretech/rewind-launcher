@@ -175,7 +175,11 @@ class PackScreenshotTest(private val packId: String) {
             Thread.sleep(50)
             rule.waitForIdle()
         }
-        rule.waitForIdle()
+        // A bitmap is recorded in load() before it reaches composition: let the posted value land first.
+        repeat(3) {
+            Thread.sleep(50)
+            rule.waitForIdle()
+        }
         rule.onRoot().captureRoboImage("src/test/screenshots/$packId-$screen.png", roborazziOptions = OPTIONS)
     }
 
