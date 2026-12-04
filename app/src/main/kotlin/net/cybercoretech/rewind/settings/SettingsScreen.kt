@@ -64,6 +64,7 @@ fun SettingsScreen(
     installedIconPacks: List<IconPack>? = null,
     onOpenTheme: () -> Unit = {},
     onOpenIcons: () -> Unit = {},
+    onOpenBadges: () -> Unit = {},
 ) {
     BackHandler(onBack = onClose)
     Column(
@@ -104,6 +105,7 @@ fun SettingsScreen(
         }
         ValueRow(R.string.settings_theme, "settings-theme", RewindTheme.current.pack.name, onOpenTheme)
         ValueRow(R.string.settings_icons, "settings-icons", iconsLabel(config.iconChoice, installedIconPacks), onOpenIcons)
+        ValueRow(R.string.settings_badges, "settings-badges", badgesSummary(config.badges), onOpenBadges)
         SwitchRow(R.string.settings_reduce_motion, "settings-reduce-motion", config.reducedMotion) { on -> onApply { it.copy(reducedMotion = on) } }
         SwitchRow(R.string.settings_plain_font, "settings-plain-font", config.plainFont) { on -> onApply { it.copy(plainFont = on) } }
         if (isListenerEnabled != null && onOpenListenerSettings != null) {
@@ -160,7 +162,7 @@ private fun ValueRow(label: Int, tag: String, value: String, onClick: () -> Unit
 }
 
 @Composable
-private fun SwitchRow(label: Int, tag: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: Int, tag: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(tag)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
@@ -177,7 +179,7 @@ private fun SwitchRow(label: Int, tag: String, checked: Boolean, onChange: (Bool
 private val surfaceText: Color @Composable get() = RewindTheme.current.tokens.surfaceText
 
 @Composable
-private fun Section(title: Int) {
+internal fun Section(title: Int) {
     Text(
         stringResource(title),
         Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 4.dp).semantics { heading() },
@@ -186,7 +188,7 @@ private fun Section(title: Int) {
 }
 
 @Composable
-private fun Choice(label: Int, tag: String, selected: Boolean, onSelect: () -> Unit) {
+internal fun Choice(label: Int, tag: String, selected: Boolean, onSelect: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)

@@ -75,6 +75,7 @@ import net.cybercoretech.rewind.pages.grid.toOp
 import net.cybercoretech.rewind.pages.list.ListPage
 import net.cybercoretech.rewind.pages.list.SwipeDir
 import net.cybercoretech.rewind.pages.rememberPageHostState
+import net.cybercoretech.rewind.settings.BadgeSettingsScreen
 import net.cybercoretech.rewind.settings.IconChooser
 import net.cybercoretech.rewind.settings.SettingsScreen
 import net.cybercoretech.rewind.settings.ThemePicker
@@ -166,6 +167,7 @@ private fun HomeContent(
     var settingsOpen by remember { mutableStateOf(false) }
     var themeOpen by remember { mutableStateOf(false) }
     var iconsOpen by remember { mutableStateOf(false) }
+    var badgesOpen by remember { mutableStateOf(false) }
     // Long-pressed favourite (page id to app): its Remove / App info menu.
     var favMenu by remember { mutableStateOf<Pair<String, AppKey>?>(null) }
     var dockMenu by remember { mutableStateOf<AppKey?>(null) }
@@ -177,7 +179,7 @@ private fun HomeContent(
 
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || drawerOpen || onboarding ||
-        sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen
+        sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen || badgesOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
 
@@ -202,6 +204,7 @@ private fun HomeContent(
             settingsOpen = false
             themeOpen = false
             iconsOpen = false
+            badgesOpen = false
             pager.animateToHome(latestConfig)
         }
     }
@@ -415,6 +418,7 @@ private fun HomeContent(
             installedIconPacks = installedIconPacks,
             onOpenTheme = { themeOpen = true },
             onOpenIcons = { iconsOpen = true },
+            onOpenBadges = { badgesOpen = true },
         )
 
         if (themeOpen) ThemePicker(
@@ -429,6 +433,13 @@ private fun HomeContent(
             choice = IconChoice.parse(config.iconChoice) ?: IconChoice.Rewind,
             onPick = { choice -> actions.apply { it.copy(iconChoice = choice.encode()) } },
             onClose = { iconsOpen = false },
+        )
+
+        if (badgesOpen) BadgeSettingsScreen(
+            settings = config.badges,
+            onApply = { change -> actions.apply { it.copy(badges = change(it.badges)) } },
+            onClose = { badgesOpen = false },
+            icons = icons,
         )
 
         if (access != null && onboarding) OnboardingScreen(
