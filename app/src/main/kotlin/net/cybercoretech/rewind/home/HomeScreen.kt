@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
@@ -206,7 +207,7 @@ private fun HomeContent(
     fun say(text: String) { scope.launch { snackbar.showSnackbar(text) } }
     val pageFull = stringResource(R.string.page_full)
     val favouritesFull = stringResource(R.string.favourites_full)
-    val dockFull = stringResource(R.string.dock_full, DOCK_SIZE)
+    val dockFull = pluralStringResource(R.plurals.dock_full, DOCK_SIZE, DOCK_SIZE)
     val wallpaperFailed = stringResource(R.string.wallpaper_failed)
     val pageRemoved = stringResource(R.string.page_removed)
     val pageChanged = stringResource(R.string.page_changed)
