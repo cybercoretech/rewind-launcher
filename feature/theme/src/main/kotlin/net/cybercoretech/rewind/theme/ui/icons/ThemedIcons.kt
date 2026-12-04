@@ -49,11 +49,21 @@ private const val CACHE_BYTES = 16 * 1024 * 1024
 class ThemedIcons(
     private val system: (AppKey, Int) -> Drawable?,
     private val glyphDrawable: (String) -> Drawable?,
-    private val filter: Map<Pair<String, String>, String>,
+    /** Read when the first icon needs it (off the main thread), not when the launcher starts. */
+    private val filter: Lazy<Map<Pair<String, String>, String>>,
     private val roles: () -> Map<String, String>,
     private val external: IconPackRepository?,
     maxBytes: Int = CACHE_BYTES,
 ) {
+    constructor(
+        system: (AppKey, Int) -> Drawable?,
+        glyphDrawable: (String) -> Drawable?,
+        filter: Map<Pair<String, String>, String>,
+        roles: () -> Map<String, String>,
+        external: IconPackRepository?,
+        maxBytes: Int = CACHE_BYTES,
+    ) : this(system, glyphDrawable, lazyOf(filter), roles, external, maxBytes)
+
     private class Selection(
         val pack: ThemePack,
         val choice: IconChoice,
@@ -77,10 +87,12 @@ class ThemedIcons(
     @Volatile private var selected = false
     @Volatile private var selection = newSelection(BuiltInPacks.PLAIN, IconChoice.Rewind)
 
+    private fun resolveRoles(): Map<String, String> = runCatching { roles() }.getOrDefault(emptyMap())
+
     private fun newSelection(pack: ThemePack, choice: IconChoice) = Selection(
         pack,
         choice,
-        lazy { runCatching { roles() }.getOrDefault(emptyMap()) },
+        lazy { resolveRoles() },
         lazy {
             val repo = external
             if (choice is IconChoice.External && repo != null) runCatching { repo.load(choice.packageName) }.getOrDefault(emptyMap())
@@ -99,6 +111,28 @@ class ThemedIcons(
             version.incrementAndGet()
         }
         _generation.update { it + 1 }
+    }
+
+    /**
+     * Resolves the default apps (dialer, browser ...) again. Android sends no event when the user changes one, so the
+     * caller asks on resume and after package changes; call it off the main thread. When the answer differs from
+     * what icons were drawn with, every cached icon is dropped and [generation] bumps. Returns whether it changed.
+     */
+    fun refreshRoles(): Boolean {
+        val fresh = resolveRoles()
+        synchronized(cache) {
+            val now = selection
+            if (!now.roles.isInitialized()) {
+                selection = Selection(now.pack, now.choice, lazyOf(fresh), now.packFilter)
+                return false
+            }
+            if (now.roles.value == fresh) return false
+            selection = Selection(now.pack, now.choice, lazyOf(fresh), now.packFilter)
+            cache.evictAll()
+            version.incrementAndGet()
+        }
+        _generation.update { it + 1 }
+        return true
     }
 
     /** The themed icon for [key] at [sizePx], or null when the app's own icon can't be resolved right now. */
@@ -143,7 +177,7 @@ class ThemedIcons(
     }
 
     private fun renderRewind(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap {
-        val glyph = matchGlyph(key.packageName, key.className, filter, sel.roles.value)?.let(glyphDrawable)
+        val glyph = matchGlyph(key.packageName, key.className, filter.value, sel.roles.value)?.let(glyphDrawable)
         return if (glyph != null) {
             renderFramed(sel.pack.icons, size, GLYPH_INNER) { canvas, rect ->
                 drawGlyph(canvas, rect, glyph, sel.glyphColors, sel.pack.icons.scanlines)

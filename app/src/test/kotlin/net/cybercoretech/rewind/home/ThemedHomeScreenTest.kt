@@ -21,6 +21,7 @@ import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.theme.ThemePack
 import net.cybercoretech.rewind.theme.ui.PackCatalog
 import net.cybercoretech.rewind.theme.ui.PackLoad
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -44,7 +45,7 @@ class ThemedHomeScreenTest {
         return (PackCatalog(read).load(id) as PackLoad.Ok).pack
     }
 
-    private fun show(pack: ThemePack) {
+    private fun show(pack: ThemePack, themePacks: () -> List<ThemePack> = { listOf(net.cybercoretech.rewind.theme.BuiltInPacks.PLAIN) }) {
         val phone = AppKey("com.phone", "Main", 0)
         val config = RewindConfig(
             pages = listOf(Page("l", ListContent(listOf(phone))), Page("g", GridContent(columns = 4, rows = 5, items = emptyList()))),
@@ -58,6 +59,7 @@ class ThemedHomeScreenTest {
                 actions = HomeActions(
                     apply = {}, launch = { _, _ -> }, appInfo = {}, dismissNotice = {}, openPreview = {},
                     openWallpaperChooser = { true },
+                    themePacks = themePacks,
                 ),
             )
         }
@@ -78,5 +80,12 @@ class ThemedHomeScreenTest {
         show(net.cybercoretech.rewind.theme.BuiltInPacks.PLAIN)
         rule.onAllNodesWithTag("page-dot-1").assertCountEquals(1)
         rule.onAllNodesWithTag("header-cursor").assertCountEquals(0)
+    }
+
+    @Test fun thePickerListIsReadOnceAtStartSoTheFirstOpenShowsEveryPack() {
+        var reads = 0
+        show(net.cybercoretech.rewind.theme.BuiltInPacks.PLAIN, themePacks = { reads++; listOf(pack("phosphor"), pack("beveled")) })
+        rule.waitForIdle()
+        assertEquals("read before the picker is ever opened", 1, reads)
     }
 }

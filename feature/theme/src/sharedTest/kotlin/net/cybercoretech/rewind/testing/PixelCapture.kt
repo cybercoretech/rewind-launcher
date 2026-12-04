@@ -1,4 +1,6 @@
-package net.cybercoretech.rewind.pages
+package net.cybercoretech.rewind.testing
+
+// One copy for every module's Robolectric tests: feature/theme and feature/pages add this folder to their test sources.
 
 import android.graphics.Bitmap
 import android.graphics.Canvas

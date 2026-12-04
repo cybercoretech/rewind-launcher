@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
@@ -41,11 +42,13 @@ import kotlinx.coroutines.launch
 import net.cybercoretech.rewind.R
 import net.cybercoretech.rewind.apps.notifications.NotificationPreview
 import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.DOCK_SIZE
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.Side
 import net.cybercoretech.rewind.model.addFavourite
+import net.cybercoretech.rewind.model.dockFull
 import net.cybercoretech.rewind.model.firstFreeCell
 import net.cybercoretech.rewind.model.removeFavourite
 import net.cybercoretech.rewind.model.removeFromDock
@@ -197,13 +200,14 @@ private fun HomeContent(
     val installedIconPacks by produceState<List<IconPack>?>(null, iconPacksWanted) {
         if (iconPacksWanted) value = withContext(Dispatchers.IO) { runCatching { actions.installedIconPacks() }.getOrDefault(emptyList()) }
     }
-    val themePacks by produceState(listOf(BuiltInPacks.PLAIN), themeOpen) {
-        if (themeOpen) value = withContext(Dispatchers.IO) { runCatching { actions.themePacks() }.getOrDefault(listOf(BuiltInPacks.PLAIN)) }
+    // Built-in packs don't change while the launcher runs: read once at start, so the picker opens complete.
+    val themePacks by produceState(listOf(BuiltInPacks.PLAIN)) {
+        value = withContext(Dispatchers.IO) { runCatching { actions.themePacks() }.getOrDefault(listOf(BuiltInPacks.PLAIN)) }
     }
     fun say(text: String) { scope.launch { snackbar.showSnackbar(text) } }
     val pageFull = stringResource(R.string.page_full)
     val favouritesFull = stringResource(R.string.favourites_full)
-    val dockFull = stringResource(R.string.dock_full)
+    val dockFull = pluralStringResource(R.plurals.dock_full, DOCK_SIZE, DOCK_SIZE)
     val wallpaperFailed = stringResource(R.string.wallpaper_failed)
     val pageRemoved = stringResource(R.string.page_removed)
     val pageChanged = stringResource(R.string.page_changed)
@@ -315,7 +319,7 @@ private fun HomeContent(
                 })
                 if (key !in config.dock) add(MenuAction(stringResource(R.string.menu_add_dock), "drawer-menu-dock") {
                     // The key is not in the dock here, so an unchanged config means it is full.
-                    if (config.addToDock(key) == config) say(dockFull) else actions.apply { it.addToDock(key) }
+                    if (config.dockFull) say(dockFull) else actions.apply { it.addToDock(key) }
                     closeAll()
                 })
                 if (currentGrid != null) add(MenuAction(stringResource(R.string.menu_add_page), "drawer-menu-page") {

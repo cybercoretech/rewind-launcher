@@ -15,7 +15,11 @@ android {
     buildFeatures { compose = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
 }
-kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    // Test helpers shared with the other feature module (PixelCapture).
+    sourceSets.named("test") { kotlin.srcDir("../theme/src/sharedTest/kotlin") }
+}
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2025.10.00")
     api(project(":core:model"))

@@ -24,7 +24,8 @@ fun themedIconsFor(context: Context): ThemedIcons {
     val launcherApps = app.getSystemService(LauncherApps::class.java)
     val userManager = app.getSystemService(UserManager::class.java)
     val resources = app.resources
-    val filter = resources.getXml(ThemeR.xml.rewind_appfilter).use { AppFilterParser.parse(it) }
+    // Parsed by the first icon that needs it (icons load off the main thread), not during onCreate.
+    val filter = lazy { resources.getXml(ThemeR.xml.rewind_appfilter).use { AppFilterParser.parse(it) } }
     return ThemedIcons(
         // LauncherApps hands out a new drawable per call (and badges work-profile apps).
         system = { key, _ -> systemIcon(launcherApps, userManager, key) },

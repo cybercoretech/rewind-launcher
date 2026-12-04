@@ -164,6 +164,48 @@ class ThemedPagesTest {
         assertEquals(body, fontOf(rule.onNodeWithTag("header-date")))
     }
 
+    @Test fun previewLineAndCountUseThePackBodyFont() {
+        lateinit var body: androidx.compose.ui.text.font.FontFamily
+        val key = AppKey("com.x", "Main", 0)
+        val entry = net.cybercoretech.rewind.catalog.AppEntry(key, "Notes", net.cybercoretech.rewind.catalog.ProfileKind.PERSONAL)
+        val preview = net.cybercoretech.rewind.apps.notifications.NotificationPreview("k", "Ana", "Lunch?", count = 3)
+        rule.setContent {
+            RewindTheme(pack("phosphor"), plainFont = false, reducedMotion = true) {
+                body = RewindTheme.current.body
+                net.cybercoretech.rewind.pages.list.ListPage(
+                    content = net.cybercoretech.rewind.model.ListContent(listOf(key)), apps = mapOf(key to entry), visible = listOf(entry),
+                    previews = mapOf(net.cybercoretech.rewind.apps.notifications.NotificationPreviews.key("com.x", 0) to preview),
+                    onLaunch = { _, _ -> }, onSwipeAction = { _, _ -> }, clock = clock, is24Hour = true,
+                )
+            }
+        }
+        assertNotEquals(androidx.compose.ui.text.font.FontFamily.Default, body)
+        assertEquals(body, fontOf(rule.onNodeWithTag("preview-com.x/Main/0", useUnmergedTree = true)))
+        assertEquals(body, fontOf(rule.onNodeWithText("+2", useUnmergedTree = true)))
+    }
+
+    @Test fun gridTileAndFolderLabelsUseThePackBodyFont() {
+        lateinit var body: androidx.compose.ui.text.font.FontFamily
+        rule.setContent {
+            RewindTheme(pack("phosphor"), plainFont = false, reducedMotion = true) {
+                body = RewindTheme.current.body
+                androidx.compose.foundation.layout.Column {
+                    AppIcon(
+                        key = AppKey("com.x", "Main", 0), label = "Notes", iconSize = 48.dp,
+                        showLabel = true, available = true, icons = IconLoader.None, onTap = {},
+                    )
+                    net.cybercoretech.rewind.pages.grid.FolderTile(
+                        folder = net.cybercoretech.rewind.model.FolderItem("f", net.cybercoretech.rewind.model.Cell(0, 0), "Tools", emptyList()),
+                        visible = emptyList(), iconSize = 48.dp, showLabel = true, icons = IconLoader.None, onTap = {},
+                    )
+                }
+            }
+        }
+        assertNotEquals(androidx.compose.ui.text.font.FontFamily.Default, body)
+        assertEquals(body, fontOf(rule.onNodeWithText("Notes", useUnmergedTree = true)))
+        assertEquals(body, fontOf(rule.onNodeWithText("Tools", useUnmergedTree = true)))
+    }
+
     @Test fun plainFontModeKeepsTheSystemFontOnHomeText() {
         lateinit var body: androidx.compose.ui.text.font.FontFamily
         rule.setContent {

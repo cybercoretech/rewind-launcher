@@ -5,8 +5,12 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -28,6 +32,7 @@ import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.defaultConfig
+import net.cybercoretech.rewind.pages.HomeUiState
 import net.cybercoretech.rewind.theme.BuiltInPacks
 import net.cybercoretech.rewind.theme.ui.PackLoad
 import org.junit.After
@@ -213,7 +218,56 @@ class HomeViewModelTest {
         vm.apply { it.copy(showGridLabels = !it.showGridLabels) }
         assertEquals(listOf("neon-grid"), asked)
         vm.apply { it.copy(packId = "phosphor") }
+        runCurrent()
         assertEquals(listOf("neon-grid", "phosphor"), asked)
+    }
+
+    @Test fun aPackChangeLoadsOffTheMainThread() = scope.runTest {
+        val asked = mutableListOf<String>()
+        val vm = vm(packs = { id -> asked += id; PackLoad.Ok(BuiltInPacks.PLAIN) })
+        runCurrent()
+        vm.apply { it.copy(packId = "phosphor") }
+        // apply returned without reading the pack: the read is queued on the io dispatcher.
+        assertEquals(listOf("neon-grid"), asked)
+        runCurrent()
+        assertEquals(listOf("neon-grid", "phosphor"), asked)
+    }
+
+    @Test fun theFirstStateAlreadyCarriesTheConfiguredPack() = scope.runTest {
+        val neon = BuiltInPacks.PLAIN.copy(id = "neon-grid", name = "Neon Grid")
+        val vm = vm(packs = { PackLoad.Ok(neon) })
+        val seen = mutableListOf<HomeUiState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.filterNotNull().toList(seen) }
+        runCurrent()
+        assertEquals("no Plain frame before the pack", neon, seen.first().pack)
+    }
+
+    @Test fun aGoodPackClearsAnOldPackNotice() = scope.runTest {
+        val vm = vm(packs = { id -> if (id == "phosphor") PackLoad.Fallback(BuiltInPacks.PLAIN, id, "x") else PackLoad.Ok(BuiltInPacks.PLAIN) })
+        runCurrent()
+        vm.apply { it.copy(packId = "phosphor") }
+        runCurrent()
+        assertTrue(vm.state.value!!.notice!!.contains("phosphor"))
+        vm.apply { it.copy(packId = "beveled") }
+        runCurrent()
+        assertNull(vm.state.value!!.notice)
+    }
+
+    @Test fun switchingBetweenTwoBrokenPacksShowsOnlyTheNewestNotice() = scope.runTest {
+        val vm = vm(packs = { PackLoad.Fallback(BuiltInPacks.PLAIN, it, "x") })
+        runCurrent()
+        vm.apply { it.copy(packId = "beveled") }
+        runCurrent()
+        assertEquals("Theme \"beveled\" couldn't be loaded, so Plain is used.", vm.state.value!!.notice)
+    }
+
+    @Test fun aGoodPackKeepsOtherNotices() = scope.runTest {
+        File(tmp.root, "files/config.json").writeText("{ not json")
+        val vm = vm()
+        runCurrent()
+        vm.apply { it.copy(packId = "beveled") }
+        runCurrent()
+        assertEquals(CORRUPT_NOTICE, vm.state.value!!.notice)
     }
 
     @Test fun dismissedFallbackNoticeStaysDismissedUntilThePackChangesAgain() = scope.runTest {
@@ -223,6 +277,7 @@ class HomeViewModelTest {
         vm.apply { it.copy(showGridLabels = !it.showGridLabels) }
         assertNull(vm.state.value!!.notice)
         vm.apply { it.copy(packId = "beveled") }
+        runCurrent()
         assertTrue(vm.state.value!!.notice!!.contains("beveled"))
     }
 

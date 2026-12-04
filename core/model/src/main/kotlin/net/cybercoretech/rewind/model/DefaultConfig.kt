@@ -1,7 +1,5 @@
 package net.cybercoretech.rewind.model
 
-private const val DOCK_SIZE = 5
-
 /** Page 1 (home): a list of the first [RewindConfig.favouritesLimit] defaults; page 2: an empty grid. */
 fun defaultConfig(defaults: List<AppKey>): RewindConfig {
     val limit = RewindConfig(pages = emptyList(), homePageId = "").favouritesLimit
