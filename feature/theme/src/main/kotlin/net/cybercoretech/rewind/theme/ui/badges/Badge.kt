@@ -73,6 +73,13 @@ fun Badge(count: Int, style: BadgeStyle, height: Dp, modifier: Modifier = Modifi
     }
 }
 
+/** Just the count of [count] in [style]'s lettering (font, LED or pixel digits), [glyph] tall; nothing for a dot. */
+@Composable
+fun BadgeLabel(count: Int, style: BadgeStyle, glyph: Dp) {
+    val text = badgeText(count, style.settings.content) ?: return
+    BadgeText(if (style.skin == BadgeSkin.BRACKET) "[$text]" else text, style, glyph)
+}
+
 @Composable
 private fun BadgeText(text: String, style: BadgeStyle, glyph: Dp) {
     val px = with(LocalDensity.current) { glyph.toPx() }

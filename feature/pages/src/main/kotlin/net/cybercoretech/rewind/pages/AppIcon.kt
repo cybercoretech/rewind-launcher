@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +44,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.theme.ui.RewindTheme
+import net.cybercoretech.rewind.theme.ui.badges.LocalBadges
+import net.cybercoretech.rewind.theme.ui.badges.badgeDescription
+import net.cybercoretech.rewind.theme.ui.badges.badgeState
 
 private const val UNAVAILABLE_ALPHA = 0.4f
 
@@ -84,21 +88,34 @@ fun AppIcon(
     onPanel: Boolean = false,
     /** False when a parent owns the tap and long press (the dock's reorder slot); the tile then handles neither. */
     interactive: Boolean = true,
+    /** Notifications waiting for the badge; null reads the count from [LocalBadges]. */
+    badgeCount: Int? = null,
 ) {
     // The coordinates are kept as a plain reference and turned into a Rect only when a tap needs it.
     val coords = remember { CoordsHolder() }
+    val badges = LocalBadges.current
+    val count = if (badges.settings.enabled) badgeCount ?: badges.countOf(key) else 0
     Box(
         modifier
             .testTag(key.tileTag())
             .alpha(if (available) 1f else UNAVAILABLE_ALPHA)
             .onGloballyPositioned { coords.layout = it }
-            // Icon-only tiles (the dock) still need a name for screen readers.
-            .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = label })
+            // Icon-only tiles (the dock) still need a name for screen readers; a labelled tile reads its label, and
+            // a badge adds its count to either.
+            .then(
+                when {
+                    !showLabel -> Modifier.semantics {
+                        contentDescription = if (count > 0) badgeDescription(label, count, badges.settings.content) else label
+                    }
+                    count > 0 -> Modifier.semantics { stateDescription = badgeState(count, badges.settings.content) }
+                    else -> Modifier
+                },
+            )
             .then(if (interactive) Modifier.combinedClickable(onLongClick = onLongPress) { onTap(coords.windowRect()) } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            AppImage(key, iconSize, icons)
+            BadgedImage(key, iconSize, icons, count)
             if (showLabel) {
                 Text(
                     label,

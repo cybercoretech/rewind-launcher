@@ -40,7 +40,10 @@ data class BadgeStyle(
     val border: Color?,
     val glow: Color?,
     val pulse: Boolean,
-)
+) {
+    /** The colour that stands out on any wallpaper: rings and under-bars use it. */
+    val accent: Color get() = border ?: if (skin == BadgeSkin.LED || skin == BadgeSkin.BRACKET) text else fill
+}
 
 private val RED = Color(0xFFD32F2F)
 private val HEAT = listOf(Color(0xFF3B82F6), Color(0xFFA855F7), Color(0xFFFF3D7F))
@@ -110,6 +113,9 @@ fun badgeHeight(iconSize: Dp, size: BadgeSize): Dp = iconSize * when (size) {
     BadgeSize.LARGE -> 0.42f
 }
 
+/** What a screen reader says about [count] waiting: "7 notifications", or "new notifications" when the badge is a dot. */
+fun badgeState(count: Int, content: BadgeContent): String =
+    if (badgeText(count, content) == null) "new notifications" else "$count notifications"
+
 /** What a screen reader says for an icon labelled [label] with [count] waiting. */
-fun badgeDescription(label: String, count: Int, content: BadgeContent): String =
-    if (badgeText(count, content) == null) "$label, new notifications" else "$label, $count notifications"
+fun badgeDescription(label: String, count: Int, content: BadgeContent): String = "$label, ${badgeState(count, content)}"
