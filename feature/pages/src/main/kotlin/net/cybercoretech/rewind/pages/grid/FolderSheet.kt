@@ -135,6 +135,7 @@ internal fun FolderSheet(
                             key = app.key, label = app.label, iconSize = 48.dp, showLabel = true, available = true,
                             icons = icons, onTap = { onLaunch(app.key, it) },
                             labelColor = tokens.surfaceText,
+                            onPanel = true,
                             modifier = Modifier.size(width = 88.dp, height = 80.dp)
                                 .consumingLongPress { onAppLongPress(app.key) }
                                 .semantics { role = Role.Button; contentDescription = app.label },

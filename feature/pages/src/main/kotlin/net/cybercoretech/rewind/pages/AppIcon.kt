@@ -57,9 +57,9 @@ fun homeShadow(): TextStyle {
 }
 
 /** Home label text; the shadow (1 dp down, 4 dp blur; [density] converts to the px Shadow wants) keeps it legible. */
-fun homeLabelStyle(color: Color, density: Float = 1f): TextStyle = TextStyle(
+fun homeLabelStyle(color: Color, density: Float = 1f, halo: Boolean = true): TextStyle = TextStyle(
     color = color, fontSize = 11.sp,
-    shadow = Shadow(HomeShadowColor, offset = Offset(0f, 1f * density), blurRadius = 4f * density),
+    shadow = if (halo) Shadow(HomeShadowColor, offset = Offset(0f, 1f * density), blurRadius = 4f * density) else null,
 )
 
 /** The tag a tile of [key] carries, for tests. */
@@ -80,6 +80,8 @@ fun AppIcon(
     onLongPress: (() -> Unit)? = null,
     /** The label colour; the active pack's home text unless the tile sits on a sheet or the drawer. */
     labelColor: Color = RewindTheme.current.tokens.text,
+    /** True when the tile sits on a panel (sheet or drawer): its label uses the surface text and needs no halo. */
+    onPanel: Boolean = false,
     /** False when a parent owns the tap and long press (the dock's reorder slot); the tile then handles neither. */
     interactive: Boolean = true,
 ) {
@@ -101,7 +103,7 @@ fun AppIcon(
                 Text(
                     label,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
-                    style = homeLabelStyle(color = labelColor, density = LocalDensity.current.density),
+                    style = homeLabelStyle(color = labelColor, density = LocalDensity.current.density, halo = !onPanel),
                     fontFamily = RewindTheme.current.body,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

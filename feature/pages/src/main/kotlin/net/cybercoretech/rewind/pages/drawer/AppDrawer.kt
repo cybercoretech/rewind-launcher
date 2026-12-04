@@ -164,6 +164,7 @@ private fun DrawerGrid(
             AppIcon(
                 key = app.key, label = app.label, iconSize = 48.dp, showLabel = true, available = true, icons = icons,
                 labelColor = RewindTheme.current.tokens.surfaceText,
+                onPanel = true,
                 onTap = { launch(app.key, it) },
                 onLongPress = { onLongPress(app.key) },
                 modifier = Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 2.dp),

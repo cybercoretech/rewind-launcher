@@ -84,6 +84,31 @@ class ThemedPagesTest {
         assertEquals(Color(0xFFFFFFFF), labelColor(rule.onNodeWithText("Notes")))
     }
 
+    private fun labelShadow(node: SemanticsNodeInteraction): androidx.compose.ui.graphics.Shadow? {
+        val results = mutableListOf<TextLayoutResult>()
+        node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        return results.first().layoutInput.style.shadow
+    }
+
+    @Test fun labelsOnPanelsHaveNoHaloButHomeLabelsDo() {
+        rule.setContent {
+            RewindTheme(pack("beveled"), plainFont = false, reducedMotion = false) {
+                androidx.compose.foundation.layout.Column {
+                    AppIcon(
+                        key = AppKey("com.x", "Main", 0), label = "Home", iconSize = 48.dp,
+                        showLabel = true, available = true, icons = IconLoader.None, onTap = {},
+                    )
+                    AppIcon(
+                        key = AppKey("com.y", "Main", 0), label = "Panel", iconSize = 48.dp,
+                        showLabel = true, available = true, icons = IconLoader.None, onTap = {}, onPanel = true,
+                    )
+                }
+            }
+        }
+        assertEquals(HomeShadowColor, labelShadow(rule.onNodeWithText("Home"))?.color)
+        assertEquals(null, labelShadow(rule.onNodeWithText("Panel")))
+    }
+
     @Test fun phosphorLabelsUseItsGreen() {
         appIconUnder("phosphor")
         assertEquals(Color(0xFF7DFF9B), labelColor(rule.onNodeWithText("Notes")))
