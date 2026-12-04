@@ -26,6 +26,13 @@ Pick a pack in Settings or from the page sheet's Theme row. A pack changes colou
 | **Neon Grid** | Synthwave: Orbitron and Exo 2, violet glow, horizon grid behind the dock | Dots | Dark rounded tile with a violet rim and a gradient glyph |
 | **Beveled** | 90s desktop: teal backdrop, grey 3D panels, navy title bars, Silkscreen | `001/002` counter | Raised grey bevel |
 
+| Plain | Phosphor | Neon Grid | Beveled |
+|---|---|---|---|
+| ![Plain list page](docs/screenshots/m2/plain-list.png) | ![Phosphor list page](docs/screenshots/m2/phosphor-list.png) | ![Neon Grid list page](docs/screenshots/m2/neon-grid-list.png) | ![Beveled list page](docs/screenshots/m2/beveled-list.png) |
+| ![Plain drawer](docs/screenshots/m2/plain-drawer.png) | ![Phosphor drawer](docs/screenshots/m2/phosphor-drawer.png) | ![Neon Grid drawer](docs/screenshots/m2/neon-grid-drawer.png) | ![Beveled drawer](docs/screenshots/m2/beveled-drawer.png) |
+
+Grid pages for each pack are in `docs/screenshots/m2/` (API 36 emulator).
+
 Settings also has **Plain font** (system font in any pack) and **Reduce motion** (no cursor blink or other motion). The goldens for every pack and page type are in `app/src/test/screenshots/` and are checked by `PackScreenshotTest`.
 
 ## 🧩 Icons
