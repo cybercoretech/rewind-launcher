@@ -1,6 +1,6 @@
-# Device checks for the owner's Galaxy S25
+# Device checks for the owner's Galaxy S25 and Galaxy S25 Ultra
 
-Emulator: Rewind_Smoke_API_36, API 36 only (controller ruling R19; API 30 was not run). These checks need the real phone. Tick each box after trying it.
+Emulator: Rewind_Smoke_API_36, API 36 only (controller ruling R19; API 30 was not run). These checks need the real phones. Tick each box after trying it. The M2 items have one box per phone (S25 / S25 Ultra) because screen size, Samsung class names and the 120 Hz behaviour can differ.
 
 ## Spec section 10 checklist
 
@@ -27,9 +27,13 @@ Emulator: Rewind_Smoke_API_36, API 36 only (controller ruling R19; API 30 was no
 
 ## Device-only items found during M2
 
-- [ ] Confirm the Samsung class names in `feature/theme/src/main/res/xml/rewind_appfilter.xml` on the S25 (Galaxy Store, Calculator, Samsung Notes, Voice Recorder, Samsung Wallet, Samsung Health, SmartThings). A wrong class still matches through the package fallback, so this only tidies the file.
-- [ ] Each of the 20 Rewind glyphs reads clearly at the real home-grid icon size under all three icon packs.
-- [ ] **120 Hz paging under each pack:** swipe between pages under Plain, Phosphor, Neon Grid and Beveled and confirm no dropped frames (Phosphor scanlines and Neon Grid lines are drawn every frame).
-- [ ] **Samsung appfilter class names:** for each package in `rewind_appfilter.xml`, run `adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER <pkg>` and compare the class with the file.
-- [ ] **Third-party icon pack:** install one free ADW/Nova icon pack, pick it under Settings, Icons, and confirm themed icons, the fallback for apps it lacks, and the switch back to Rewind.
-- [ ] **Neon Grid legibility:** with a bright wallpaper, confirm the horizon-grid lines behind the dock do not hurt the dock icons or the page indicator.
+Each item: `[S25] [Ultra]`.
+
+- [ ] [ ] Confirm the Samsung class names in `feature/theme/src/main/res/xml/rewind_appfilter.xml` (Galaxy Store, Calculator, Samsung Notes, Voice Recorder, Samsung Wallet, Samsung Health, SmartThings) with `adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER <pkg>`. A wrong class still matches through the package fallback, so this only tidies the file.
+- [ ] [ ] Each of the 20 Rewind glyphs reads clearly at the real home-grid icon size under all four packs.
+- [ ] [ ] 120 Hz paging under each pack: swipe between pages under Plain, Phosphor, Neon Grid and Beveled and confirm no dropped frames (Phosphor scanlines and Neon Grid lines are drawn every frame).
+- [ ] [ ] Third-party icon pack: install one free ADW/Nova icon pack, pick it under Settings, Icons, and confirm themed icons, the fallback for apps it lacks, and the switch back to Rewind.
+- [ ] [ ] Neon Grid legibility: with a bright wallpaper, confirm the horizon-grid lines behind the dock do not hurt the dock icons or the page indicator.
+- [ ] [ ] TalkBack: on a favourite row, Options on hold and the Move up / Move down actions; on a dock icon, Options and the Move left / Move right actions; on the page sheet, Move page left / right.
+- [ ] [ ] Pack body fonts on the home pages: row labels, previews and the date use IBM Plex Mono under Phosphor and Exo 2 under Neon Grid; Plain font mode gives the system font.
+- [ ] Ultra only: S Pen tap and long-press-drag behave like a finger when reordering favourites and the dock.

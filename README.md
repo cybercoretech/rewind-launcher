@@ -33,7 +33,7 @@ Settings also has **Plain font** (system font in any pack) and **Reduce motion**
 Settings, Icons picks one of three sources:
 
 - **Rewind:** 20 original glyphs (phone, camera, browser, ...) tinted by the pack inside the pack's frame. An app is matched by its exact component, then its package, then the role it plays (the default dialer, camera, browser ...). Apps with no glyph show their own icon inside the frame.
-- **System:** each app's own icon, unframed.
+- **System:** each app's own icon, with no pack frame, only a faint tile behind it.
 - **Icon pack:** any installed ADW/Nova-style icon pack. Anything the pack lacks falls back to the Rewind rule.
 
 Re-record the goldens after a look change with `./gradlew :app:recordRoborazziDebug`; `./gradlew :app:testDebugUnitTest` compares them with a 1 % threshold.

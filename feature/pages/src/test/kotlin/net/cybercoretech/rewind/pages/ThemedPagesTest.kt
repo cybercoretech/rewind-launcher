@@ -13,6 +13,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -111,6 +113,58 @@ class ThemedPagesTest {
         rule.onNodeWithTag("drawer-search").fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
         assertNotEquals(androidx.compose.ui.text.font.FontFamily.Default, body)
         assertEquals(body, results.first().layoutInput.style.fontFamily)
+    }
+
+    private fun fontOf(node: SemanticsNodeInteraction): androidx.compose.ui.text.font.FontFamily? {
+        val results = mutableListOf<TextLayoutResult>()
+        node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        return results.first().layoutInput.style.fontFamily
+    }
+
+    @Test fun favouriteRowLabelAndDateUseThePackBodyFont() {
+        lateinit var body: androidx.compose.ui.text.font.FontFamily
+        val key = AppKey("com.x", "Main", 0)
+        val entry = net.cybercoretech.rewind.catalog.AppEntry(key, "Notes", net.cybercoretech.rewind.catalog.ProfileKind.PERSONAL)
+        rule.setContent {
+            RewindTheme(pack("phosphor"), plainFont = false, reducedMotion = true) {
+                body = RewindTheme.current.body
+                net.cybercoretech.rewind.pages.list.ListPage(
+                    content = net.cybercoretech.rewind.model.ListContent(listOf(key)), apps = mapOf(key to entry), visible = listOf(entry),
+                    previews = emptyMap(), onLaunch = { _, _ -> }, onSwipeAction = { _, _ -> }, clock = clock, is24Hour = true,
+                )
+            }
+        }
+        assertNotEquals(androidx.compose.ui.text.font.FontFamily.Default, body)
+        assertEquals(body, fontOf(rule.onAllNodesWithText("Notes").onFirst()))
+        assertEquals(body, fontOf(rule.onNodeWithTag("header-date")))
+    }
+
+    @Test fun plainFontModeKeepsTheSystemFontOnHomeText() {
+        lateinit var body: androidx.compose.ui.text.font.FontFamily
+        rule.setContent {
+            RewindTheme(pack("phosphor"), plainFont = true, reducedMotion = true) {
+                body = RewindTheme.current.body
+                ListHeader(clock = clock, is24Hour = true, active = true)
+            }
+        }
+        assertEquals(androidx.compose.ui.text.font.FontFamily.Default, body)
+        assertEquals(body, fontOf(rule.onNodeWithTag("header-date")))
+    }
+
+    @Test fun phosphorCursorIsAsTallAsTheDigitsAndStandsOnTheBaseline() {
+        rule.setContent {
+            RewindTheme(pack("phosphor"), plainFont = false, reducedMotion = true) {
+                ListHeader(clock = clock, is24Hour = true, active = true)
+            }
+        }
+        val cursor = rule.onNodeWithTag("header-cursor").fetchSemanticsNode().boundsInRoot
+        val time = rule.onNodeWithTag("header-time").fetchSemanticsNode().boundsInRoot
+        val em = ctx.resources.displayMetrics.scaledDensity * 48f
+        assertEquals(0.6f * em, cursor.height, 1f)
+        assertEquals(0.55f * em, cursor.width, 1f)
+        // Shorter than the clock's line box, not hanging below it.
+        org.junit.Assert.assertTrue("cursor $cursor time $time", cursor.height < time.height)
+        org.junit.Assert.assertTrue(cursor.bottom <= time.bottom)
     }
 
     @Test fun counterIndicatorReadsPosition() {

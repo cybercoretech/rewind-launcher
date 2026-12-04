@@ -11,7 +11,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
@@ -98,20 +103,28 @@ fun ListHeader(
         }
     }
     Column(modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Row {
             Text(
                 now.format(timeFormat), color = tokens.text, fontFamily = theme.display, fontSize = 48.sp,
-                style = clockStyle, modifier = Modifier.testTag("header-time"),
+                style = clockStyle, modifier = Modifier.alignByBaseline().testTag("header-time"),
             )
             if (theme.pack.motion.cursor && cursorOn) {
-                Text(
-                    "\u2588", color = tokens.accent, fontFamily = theme.display, fontSize = 48.sp,
-                    style = clockStyle, modifier = Modifier.testTag("header-cursor"),
+                // A block as wide as 0.55 em and as tall as the digits (0.6 em), standing on the clock's baseline.
+                val width = with(LocalDensity.current) { (CLOCK_SP * CURSOR_WIDTH_EM).sp.toDp() }
+                val height = with(LocalDensity.current) { (CLOCK_SP * CURSOR_HEIGHT_EM).sp.toDp() }
+                Box(
+                    Modifier.padding(start = 4.dp).alignBy { it.measuredHeight }.size(width, height)
+                        .drawBehind { drawRect(tokens.glow.copy(alpha = 0.3f), Offset(-4f * density, -4f * density), Size(size.width + 8f * density, size.height + 8f * density)) }
+                        .background(tokens.accent)
+                        .testTag("header-cursor"),
                 )
             }
         }
-        Text(now.format(dateFormat), color = tokens.textMuted, fontSize = 16.sp, style = homeShadow(), modifier = Modifier.testTag("header-date"))
+        Text(now.format(dateFormat), color = tokens.textMuted, fontFamily = theme.body, fontSize = 16.sp, style = homeShadow(), modifier = Modifier.testTag("header-date"))
     }
 }
 
 private const val BLINK_HALF_PERIOD_MS = 500L
+private const val CLOCK_SP = 48f
+private const val CURSOR_WIDTH_EM = 0.55f
+private const val CURSOR_HEIGHT_EM = 0.6f

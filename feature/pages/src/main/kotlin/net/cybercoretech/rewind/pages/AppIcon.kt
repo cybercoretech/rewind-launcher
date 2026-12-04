@@ -102,6 +102,7 @@ fun AppIcon(
                     label,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
                     style = homeLabelStyle(color = labelColor, density = LocalDensity.current.density),
+                    fontFamily = RewindTheme.current.body,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,

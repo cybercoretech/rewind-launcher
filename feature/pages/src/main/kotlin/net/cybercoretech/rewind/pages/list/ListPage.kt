@@ -305,7 +305,7 @@ private fun FavouriteRow(
                 top = 8.dp, bottom = 8.dp,
             ),
     ) {
-        Text(app.label, color = tokens.text, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = homeShadow())
+        Text(app.label, color = tokens.text, fontFamily = RewindTheme.current.body, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = homeShadow())
         if (preview != null) {
             Row(
                 Modifier.fillMaxWidth().padding(top = 2.dp),
@@ -314,7 +314,7 @@ private fun FavouriteRow(
             ) {
                 Text(
                     previewLine(preview),
-                    color = tokens.textMuted, fontSize = 14.sp, style = homeShadow(),
+                    color = tokens.textMuted, fontFamily = RewindTheme.current.body, fontSize = 14.sp, style = homeShadow(),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).testTag(app.key.previewTag())
                         .graphicsLayer { translationX = previewDrag / 2f }
@@ -342,7 +342,7 @@ private fun FavouriteRow(
                         },
                 )
                 if (preview.count > 1) {
-                    Text("+${preview.count - 1}", color = tokens.textMuted, fontSize = 12.sp, style = homeShadow())
+                    Text("+${preview.count - 1}", color = tokens.textMuted, fontFamily = RewindTheme.current.body, fontSize = 12.sp, style = homeShadow())
                 }
             }
         }

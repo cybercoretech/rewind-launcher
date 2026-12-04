@@ -61,6 +61,10 @@ import org.robolectric.annotation.GraphicsMode
  * Every built-in pack x {list page, grid page, drawer, page sheet}: 16 goldens under `src/test/screenshots`
  * (`<pack>-<screen>.png`), compared with a 1 % pixel threshold (`roborazzi.test.verify=true`; record with
  * `./gradlew :app:recordRoborazziDebug`).
+ *
+ * The pages are built directly from PageHost, ListPage and GridPage (not HomeScreen) because HomeScreen has no clock
+ * hook, so a real clock would make the goldens drift. HomeScreen's wiring is covered by ThemedHomeScreenTest, not by
+ * these images.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -72,6 +76,7 @@ class PackScreenshotTest(private val packId: String) {
         fun packs(): List<String> = listOf("plain", "phosphor", "neon-grid", "beveled")
 
         private val OPTIONS by lazy { RoborazziOptions(compareOptions = CompareOptions(changeThreshold = 0.01F)) }
+        private const val ICON_WAIT_MS = 10_000L
         private val CLOCK = ZonedDateTime.of(2026, 12, 3, 10, 42, 0, 0, ZoneOffset.UTC)
         private val LABELS = listOf(
             "Phone", "Camera", "Browser", "Messages", "Maps", "Music",
@@ -87,6 +92,7 @@ class PackScreenshotTest(private val packId: String) {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
 
     private val keys = LABELS.indices.map { AppKey("com.fake.app$it", "Main", 0) }
+    private val dockKeys = keys.subList(0, 4).toSet()
     private val entries = keys.mapIndexed { i, k -> AppEntry(k, LABELS[i], ProfileKind.PERSONAL) }
     private val apps = entries.associateBy { it.key }
 
@@ -105,8 +111,15 @@ class PackScreenshotTest(private val packId: String) {
     }
 
     private fun pack(): ThemePack {
-        val read = { path: String -> File("../feature/theme/src/main/assets/$path").takeIf { it.isFile }?.readText() }
-        return (PackCatalog(read).load(packId) as PackLoad.Ok).pack
+        val read = { path: String ->
+            val file = File("../feature/theme/src/main/assets/$path")
+            check(file.isFile) { "pack asset missing: ${file.absolutePath} (tests must run with :app as the working directory)" }
+            file.readText()
+        }
+        return when (val load = PackCatalog(read).load(packId)) {
+            is PackLoad.Ok -> load.pack
+            else -> error("pack $packId did not load: $load")
+        }
     }
 
     private fun config(home: String) = RewindConfig(
@@ -134,10 +147,10 @@ class PackScreenshotTest(private val packId: String) {
         return Counting(loader)
     }
 
-    /** Counts finished loads so the test can wait for the icons that AppImage loads off the main thread. */
+    /** Records which apps got a bitmap, so the test can wait for the icons that AppImage loads off the main thread. */
     private class Counting(private val inner: IconLoader) : IconLoader {
-        @Volatile var loaded = 0
-        override fun load(key: AppKey, sizePx: Int): ImageBitmap? = inner.load(key, sizePx).also { loaded++ }
+        val loaded: MutableSet<AppKey> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+        override fun load(key: AppKey, sizePx: Int): ImageBitmap? = inner.load(key, sizePx).also { if (it != null) loaded += key }
         override val generation: StateFlow<Int> get() = inner.generation
         override val drawsOwnTile: Boolean get() = inner.drawsOwnTile
     }
@@ -150,20 +163,19 @@ class PackScreenshotTest(private val packId: String) {
         }
     }
 
-    private fun shoot(screen: String, icons: IconLoader, content: @Composable (ThemePack) -> Unit) {
+    private fun shoot(screen: String, icons: IconLoader, expected: Set<AppKey>, content: @Composable (ThemePack) -> Unit) {
         val pack = pack()
         rule.setContent { Themed(pack) { content(pack) } }
         rule.waitForIdle()
-        // Icons load on Dispatchers.Default: wait until the loaded count stops moving.
-        var last = -1
-        var stable = 0
-        var rounds = 0
-        while (stable < 4 && rounds++ < 40) {
-            Thread.sleep(100)
+        // Icons load on Dispatchers.Default: wait until every expected app has its bitmap, or fail.
+        val loaded = (icons as Counting).loaded
+        val deadline = System.nanoTime() + ICON_WAIT_MS * 1_000_000
+        while (!loaded.containsAll(expected)) {
+            check(System.nanoTime() < deadline) { "$packId-$screen: icons not loaded after ${ICON_WAIT_MS} ms, missing ${expected - loaded}" }
+            Thread.sleep(50)
             rule.waitForIdle()
-            val now = (icons as Counting).loaded
-            if (now == last) stable++ else { stable = 0; last = now }
         }
+        rule.waitForIdle()
         rule.onRoot().captureRoboImage("src/test/screenshots/$packId-$screen.png", roborazziOptions = OPTIONS)
     }
 
@@ -186,19 +198,19 @@ class PackScreenshotTest(private val packId: String) {
     @Test fun listPage() {
         val pack = pack()
         val icons = fakeIcons(pack)
-        shoot("list", icons) { HomePages("l", icons, it) }
+        shoot("list", icons, dockKeys) { HomePages("l", icons, it) }
     }
 
     @Test fun gridPage() {
         val pack = pack()
         val icons = fakeIcons(pack)
-        shoot("grid", icons) { HomePages("g", icons, it) }
+        shoot("grid", icons, dockKeys + keys.take(8)) { HomePages("g", icons, it) }
     }
 
     @Test fun drawer() {
         val pack = pack()
         val icons = fakeIcons(pack)
-        shoot("drawer", icons) {
+        shoot("drawer", icons, emptySet()) {
             AppDrawer(visible = entries, style = DrawerStyle.LIST, onLaunch = { _, _ -> }, onLongPress = {}, icons = icons)
         }
     }
@@ -206,7 +218,7 @@ class PackScreenshotTest(private val packId: String) {
     @Test fun pageSheet() {
         val pack = pack()
         val icons = fakeIcons(pack)
-        shoot("sheet", icons) {
+        shoot("sheet", icons, dockKeys) {
             HomePages("l", icons, it)
             PageEditSheet(
                 config = config("l"), pageId = "l", onApply = {}, onAddApp = {}, onWallpaper = {}, onSettings = {},
