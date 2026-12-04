@@ -21,10 +21,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.ui.layout.onSizeChanged
 import net.cybercoretech.rewind.pages.reorder.ReorderState
+import net.cybercoretech.rewind.pages.reorder.ReorderAutoScroll
 import net.cybercoretech.rewind.pages.reorder.rememberReorderState
 import net.cybercoretech.rewind.pages.reorder.reorderable
 import androidx.compose.material3.Text
@@ -115,6 +117,9 @@ fun ListPage(
     val sections = remember(visible) { AlphabetIndex.build(visible, Locale.getDefault()) }
     val letters = remember(sections) { sections.map { it.letter } }
     val reorderState = rememberReorderState()
+    val listState = rememberLazyListState()
+    val listBounds = remember { floatArrayOf(0f, 0f) }
+    ReorderAutoScroll(reorderState, listState) { listBounds[0]..listBounds[1] }
     // Rows for apps that are hidden are skipped, so an index in [favourites] is mapped back to the stored list.
     val currentOnMoveFavourite by rememberUpdatedState(onMoveFavourite)
     val moveRow: (Int, Int) -> Unit = { from, to ->
@@ -146,7 +151,13 @@ fun ListPage(
     ) {
         Column(Modifier.fillMaxSize()) {
             ListHeader(clock, is24Hour = is24Hour, active = active)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {
+                    listBounds[0] = it.positionInWindow().y
+                    listBounds[1] = listBounds[0] + it.size.height
+                },
+                state = listState,
+            ) {
                 itemsIndexed(favourites, key = { _, it -> it.key.rowTag() }) { index, app ->
                     FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions, index, favourites.size, reorderState, moveRow)
                 }
