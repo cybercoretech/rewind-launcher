@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
             // The window shows the system wallpaper; HomeScreen puts a subtle scrim over it.
-            // One effect each: forward catalog events to the icon cache, and .
+            // Forward catalog events to the icon cache.
             LaunchedEffect(Unit) { viewModel.catalogEvents.collect(themedIcons::invalidateFor) }
             state?.let { ui ->
                 // Selected during the first composition (and on every later change), so no icon is drawn in a stale pack or choice.
