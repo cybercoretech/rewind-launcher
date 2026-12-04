@@ -75,9 +75,10 @@ class RewindThemeTest {
         rule.waitForIdle()
         assertEquals(Color(0xFFC0C0C0), surface)
         assertEquals(Color(0xFF000000), onSurface)
-        assertEquals(Color(0xFFFFFF00), primary)
-        // Snackbars use the inverse roles: panel surface, panel text, accent action.
-        assertEquals(listOf(Color(0xFFC0C0C0), Color(0xFF000000), Color(0xFFFFFF00)), inverse)
+        // Yellow is 1.2:1 on the grey panel, so the primary is accentAlt (navy).
+        assertEquals(Color(0xFF000080), primary)
+        // Snackbars use the inverse roles: panel surface, panel text, the visible accent for the action.
+        assertEquals(listOf(Color(0xFFC0C0C0), Color(0xFF000000), Color(0xFF000080)), inverse)
     }
 
     @Test
