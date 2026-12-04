@@ -54,9 +54,12 @@ internal const val SAVE_FAILED_NOTICE = "Your layout couldn't be saved."
  * [pruneUninstalled]. The quiet period stands in for "a snapshot arrived for every profile": the catalog does not
  * say how many profiles to expect, and [InstalledCheck] keeps items of profiles whose snapshot is still missing.
  *
- * Theme: [packs] loads a pack by id (the app passes the asset-backed catalog). The pack is re-loaded whenever
- * [RewindConfig.packId] changes; a failed load applies Plain and sets a notice made by [packNotice] (the app
- * resolves the string resource there, since this class has no Context).
+ * Theme: [packs] loads a pack by id (the app passes the asset-backed catalog), always on [io]. The first pack is
+ * loaded with the config, so the first state already carries it; later it is re-loaded whenever
+ * [RewindConfig.packId] changes, and only the newest request is applied. A failed load applies Plain and sets a
+ * notice made by [packNotice] (the app resolves the string resource there, since this class has no Context). That
+ * notice belongs to the current pack: it replaces the previous pack's notice, and a good load clears it, while
+ * other notices stay.
  */
 class HomeViewModel(
     private val store: ConfigStore,
@@ -84,6 +87,11 @@ class HomeViewModel(
     /** The pack id [pack] was loaded for; null before the first publish. */
     private var packId: String? = null
     private var pack: ThemePack = BuiltInPacks.PLAIN
+    /** The current pack's fallback notice, kept apart so a later pack can replace or clear it. */
+    private var packNoticeText: String? = null
+    /** Notices that are not about the pack (corrupt file, save failed ...). Volatile: a failed save sets it on [io]. */
+    @Volatile private var otherNotice: String? = null
+    private var packJob: Job? = null
     private var pruneJob: Job? = null
     /** The newest config not yet written; a signal wakes the saves loop. Not a channel of configs: an element handed to a suspended receiver would be lost if the scope is cancelled first. */
     private val pending = AtomicReference<RewindConfig?>(null)
@@ -112,7 +120,10 @@ class HomeViewModel(
         } catch (e: Exception) {
             Log.w(TAG, "Saving the layout failed", e)
             // update is atomic: a plain read-modify-write here (io thread) could overwrite a newer state from main.
-            _state.update { it?.copy(notice = SAVE_FAILED_NOTICE) }
+            _state.update {
+                otherNotice = SAVE_FAILED_NOTICE
+                it?.copy(notice = shownNotice())
+            }
         }
     }
 
@@ -129,32 +140,56 @@ class HomeViewModel(
                 LoadResult.Missing -> Startup(defaultConfig(defaults.resolve()), null, save = true)
                 is LoadResult.Corrupt -> Startup(defaultConfig(defaults.resolve()), CORRUPT_NOTICE, save = true)
                 is LoadResult.Unreadable -> Startup(defaultConfig(defaults.resolve()), UNREADABLE_NOTICE, save = false, persist = false)
-            }
+            }.let { it.copy(pack = packs(it.config.packId)) }
         }
         persist = loaded.persist
-        publish(loaded.config, loaded.notice)
+        otherNotice = loaded.notice
+        packId = loaded.config.packId
+        loaded.pack?.let(::takePack)
+        publish(loaded.config)
         if (loaded.save) save(loaded.config)
     }
 
-    private class Startup(val config: RewindConfig, val notice: String?, val save: Boolean, val persist: Boolean = true)
+    private data class Startup(
+        val config: RewindConfig,
+        val notice: String?,
+        val save: Boolean,
+        val persist: Boolean = true,
+        val pack: PackLoad? = null,
+    )
 
-    private fun publish(config: RewindConfig, notice: String? = _state.value?.notice) {
-        var shownNotice = notice
+    private fun shownNotice(): String? = listOfNotNull(otherNotice, packNoticeText).joinToString(" ").ifEmpty { null }
+
+    private fun takePack(load: PackLoad) {
+        when (load) {
+            is PackLoad.Ok -> {
+                pack = load.pack
+                packNoticeText = null
+            }
+            is PackLoad.Fallback -> {
+                pack = BuiltInPacks.PLAIN
+                packNoticeText = packNotice(load.failedId)
+            }
+        }
+    }
+
+    private fun publish(config: RewindConfig) {
         if (config.packId != packId) {
-            packId = config.packId
-            when (val load = packs(config.packId)) {
-                is PackLoad.Ok -> pack = load.pack
-                is PackLoad.Fallback -> {
-                    pack = BuiltInPacks.PLAIN
-                    shownNotice = listOfNotNull(shownNotice, packNotice(load.failedId)).joinToString(" ")
-                }
+            val id = config.packId
+            packId = id
+            packJob?.cancel()
+            packJob = viewModelScope.launch {
+                val load = withContext(io) { packs(id) }
+                if (packId != id) return@launch
+                takePack(load)
+                _state.value = _state.value?.copy(pack = pack, notice = shownNotice())
             }
         }
         _state.value = HomeUiState(
             config = config,
             apps = catalogState.entries,
             visible = catalogState.visibleApps(Locale.getDefault()),
-            notice = shownNotice,
+            notice = shownNotice(),
             pack = pack,
         )
     }
@@ -195,6 +230,8 @@ class HomeViewModel(
     fun appInfo(key: AppKey) = launcher.appInfo(key)
 
     fun dismissNotice() {
+        otherNotice = null
+        packNoticeText = null
         _state.value = _state.value?.copy(notice = null)
     }
 }
