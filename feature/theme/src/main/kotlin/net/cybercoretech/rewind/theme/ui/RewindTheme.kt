@@ -1,19 +1,23 @@
 package net.cybercoretech.rewind.theme.ui
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import net.cybercoretech.rewind.theme.BuiltInPacks
+import net.cybercoretech.rewind.theme.Contrast
 import net.cybercoretech.rewind.theme.PackFont
 import net.cybercoretech.rewind.theme.PageTransition
 import net.cybercoretech.rewind.theme.ScrollerStyle
@@ -105,6 +109,49 @@ internal fun PackFont.family(): FontFamily = when (this) {
     PackFont.SILKSCREEN -> silkscreen
 }
 
+private const val CONTROL_MIN_RATIO = 3.0
+
+private fun Color.rgb(): Int = (toArgb() and 0xFFFFFF)
+
+/** The accent colour that reaches 3:1 (WCAG 1.4.11) on the surface: accent, else accentAlt, else the surface text. */
+fun RewindTokens.controlColor(): Color =
+    listOf(accent, accentAlt, surfaceText).firstOrNull { Contrast.ratio(it.rgb(), surface.rgb()) >= CONTROL_MIN_RATIO } ?: surfaceText
+
+/** Material colour scheme for [pack]: light roles on a light surface, with control colours that stay visible on it. */
+fun rewindColorScheme(pack: ThemePack): ColorScheme = rewindColorScheme(tokensOf(pack))
+
+private fun rewindColorScheme(t: RewindTokens): ColorScheme {
+    val control = t.controlColor()
+    val lightSurface = Contrast.ratio(t.surface.rgb(), 0x000000) > Contrast.ratio(t.surface.rgb(), 0xFFFFFF)
+    return if (lightSurface) {
+        lightColorScheme(
+            background = t.background,
+            onBackground = t.text,
+            surface = t.surface,
+            onSurface = t.surfaceText,
+            onSurfaceVariant = t.surfaceText.copy(alpha = 0.75f),
+            outline = t.surfaceText.copy(alpha = 0.6f),
+            primary = control,
+            onPrimary = t.surface,
+            // Snackbars draw with the inverse roles.
+            inverseSurface = t.surface,
+            inverseOnSurface = t.surfaceText,
+            inversePrimary = control,
+        )
+    } else {
+        darkColorScheme(
+            background = t.background,
+            onBackground = t.text,
+            surface = t.surface,
+            onSurface = t.surfaceText,
+            primary = control,
+            inverseSurface = t.surface,
+            inverseOnSurface = t.surfaceText,
+            inversePrimary = control,
+        )
+    }
+}
+
 /**
  * Provides [pack] to [content]. An invalid pack (only possible in tests; the catalog guarantees validity)
  * is replaced by Plain rather than applied partly.
@@ -127,17 +174,7 @@ fun RewindTheme(
         )
     }
     val t = state.tokens
-    val scheme = darkColorScheme(
-        background = t.background,
-        onBackground = t.text,
-        surface = t.surface,
-        onSurface = t.surfaceText,
-        primary = t.accent,
-        // Snackbars draw with the inverse roles.
-        inverseSurface = t.surface,
-        inverseOnSurface = t.surfaceText,
-        inversePrimary = t.accent,
-    )
+    val scheme = remember(t) { rewindColorScheme(t) }
     CompositionLocalProvider(LocalRewindTheme provides state) {
         MaterialTheme(colorScheme = scheme, content = content)
     }

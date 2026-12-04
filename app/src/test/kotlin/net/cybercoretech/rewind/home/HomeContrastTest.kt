@@ -1,6 +1,10 @@
 package net.cybercoretech.rewind.home
 
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import java.io.File
+import net.cybercoretech.rewind.theme.Contrast
+import net.cybercoretech.rewind.theme.ui.rewindColorScheme
 import net.cybercoretech.rewind.theme.scrimAlpha
 import net.cybercoretech.rewind.theme.ui.PackCatalog
 import net.cybercoretech.rewind.theme.validationError
@@ -22,6 +26,18 @@ class HomeContrastTest {
         for (pack in packs) {
             assertNull("${pack.id}: ${pack.validationError()}", pack.validationError())
             assertTrue("${pack.id} scrim ${pack.scrimAlpha()}", pack.scrimAlpha() >= 0.6f)
+        }
+    }
+
+    @Test fun controlColoursReachThreeToOneOnTheSurface() {
+        for (pack in catalog.all()) {
+            val scheme = rewindColorScheme(pack)
+            val surface = scheme.surface.toArgb() and 0xFFFFFF
+            fun over(c: androidx.compose.ui.graphics.Color) = c.compositeOver(scheme.surface).toArgb() and 0xFFFFFF
+            for ((name, colour) in listOf("primary" to scheme.primary, "outline" to scheme.outline, "onSurfaceVariant" to scheme.onSurfaceVariant)) {
+                val ratio = Contrast.ratio(over(colour), surface)
+                assertTrue("${pack.id} $name $ratio", ratio >= 3.0)
+            }
         }
     }
 }
