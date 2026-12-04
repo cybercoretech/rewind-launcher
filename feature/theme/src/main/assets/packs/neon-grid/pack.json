@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "neon-grid",
+  "name": "Neon Grid",
+  "palette": {
+    "background": "#0a0418",
+    "surface": "#140a2a",
+    "surfaceText": "#f4ecff",
+    "text": "#f4ecff",
+    "textMuted": "#c9b8ef",
+    "accent": "#22e6ff",
+    "accentAlt": "#ff2bd6",
+    "glow": "#9b6bff"
+  },
+  "fonts": { "display": "orbitron", "body": "exo-2" },
+  "icons": {
+    "frame": "squircle",
+    "tile": "#140a2a",
+    "tileAlpha": 0.85,
+    "border": "#9b6bff",
+    "glyph": ["#22e6ff", "#9b6bff", "#ff2bd6"],
+    "scanlines": true
+  },
+  "surface": { "effect": "horizon-grid", "panel": "glow" },
+  "motion": { "page": "fade", "scroller": "wave", "cursor": false },
+  "indicator": "dots"
+}

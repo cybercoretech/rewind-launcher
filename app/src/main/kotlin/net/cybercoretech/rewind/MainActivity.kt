@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,7 +31,10 @@ import net.cybercoretech.rewind.home.openWallpaperChooser
 import net.cybercoretech.rewind.onboarding.PlatformAccess
 import net.cybercoretech.rewind.onboarding.isPreviewListenerEnabled
 import net.cybercoretech.rewind.onboarding.openPreviewListenerSettings
-import net.cybercoretech.rewind.pages.AndroidIconLoader
+import net.cybercoretech.rewind.apps.icons.IconPackRepository
+import net.cybercoretech.rewind.model.IconChoice
+import net.cybercoretech.rewind.theme.ui.PackCatalog
+import net.cybercoretech.rewind.theme.ui.assetReader
 
 class MainActivity : ComponentActivity() {
     /** Fires when Home is pressed while this activity is already the top one. */
@@ -56,6 +60,8 @@ class MainActivity : ComponentActivity() {
                 defaults = AndroidDefaultApps(applicationContext),
                 launcher = AndroidAppLauncher(applicationContext),
                 installed = AndroidInstalledCheck(applicationContext),
+                packs = PackCatalog(assetReader(applicationContext))::load,
+                packNotice = { applicationContext.getString(R.string.pack_fallback_notice, it) },
                 // ConfigStore is not thread-safe: all store access shares one thread.
                 io = Dispatchers.IO.limitedParallelism(1),
             ) as T
@@ -64,7 +70,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val icons = AndroidIconLoader(applicationContext)
+        val themedIcons = themedIconsFor(applicationContext)
+        val icons = ThemedIconLoader(themedIcons)
         val homeRole = HomeRole(this)
         val access = PlatformAccess(
             isHomeRoleHeld = homeRole::isHeld,
@@ -88,10 +95,20 @@ class MainActivity : ComponentActivity() {
                     openPreview = NotificationPreviews::open,
                     dismissPreview = NotificationPreviews::dismiss,
                     openWallpaperChooser = { openWallpaperChooser(getString(R.string.wallpaper_chooser_title), ::startActivity) },
+                    installedIconPacks = { IconPackRepository(applicationContext).installed() },
+                    themePacks = { PackCatalog(assetReader(applicationContext)).all() },
                 )
             }
             // The window shows the system wallpaper; HomeScreen puts a subtle scrim over it.
+            // Forward catalog events to the icon cache.
+            LaunchedEffect(Unit) { viewModel.catalogEvents.collect(themedIcons::invalidateFor) }
             state?.let { ui ->
+                // Selected during the first composition (and on every later change), so no icon is drawn in a stale pack or choice.
+                remember(ui.pack, ui.config.iconChoice) {
+                    val choice = IconChoice.parse(ui.config.iconChoice) ?: IconChoice.Rewind
+                    icons.select(ui.pack, choice)
+                    choice
+                }
                 HomeScreen(
                     ui = ui,
                     previews = previews,

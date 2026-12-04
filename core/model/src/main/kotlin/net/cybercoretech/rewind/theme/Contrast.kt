@@ -1,4 +1,5 @@
 // Vendored from Ghostdeck 34bb178:core/model/src/main/kotlin/net/cybercoretech/ghostdeck/theme/Contrast.kt
+// Adapted: added scrimAlpha.
 package net.cybercoretech.rewind.theme
 
 import kotlin.math.pow
@@ -42,6 +43,21 @@ object Contrast {
         for (pct in 55..95) {
             val a = pct / 100f
             if (ratio(text, composite(surface, a, WHITE)) >= MIN_RATIO && ratio(text, composite(surface, a, BLACK)) >= MIN_RATIO) return a
+        }
+        return null
+    }
+
+    /**
+     * Lowest scrim opacity in [floor]..0.95 (0.01 steps, inclusive) at which [background] drawn over pure white
+     * and over pure black gives every (colour, minimum ratio) in [text] its minimum. Null means the pack fails.
+     * Rewind addition (not in the Ghostdeck vendored copy).
+     */
+    fun scrimAlpha(background: Int, text: List<Pair<Int, Double>>, floor: Float = 0.6f): Float? {
+        for (pct in (floor * 100).roundToInt()..95) {
+            val a = pct / 100f
+            val overWhite = composite(background, a, WHITE)
+            val overBlack = composite(background, a, BLACK)
+            if (text.all { (c, min) -> ratio(c, overWhite) >= min && ratio(c, overBlack) >= min }) return a
         }
         return null
     }

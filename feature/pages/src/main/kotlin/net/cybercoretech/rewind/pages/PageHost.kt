@@ -1,6 +1,5 @@
 package net.cybercoretech.rewind.pages
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,12 +16,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -33,6 +31,12 @@ import androidx.compose.ui.unit.dp
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.Page
 import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.theme.PageTransition
+import net.cybercoretech.rewind.theme.ui.PackPanel
+import net.cybercoretech.rewind.theme.ui.RewindTheme
+import net.cybercoretech.rewind.theme.ui.pageTransition
+import kotlin.math.abs
+import kotlin.math.ceil
 
 /** Index of the home page in [RewindConfig.pages]; 0 if the id is somehow missing. */
 fun RewindConfig.homeIndex(): Int = pages.indexOfFirst { it.id == homePageId }.coerceAtLeast(0)
@@ -67,6 +71,10 @@ fun PageHost(
     swipeEnabled: Boolean = true,
     /** False while an overlay is open: the pager then ignores sideways drags too. */
     pagingEnabled: Boolean = true,
+    /** A drag-reorder or TalkBack move in the dock: its index before and after. */
+    onMoveDock: (from: Int, to: Int) -> Unit = { _, _ -> },
+    /** A long press (released without a drag) or the TalkBack options action on a dock icon. */
+    onDockOptions: (AppKey) -> Unit = {},
     pageContent: @Composable (Page) -> Unit,
 ) {
     val config = state.config
@@ -79,7 +87,15 @@ fun PageHost(
             key = { config.pages.getOrNull(it)?.id ?: it },
         ) { index ->
             val page = config.pages[index]
-            Box(Modifier.fillMaxSize()) {
+            val transition = RewindTheme.current.pageTransition()
+            Box(
+                Modifier.fillMaxSize().then(
+                    if (transition == PageTransition.SLIDE) Modifier else Modifier.graphicsLayer {
+                        val o = abs(pagerState.getOffsetDistanceInPages(index))
+                        alpha = if (transition == PageTransition.FADE) 1f - o else 1f - ceil(o * 4f) / 4f
+                    },
+                ),
+            ) {
                 pageContent(page)
                 if (page.id == config.homePageId && state.notice != null) {
                     Notice(state.notice, onDismissNotice, Modifier.align(Alignment.TopCenter))
@@ -88,10 +104,10 @@ fun PageHost(
         }
         Column(Modifier.navigationBarsPadding()) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                PageIndicator(count = config.pages.size, current = pagerState.currentPage)
+                PageIndicator(count = config.pages.size, current = pagerState.currentPage, style = RewindTheme.current.pack.indicator)
             }
             if (config.pages.getOrNull(pagerState.currentPage)?.showDock == true) {
-                Dock(config.dock, state.apps, icons, onLaunch)
+                Dock(config.dock, state.apps, icons, onLaunch, onMove = onMoveDock, onOptions = onDockOptions)
             }
         }
     }
@@ -99,17 +115,19 @@ fun PageHost(
 
 @Composable
 private fun Notice(text: String, onDismiss: () -> Unit, modifier: Modifier) {
-    Row(
-        modifier.fillMaxWidth().padding(12.dp).testTag("notice").semantics { liveRegion = LiveRegionMode.Polite }
-            .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(12.dp)).padding(start = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text, color = Color.White, modifier = Modifier.weight(1f))
-        Box(
-            Modifier.testTag("notice-dismiss").defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .clickable(role = Role.Button, onClick = onDismiss).padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) { Text(stringResource(R.string.notice_dismiss), color = Color.White) }
+    val color = RewindTheme.current.tokens.surfaceText
+    PackPanel(modifier.fillMaxWidth().padding(12.dp).testTag("notice").semantics { liveRegion = LiveRegionMode.Polite }) {
+        Row(
+            Modifier.padding(start = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, color = color, modifier = Modifier.weight(1f))
+            Box(
+                Modifier.testTag("notice-dismiss").defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .clickable(role = Role.Button, onClick = onDismiss).padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(stringResource(R.string.notice_dismiss), color = color) }
+        }
     }
 }

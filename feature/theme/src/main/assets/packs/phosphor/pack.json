@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "phosphor",
+  "name": "Phosphor",
+  "palette": {
+    "background": "#020a04",
+    "surface": "#04140a",
+    "surfaceText": "#7dff9b",
+    "text": "#7dff9b",
+    "textMuted": "#4fd16e",
+    "accent": "#b6ff3d",
+    "accentAlt": "#ffb000",
+    "glow": "#39ff6a"
+  },
+  "fonts": { "display": "vt323", "body": "ibm-plex-mono" },
+  "icons": {
+    "frame": "square",
+    "tile": "#04140a",
+    "tileAlpha": 0.9,
+    "border": "#39ff6a",
+    "glyph": ["#7dff9b", "#39ff6a"],
+    "scanlines": true
+  },
+  "surface": { "effect": "scanlines", "panel": "glow" },
+  "motion": { "page": "flicker", "scroller": "block", "cursor": true },
+  "indicator": "led"
+}

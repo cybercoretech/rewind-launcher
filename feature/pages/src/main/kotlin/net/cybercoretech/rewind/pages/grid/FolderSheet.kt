@@ -26,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -50,6 +49,9 @@ import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.pages.consumeNestedScrollLeftovers
 import net.cybercoretech.rewind.pages.grid.edit.consumingLongPress
 import net.cybercoretech.rewind.pages.homeLabelStyle
+import net.cybercoretech.rewind.pages.PanelTitle
+import net.cybercoretech.rewind.theme.ui.PackPanel
+import net.cybercoretech.rewind.theme.ui.RewindTheme
 
 /** A folder on the grid: a 2x2 preview of up to four of its [visible] apps and, optionally, its title. */
 @Composable
@@ -72,7 +74,7 @@ internal fun FolderTile(
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             val mini = iconSize * 0.42f
             Column(
-                Modifier.size(iconSize).background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(iconSize * 0.22f)),
+                Modifier.size(iconSize).background(RewindTheme.current.tokens.text.copy(alpha = 0.12f), RoundedCornerShape(iconSize * 0.22f)),
                 verticalArrangement = Arrangement.SpaceEvenly,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -86,7 +88,8 @@ internal fun FolderTile(
                 Text(
                     folder.title,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
-                    style = homeLabelStyle(density = LocalDensity.current.density),
+                    style = homeLabelStyle(color = RewindTheme.current.tokens.text, density = LocalDensity.current.density),
+                    fontFamily = RewindTheme.current.body,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 )
             }
@@ -111,32 +114,33 @@ internal fun FolderSheet(
 ) {
     BackHandler(onBack = onDismiss)
     val closeLabel = stringResource(R.string.grid_close_folder)
+    val tokens = RewindTheme.current.tokens
     Box(modifier.fillMaxSize().consumeNestedScrollLeftovers(), contentAlignment = Alignment.Center) {
         Box(
-            Modifier.fillMaxSize().testTag("folder-scrim").background(Color.Black.copy(alpha = 0.55f))
+            Modifier.fillMaxSize().testTag("folder-scrim").background(tokens.background.copy(alpha = 0.55f))
                 .semantics { role = Role.Button; contentDescription = closeLabel }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
                 .swallowHorizontalDrags(),
         )
-        Column(
-            Modifier.testTag("folder-sheet").padding(24.dp).fillMaxWidth()
-                .background(Color(0xFF1B1B20), RoundedCornerShape(24.dp)).padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(title, style = homeLabelStyle().copy(fontSize = 16.sp))
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(88.dp),
-                modifier = Modifier.padding(top = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(apps, key = { it.key.toString() }) { app ->
-                    AppIcon(
-                        key = app.key, label = app.label, iconSize = 48.dp, showLabel = true, available = true,
-                        icons = icons, onTap = { onLaunch(app.key, it) },
-                        modifier = Modifier.size(width = 88.dp, height = 80.dp)
-                            .consumingLongPress { onAppLongPress(app.key) }
-                            .semantics { role = Role.Button; contentDescription = app.label },
-                    )
+        PackPanel(Modifier.testTag("folder-sheet").padding(24.dp).fillMaxWidth(), title = title) {
+            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                PanelTitle(title, size = 16.sp)
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(88.dp),
+                    modifier = Modifier.padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(apps, key = { it.key.toString() }) { app ->
+                        AppIcon(
+                            key = app.key, label = app.label, iconSize = 48.dp, showLabel = true, available = true,
+                            icons = icons, onTap = { onLaunch(app.key, it) },
+                            labelColor = tokens.surfaceText,
+                            onPanel = true,
+                            modifier = Modifier.size(width = 88.dp, height = 80.dp)
+                                .consumingLongPress { onAppLongPress(app.key) }
+                                .semantics { role = Role.Button; contentDescription = app.label },
+                        )
+                    }
                 }
             }
         }

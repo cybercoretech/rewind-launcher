@@ -18,6 +18,8 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipe
 
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.activity.ComponentActivity
 import android.content.Context
 import android.provider.Settings
@@ -575,5 +577,62 @@ class HomeScreenTest {
         rule.onNodeWithText("Undo").performClick()
         rule.waitForIdle()
         assertEquals(before, ui.config)
+    }
+
+    // ---- page reordering ----
+
+    private fun threePages() = RewindConfig(
+        pages = listOf(
+            listPage,
+            Page("g1", GridContent(items = listOf(AppItem("a", Cell(0, 0), key("maps"))))),
+            Page("g2", GridContent(items = listOf(AppItem("b", Cell(0, 0), key("mail"))))),
+        ),
+        homePageId = "l",
+    )
+
+    // Mid-screen, clear of the list's edge scroller.
+    private fun swipeToNextPage() = rule.onNodeWithTag("home-root").performTouchInput {
+        swipe(Offset(width * 0.8f, height * 0.4f), Offset(width * 0.1f, height * 0.4f))
+    }
+
+    private fun selectedDot(i: Int) = rule.onNodeWithTag("page-dot-$i").assertIsSelected()
+
+    @Test fun movePageRightKeepsItOnScreen() {
+        show(threePages())
+        swipeToNextPage()
+        rule.waitForIdle()
+        selectedDot(1)
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-move-right").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("l", "g2", "g1"), ui.config.pages.map { it.id })
+        selectedDot(2)
+        rule.onNodeWithTag(key("maps").tileTag()).assertIsDisplayed()
+        rule.onAllNodesWithTag(key("mail").tileTag()).assertCountEquals(0)
+    }
+
+    @Test fun movePageLeftKeepsItOnScreen() {
+        show(threePages())
+        swipeToNextPage()
+        rule.waitForIdle()
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-move-left").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("g1", "l", "g2"), ui.config.pages.map { it.id })
+        selectedDot(0)
+        rule.onNodeWithTag(key("maps").tileTag()).assertIsDisplayed()
+    }
+
+    @Test fun movingHomeKeepsHome() {
+        show(threePages())
+        longPressListHeader()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-move-right").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("g1", "l", "g2"), ui.config.pages.map { it.id })
+        assertEquals("l", ui.config.homePageId)
+        selectedDot(1)
     }
 }

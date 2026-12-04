@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -41,11 +42,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.theme.ui.RewindTheme
 
 private const val UNAVAILABLE_ALPHA = 0.4f
-
-/** Opacity of white secondary home text (date, notification previews). */
-const val HomeSecondaryTextAlpha = 0.85f
 
 /** Colour of the soft dark halo behind light home text, so it reads on any wallpaper (as Launcher3 does). */
 val HomeShadowColor = Color.Black.copy(alpha = 0.6f)
@@ -58,9 +57,9 @@ fun homeShadow(): TextStyle {
 }
 
 /** Home label text; the shadow (1 dp down, 4 dp blur; [density] converts to the px Shadow wants) keeps it legible. */
-fun homeLabelStyle(color: Color = Color.White, density: Float = 1f): TextStyle = TextStyle(
+fun homeLabelStyle(color: Color, density: Float = 1f, halo: Boolean = true): TextStyle = TextStyle(
     color = color, fontSize = 11.sp,
-    shadow = Shadow(HomeShadowColor, offset = Offset(0f, 1f * density), blurRadius = 4f * density),
+    shadow = if (halo) Shadow(HomeShadowColor, offset = Offset(0f, 1f * density), blurRadius = 4f * density) else null,
 )
 
 /** The tag a tile of [key] carries, for tests. */
@@ -79,6 +78,12 @@ fun AppIcon(
     modifier: Modifier = Modifier,
     /** A long press (the drawer's app menu); null leaves the tile with a plain tap. */
     onLongPress: (() -> Unit)? = null,
+    /** The label colour; the active pack's home text unless the tile sits on a sheet or the drawer. */
+    labelColor: Color = RewindTheme.current.tokens.text,
+    /** True when the tile sits on a panel (sheet or drawer): its label uses the surface text and needs no halo. */
+    onPanel: Boolean = false,
+    /** False when a parent owns the tap and long press (the dock's reorder slot); the tile then handles neither. */
+    interactive: Boolean = true,
 ) {
     // The coordinates are kept as a plain reference and turned into a Rect only when a tap needs it.
     val coords = remember { CoordsHolder() }
@@ -89,7 +94,7 @@ fun AppIcon(
             .onGloballyPositioned { coords.layout = it }
             // Icon-only tiles (the dock) still need a name for screen readers.
             .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = label })
-            .combinedClickable(onLongClick = onLongPress) { onTap(coords.windowRect()) },
+            .then(if (interactive) Modifier.combinedClickable(onLongClick = onLongPress) { onTap(coords.windowRect()) } else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -98,7 +103,8 @@ fun AppIcon(
                 Text(
                     label,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
-                    style = homeLabelStyle(density = LocalDensity.current.density),
+                    style = homeLabelStyle(color = labelColor, density = LocalDensity.current.density, halo = !onPanel),
+                    fontFamily = RewindTheme.current.body,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
@@ -121,10 +127,13 @@ private class CoordsHolder {
 @Composable
 fun AppImage(key: AppKey, size: Dp, icons: IconLoader) {
     val px = with(LocalDensity.current) { size.roundToPx() }
-    val bitmap by produceState<ImageBitmap?>(null, key, px) {
+    val generation by icons.generation.collectAsState()
+    val bitmap by produceState<ImageBitmap?>(null, key, px, generation) {
         value = withContext(Dispatchers.Default) { icons.load(key, px) }
     }
-    Box(Modifier.size(size).background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(size * 0.22f))) {
+    // A framed icon draws its own tile; behind it the faint tile would show through the frame's transparent corners.
+    val tile = if (icons.drawsOwnTile) Modifier else Modifier.background(RewindTheme.current.tokens.text.copy(alpha = 0.08f), RoundedCornerShape(size * 0.22f))
+    Box(Modifier.size(size).then(tile)) {
         bitmap?.let { Image(it, contentDescription = null, modifier = Modifier.size(size)) }
     }
 }

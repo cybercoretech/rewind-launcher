@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,15 +20,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
+import net.cybercoretech.rewind.pages.PanelTitle
+import net.cybercoretech.rewind.theme.ui.PackPanel
+import net.cybercoretech.rewind.theme.ui.RewindTheme
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.cybercoretech.rewind.R
@@ -38,6 +37,7 @@ import net.cybercoretech.rewind.model.PageType
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.addPage
 import net.cybercoretech.rewind.model.convertPage
+import net.cybercoretech.rewind.model.movePage
 import net.cybercoretech.rewind.model.removePage
 import net.cybercoretech.rewind.model.setHome
 import net.cybercoretech.rewind.model.setShowDock
@@ -63,48 +63,53 @@ fun PageEditSheet(
     modifier: Modifier = Modifier,
     /** Called just before [onApply] for the changes that can be undone (remove page, change type). */
     onUndoable: (PageChange) -> Unit = {},
+    /** Opens the theme picker. */
+    onTheme: () -> Unit = {},
 ) {
     BackHandler(onBack = onDismiss)
     val page = config.pages.firstOrNull { it.id == pageId } ?: return
     val isGrid = page.content is GridContent
     val closeLabel = stringResource(R.string.sheet_close)
     fun apply(op: (RewindConfig) -> RewindConfig) { onApply(op); onDismiss() }
+    val title = stringResource(R.string.sheet_title)
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         Box(
-            Modifier.fillMaxSize().testTag("page-edit-scrim").background(Color.Black.copy(alpha = 0.55f))
+            Modifier.fillMaxSize().testTag("page-edit-scrim").background(RewindTheme.current.tokens.background.copy(alpha = 0.55f))
                 .semantics { role = Role.Button; contentDescription = closeLabel }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
                 .swallowHorizontalDrags(),
         )
-        Column(
-            Modifier.testTag("page-edit-sheet").navigationBarsPadding().padding(12.dp).fillMaxWidth()
-                .background(Color(0xFF1B1B20), RoundedCornerShape(24.dp)).padding(vertical = 12.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Text(
-                stringResource(R.string.sheet_title),
-                Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
-                color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 18.sp,
-            )
-            if (isGrid) SheetRow(stringResource(R.string.sheet_add_app), "sheet-add-app") { onAddApp(); onDismiss() }
-            SheetRow(
-                stringResource(if (isGrid) R.string.sheet_to_list else R.string.sheet_to_grid), "sheet-convert",
-            ) { onUndoable(PageChange.CONVERTED); apply { it.convertPage(pageId, if (isGrid) PageType.LIST else PageType.GRID) } }
-            SheetRow(stringResource(R.string.sheet_add_page), "sheet-add-page") {
-                apply { it.addPage(if (isGrid) PageType.GRID else PageType.LIST, after = pageId) }
+        PackPanel(Modifier.testTag("page-edit-sheet").navigationBarsPadding().padding(12.dp).fillMaxWidth(), title = title) {
+            Column(Modifier.padding(vertical = 12.dp).verticalScroll(rememberScrollState())) {
+                PanelTitle(title)
+                if (isGrid) SheetRow(stringResource(R.string.sheet_add_app), "sheet-add-app") { onAddApp(); onDismiss() }
+                SheetRow(
+                    stringResource(if (isGrid) R.string.sheet_to_list else R.string.sheet_to_grid), "sheet-convert",
+                ) { onUndoable(PageChange.CONVERTED); apply { it.convertPage(pageId, if (isGrid) PageType.LIST else PageType.GRID) } }
+                SheetRow(stringResource(R.string.sheet_add_page), "sheet-add-page") {
+                    apply { it.addPage(if (isGrid) PageType.GRID else PageType.LIST, after = pageId) }
+                }
+                SheetRow(stringResource(R.string.sheet_remove_page), "sheet-remove", enabled = config.pages.size > 1) {
+                    onUndoable(PageChange.REMOVED)
+                    apply { it.removePage(pageId) }
+                }
+                SheetRow(stringResource(R.string.sheet_make_home), "sheet-home", enabled = config.homePageId != pageId) {
+                    apply { it.setHome(pageId) }
+                }
+                val index = config.pages.indexOfFirst { it.id == pageId }
+                SheetRow(stringResource(R.string.sheet_move_left), "sheet-move-left", enabled = index > 0) {
+                    apply { it.movePage(pageId, index - 1) }
+                }
+                SheetRow(stringResource(R.string.sheet_move_right), "sheet-move-right", enabled = index < config.pages.lastIndex) {
+                    apply { it.movePage(pageId, index + 1) }
+                }
+                SheetRow(
+                    stringResource(if (page.showDock) R.string.sheet_hide_dock else R.string.sheet_show_dock), "sheet-dock",
+                ) { apply { it.setShowDock(pageId, !page.showDock) } }
+                SheetRow(stringResource(R.string.sheet_wallpaper), "sheet-wallpaper") { onWallpaper(); onDismiss() }
+                SheetRow(stringResource(R.string.sheet_theme), "sheet-theme") { onTheme(); onDismiss() }
+                SheetRow(stringResource(R.string.sheet_settings), "sheet-settings") { onSettings(); onDismiss() }
             }
-            SheetRow(stringResource(R.string.sheet_remove_page), "sheet-remove", enabled = config.pages.size > 1) {
-                onUndoable(PageChange.REMOVED)
-                apply { it.removePage(pageId) }
-            }
-            SheetRow(stringResource(R.string.sheet_make_home), "sheet-home", enabled = config.homePageId != pageId) {
-                apply { it.setHome(pageId) }
-            }
-            SheetRow(
-                stringResource(if (page.showDock) R.string.sheet_hide_dock else R.string.sheet_show_dock), "sheet-dock",
-            ) { apply { it.setShowDock(pageId, !page.showDock) } }
-            SheetRow(stringResource(R.string.sheet_wallpaper), "sheet-wallpaper") { onWallpaper(); onDismiss() }
-            SheetRow(stringResource(R.string.sheet_settings), "sheet-settings") { onSettings(); onDismiss() }
         }
     }
 }
@@ -116,6 +121,6 @@ private fun SheetRow(label: String, tag: String, enabled: Boolean = true, onClic
         Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag).alpha(if (enabled) 1f else 0.4f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
-        color = Color.White, fontSize = 16.sp,
+        color = RewindTheme.current.tokens.surfaceText, fontSize = 16.sp,
     )
 }

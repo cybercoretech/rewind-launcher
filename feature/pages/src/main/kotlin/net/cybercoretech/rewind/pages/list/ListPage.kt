@@ -21,7 +21,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.ui.layout.onSizeChanged
+import net.cybercoretech.rewind.pages.reorder.ReorderState
+import net.cybercoretech.rewind.pages.reorder.rememberReorderState
+import net.cybercoretech.rewind.pages.reorder.reorderable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,14 +36,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import net.cybercoretech.rewind.pages.consumeNestedScrollLeftovers
 import net.cybercoretech.rewind.pages.homeShadow
-import net.cybercoretech.rewind.pages.HomeSecondaryTextAlpha
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
@@ -52,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import net.cybercoretech.rewind.pages.R
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +69,8 @@ import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.search.AlphabetIndex
+import net.cybercoretech.rewind.theme.ui.RewindTheme
+import net.cybercoretech.rewind.theme.ui.scrollerStyle
 
 enum class SwipeDir { LEFT, RIGHT }
 
@@ -90,7 +96,7 @@ fun ListPage(
     onOpenPreview: (String) -> Unit = {},
     /** A horizontal swipe on a preview line: dismiss that notification (its key). */
     onDismissPreview: (String) -> Unit = {},
-    /** A long press (or the TalkBack options action) on a favourite row. */
+    /** A long press released without a drag (or the TalkBack options action) on a favourite row. */
     onRowOptions: (AppKey) -> Unit = {},
     clock: () -> ZonedDateTime = { ZonedDateTime.now() },
     leftHanded: Boolean = false,
@@ -100,10 +106,23 @@ fun ListPage(
     onLongPressEmpty: () -> Unit = {},
     /** True while the pinned full section list is open; the caller then pauses the drawer swipes. */
     onOverlayChange: (Boolean) -> Unit = {},
+    /** True while this page is the current one; the header's cursor blink restarts each time it turns true. */
+    active: Boolean = true,
+    /** A drag-reorder or TalkBack move of a favourite: its index in [ListContent.favourites] before and after. */
+    onMoveFavourite: (from: Int, to: Int) -> Unit = { _, _ -> },
 ) {
     val favourites = remember(content, apps) { content.favourites.mapNotNull { apps[it] } }
     val sections = remember(visible) { AlphabetIndex.build(visible, Locale.getDefault()) }
     val letters = remember(sections) { sections.map { it.letter } }
+    val reorderState = rememberReorderState()
+    // Rows for apps that are hidden are skipped, so an index in [favourites] is mapped back to the stored list.
+    val currentOnMoveFavourite by rememberUpdatedState(onMoveFavourite)
+    val moveRow: (Int, Int) -> Unit = { from, to ->
+        val stored = content.favourites
+        val storedFrom = stored.indexOf(favourites.getOrNull(from)?.key)
+        val storedTo = stored.indexOf(favourites.getOrNull(to)?.key)
+        if (storedFrom >= 0 && storedTo >= 0) currentOnMoveFavourite(storedFrom, storedTo)
+    }
 
     var activeIndex by remember { mutableStateOf<Int?>(null) }
     var thumbY by remember { mutableFloatStateOf(0f) }
@@ -126,10 +145,10 @@ fun ListPage(
             .pointerInput(Unit) { detectTapGestures(onLongPress = { currentOnLongPressEmpty() }) },
     ) {
         Column(Modifier.fillMaxSize()) {
-            ListHeader(clock, is24Hour = is24Hour)
+            ListHeader(clock, is24Hour = is24Hour, active = active)
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                items(favourites, key = { it.key.rowTag() }) { app ->
-                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions)
+                itemsIndexed(favourites, key = { _, it -> it.key.rowTag() }) { index, app ->
+                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions, index, favourites.size, reorderState, moveRow)
                 }
             }
         }
@@ -169,6 +188,7 @@ fun ListPage(
                 },
                 modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd),
                 leftHanded = leftHanded,
+                style = RewindTheme.current.scrollerStyle(),
             )
             val section = activeIndex?.let { sections.getOrNull(it) }
             if (section != null) {
@@ -204,8 +224,16 @@ private fun FavouriteRow(
     onOpenPreview: (String) -> Unit,
     onDismissPreview: (String) -> Unit,
     onRowOptions: (AppKey) -> Unit,
+    index: Int,
+    count: Int,
+    reorderState: ReorderState,
+    onMove: (from: Int, to: Int) -> Unit,
 ) {
+    val tokens = RewindTheme.current.tokens
     val optionsLabel = stringResource(R.string.list_row_options)
+    val moveUpLabel = stringResource(R.string.move_up)
+    val moveDownLabel = stringResource(R.string.move_down)
+    var extentPx by remember { mutableFloatStateOf(0f) }
     val thresholdPx = with(LocalDensity.current) { SwipeThreshold.toPx() }
     var drag by remember { mutableFloatStateOf(0f) }
     var previewDrag by remember { mutableFloatStateOf(0f) }
@@ -245,14 +273,31 @@ private fun FavouriteRow(
                     }
                 }
             }
-            .semantics { customActions = listOf(CustomAccessibilityAction(optionsLabel) { onRowOptions(app.key); true }) }
-            .combinedClickable(role = Role.Button, onLongClick = { onRowOptions(app.key) }) {
+            .onSizeChanged { extentPx = it.height.toFloat() }
+            .semantics {
+                // The click handler's own long click below is a no-op that only serves the pointer path (the options
+                // open on release); this outer action wins for TalkBack's long click and opens them at once.
+                onLongClick(label = optionsLabel) { onRowOptions(app.key); true }
+                customActions = buildList {
+                    add(CustomAccessibilityAction(optionsLabel) { onRowOptions(app.key); true })
+                    if (index > 0) add(CustomAccessibilityAction(moveUpLabel) { onMove(index, index - 1); true })
+                    if (index < count - 1) add(CustomAccessibilityAction(moveDownLabel) { onMove(index, index + 1); true })
+                }
+            }
+            // The long press belongs to the reorder gesture below (the options open on release), so the click
+            // handler claims it with a no-op: otherwise releasing would count as a tap and launch the app.
+            .combinedClickable(role = Role.Button, onLongClick = {}) {
                 val b = coords[0]?.takeIf { it.isAttached }?.let {
                     val pos = it.positionInWindow()
                     Rect(pos.x.toInt(), pos.y.toInt(), (pos.x + it.size.width).toInt(), (pos.y + it.size.height).toInt())
                 }
                 onLaunch(app.key, b)
             }
+            .reorderable(
+                index, count, Orientation.Vertical, extentPx, reorderState,
+                onMove = onMove,
+                onLongPressNoMove = { onRowOptions(app.key) },
+            )
             // The scroller's side gets the wider gap.
             .padding(
                 start = if (leftHanded) ScrollerWidth + 16.dp else 24.dp,
@@ -260,7 +305,7 @@ private fun FavouriteRow(
                 top = 8.dp, bottom = 8.dp,
             ),
     ) {
-        Text(app.label, color = Color.White, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = homeShadow())
+        Text(app.label, color = tokens.text, fontFamily = RewindTheme.current.body, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = homeShadow())
         if (preview != null) {
             Row(
                 Modifier.fillMaxWidth().padding(top = 2.dp),
@@ -269,7 +314,7 @@ private fun FavouriteRow(
             ) {
                 Text(
                     previewLine(preview),
-                    color = Color.White.copy(alpha = HomeSecondaryTextAlpha), fontSize = 14.sp, style = homeShadow(),
+                    color = tokens.textMuted, fontFamily = RewindTheme.current.body, fontSize = 14.sp, style = homeShadow(),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).testTag(app.key.previewTag())
                         .graphicsLayer { translationX = previewDrag / 2f }
@@ -297,7 +342,7 @@ private fun FavouriteRow(
                         },
                 )
                 if (preview.count > 1) {
-                    Text("+${preview.count - 1}", color = Color.White.copy(alpha = HomeSecondaryTextAlpha), fontSize = 12.sp, style = homeShadow())
+                    Text("+${preview.count - 1}", color = tokens.textMuted, fontFamily = RewindTheme.current.body, fontSize = 12.sp, style = homeShadow())
                 }
             }
         }

@@ -12,7 +12,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,6 +33,9 @@ import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.defaultConfig
 import net.cybercoretech.rewind.pages.HomeUiState
+import net.cybercoretech.rewind.theme.BuiltInPacks
+import net.cybercoretech.rewind.theme.ThemePack
+import net.cybercoretech.rewind.theme.ui.PackLoad
 
 private const val TAG = "Rewind"
 internal const val CORRUPT_NOTICE = "Your layout file couldn't be read, so Rewind started fresh. The old file was kept."
@@ -48,6 +53,10 @@ internal const val SAVE_FAILED_NOTICE = "Your layout couldn't be saved."
  * first catalog snapshot burst has been quiet for [pruneQuietMs] the config is pruned once (per view model) with
  * [pruneUninstalled]. The quiet period stands in for "a snapshot arrived for every profile": the catalog does not
  * say how many profiles to expect, and [InstalledCheck] keeps items of profiles whose snapshot is still missing.
+ *
+ * Theme: [packs] loads a pack by id (the app passes the asset-backed catalog). The pack is re-loaded whenever
+ * [RewindConfig.packId] changes; a failed load applies Plain and sets a notice made by [packNotice] (the app
+ * resolves the string resource there, since this class has no Context).
  */
 class HomeViewModel(
     private val store: ConfigStore,
@@ -55,16 +64,26 @@ class HomeViewModel(
     private val defaults: DefaultAppsResolver,
     private val launcher: AppLauncher,
     private val installed: InstalledCheck,
+    private val packs: (String) -> PackLoad,
+    private val packNotice: (failedId: String) -> String,
     private val io: CoroutineDispatcher,
     private val pruneQuietMs: Long = 500,
 ) : ViewModel() {
     private val _state = MutableStateFlow<HomeUiState?>(null)
     val state: StateFlow<HomeUiState?> = _state
 
+    private val _catalogEvents = MutableSharedFlow<CatalogEvent>(extraBufferCapacity = Int.MAX_VALUE)
+
+    /** Every catalog event as it arrives (even before the first load); the themed icon cache drops what it makes stale. */
+    val catalogEvents: SharedFlow<CatalogEvent> = _catalogEvents
+
     private var catalogState = CatalogState()
     /** False after an unreadable file: it was left untouched and must stay that way. */
     @Volatile private var persist = true
     private var pruned = false
+    /** The pack id [pack] was loaded for; null before the first publish. */
+    private var packId: String? = null
+    private var pack: ThemePack = BuiltInPacks.PLAIN
     private var pruneJob: Job? = null
     /** The newest config not yet written; a signal wakes the saves loop. Not a channel of configs: an element handed to a suspended receiver would be lost if the scope is cancelled first. */
     private val pending = AtomicReference<RewindConfig?>(null)
@@ -120,15 +139,28 @@ class HomeViewModel(
     private class Startup(val config: RewindConfig, val notice: String?, val save: Boolean, val persist: Boolean = true)
 
     private fun publish(config: RewindConfig, notice: String? = _state.value?.notice) {
+        var shownNotice = notice
+        if (config.packId != packId) {
+            packId = config.packId
+            when (val load = packs(config.packId)) {
+                is PackLoad.Ok -> pack = load.pack
+                is PackLoad.Fallback -> {
+                    pack = BuiltInPacks.PLAIN
+                    shownNotice = listOfNotNull(shownNotice, packNotice(load.failedId)).joinToString(" ")
+                }
+            }
+        }
         _state.value = HomeUiState(
             config = config,
             apps = catalogState.entries,
             visible = catalogState.visibleApps(Locale.getDefault()),
-            notice = notice,
+            notice = shownNotice,
+            pack = pack,
         )
     }
 
     private fun onEvent(event: CatalogEvent) {
+        _catalogEvents.tryEmit(event)
         val current = _state.value ?: return
         catalogState = catalogState.reduce(event)
         val next = current.config.reconcile(event, catalogState)

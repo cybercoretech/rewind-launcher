@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Color
+import net.cybercoretech.rewind.theme.ui.RewindTheme
 import kotlin.math.roundToInt
 import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.model.AppItem
@@ -250,7 +250,7 @@ fun GridPage(
                     ghost = { size ->
                         when (dragged) {
                             is AppItem -> AppImage(dragged.key, size, icons)
-                            is FolderItem -> Box(Modifier.size(size).background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(size * 0.22f)))
+                            is FolderItem -> Box(Modifier.size(size).background(RewindTheme.current.tokens.text.copy(alpha = 0.12f), RoundedCornerShape(size * 0.22f)))
                         }
                     },
                     ownCell = dragged.cell,

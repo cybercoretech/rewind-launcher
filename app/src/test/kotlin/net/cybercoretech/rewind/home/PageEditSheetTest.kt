@@ -14,6 +14,7 @@ import net.cybercoretech.rewind.model.Page
 import net.cybercoretech.rewind.model.PageType
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.convertPage
+import net.cybercoretech.rewind.model.movePage
 import net.cybercoretech.rewind.model.removePage
 import net.cybercoretech.rewind.model.setHome
 import net.cybercoretech.rewind.model.setShowDock
@@ -39,14 +40,22 @@ class PageEditSheetTest {
     private var addApp = 0
     private var wallpaper = 0
     private var settings = 0
+    private var theme = 0
     private var dismissed = 0
 
     private fun show(config: RewindConfig, pageId: String) = rule.setContent {
         PageEditSheet(
             config = config, pageId = pageId,
             onApply = { ops += it },
-            onAddApp = { addApp++ }, onWallpaper = { wallpaper++ }, onSettings = { settings++ }, onDismiss = { dismissed++ },
+            onAddApp = { addApp++ }, onWallpaper = { wallpaper++ }, onSettings = { settings++ }, onTheme = { theme++ }, onDismiss = { dismissed++ },
         )
+    }
+
+    @Test fun themeRowOpensPicker() {
+        show(two, "g")
+        rule.onNodeWithTag("sheet-theme").performClick()
+        assertEquals(1, theme)
+        assertEquals(1, dismissed)
     }
 
     @Test fun removeDisabledOnLastPage() {
@@ -93,6 +102,31 @@ class PageEditSheetTest {
     @Test fun makeHomeDisabledOnTheHomePage() {
         show(two, "l")
         rule.onNodeWithTag("sheet-home").assertIsNotEnabled()
+    }
+
+    @Test fun moveRowsDisabledAtEnds() {
+        show(two, "l")
+        rule.onNodeWithTag("sheet-move-left").assertIsNotEnabled()
+        rule.onNodeWithTag("sheet-move-right").assertIsEnabled()
+    }
+
+    @Test fun moveRightDisabledOnTheLastPage() {
+        show(two, "g")
+        rule.onNodeWithTag("sheet-move-right").assertIsNotEnabled()
+        rule.onNodeWithTag("sheet-move-left").assertIsEnabled()
+    }
+
+    @Test fun moveRightAndLeftCallMovePage() {
+        show(two, "l")
+        rule.onNodeWithTag("sheet-move-right").performClick()
+        assertEquals(two.movePage("l", 1), ops.single()(two))
+        assertEquals(1, dismissed)
+    }
+
+    @Test fun moveLeftCallsMovePage() {
+        show(two, "g")
+        rule.onNodeWithTag("sheet-move-left").performClick()
+        assertEquals(listOf("g", "l"), ops.single()(two).pages.map { it.id })
     }
 
     @Test fun addPageAddsSameTypeAfterThisOne() {

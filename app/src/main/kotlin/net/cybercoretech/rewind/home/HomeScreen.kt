@@ -6,13 +6,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarResult
@@ -29,7 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -47,6 +48,10 @@ import net.cybercoretech.rewind.model.Side
 import net.cybercoretech.rewind.model.addFavourite
 import net.cybercoretech.rewind.model.firstFreeCell
 import net.cybercoretech.rewind.model.removeFavourite
+import net.cybercoretech.rewind.model.removeFromDock
+import net.cybercoretech.rewind.model.addToDock
+import net.cybercoretech.rewind.model.moveInDock
+import net.cybercoretech.rewind.model.moveFavourite
 import net.cybercoretech.rewind.model.placeApp
 import net.cybercoretech.rewind.onboarding.OnboardingScreen
 import net.cybercoretech.rewind.onboarding.PlatformAccess
@@ -63,7 +68,19 @@ import net.cybercoretech.rewind.pages.grid.toOp
 import net.cybercoretech.rewind.pages.list.ListPage
 import net.cybercoretech.rewind.pages.list.SwipeDir
 import net.cybercoretech.rewind.pages.rememberPageHostState
+import net.cybercoretech.rewind.settings.IconChooser
 import net.cybercoretech.rewind.settings.SettingsScreen
+import net.cybercoretech.rewind.settings.ThemePicker
+import net.cybercoretech.rewind.theme.BuiltInPacks
+import net.cybercoretech.rewind.theme.ThemePack
+import net.cybercoretech.rewind.apps.icons.IconPack
+import net.cybercoretech.rewind.model.IconChoice
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import net.cybercoretech.rewind.theme.ui.RewindTheme
+import net.cybercoretech.rewind.theme.ui.packBackdrop
+import net.cybercoretech.rewind.theme.ui.rememberReducedMotion
 
 /** What the home screen asks of the app: the view model's operations and the activity's wallpaper launch. */
 class HomeActions(
@@ -76,12 +93,11 @@ class HomeActions(
     val dismissPreview: (String) -> Unit = {},
     /** Opens the system wallpaper chooser; false when nothing could handle it. */
     val openWallpaperChooser: () -> Boolean,
+    /** The installed icon packs; blocking, so the screen calls it off the main thread. */
+    val installedIconPacks: () -> List<IconPack> = { emptyList() },
+    /** The packs the theme picker lists (Plain first); blocking, called off the main thread. */
+    val themePacks: () -> List<ThemePack> = { listOf(BuiltInPacks.PLAIN) },
 )
-
-/** Opacity of the black scrim over the wallpaper; the contrast test pins it against a white wallpaper. */
-const val HomeScrimAlpha = 0.6f
-
-private val WallpaperScrim = Color.Black.copy(alpha = HomeScrimAlpha)
 
 /**
  * The whole home screen: the pages over the wallpaper, and on top of them, one at a time, the app drawer
@@ -103,6 +119,26 @@ fun HomeScreen(
     access: PlatformAccess? = null,
 ) {
     val config = ui.config
+    RewindTheme(ui.pack, config.plainFont, rememberReducedMotion(config.reducedMotion)) {
+        // The body font is the default for every Text; display-font spots set theirs explicitly.
+        ProvideTextStyle(LocalTextStyle.current.merge(TextStyle(fontFamily = RewindTheme.current.body))) {
+            HomeContent(ui, previews, icons, actions, modifier, homePressed, closeFolderSignal, access)
+        }
+    }
+}
+
+@Composable
+private fun HomeContent(
+    ui: HomeUiState,
+    previews: Map<String, NotificationPreview>,
+    icons: IconLoader,
+    actions: HomeActions,
+    modifier: Modifier,
+    homePressed: Flow<Unit>,
+    closeFolderSignal: Int,
+    access: PlatformAccess?,
+) {
+    val config = ui.config
     val onboarding = access != null && !config.onboarded
     val pager = rememberPageHostState(config)
     val latestConfig by rememberUpdatedState(config)
@@ -115,8 +151,11 @@ fun HomeScreen(
     var sheetPageId by remember { mutableStateOf<String?>(null) }
     var pickerPageId by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var themeOpen by remember { mutableStateOf(false) }
+    var iconsOpen by remember { mutableStateOf(false) }
     // Long-pressed favourite (page id to app): its Remove / App info menu.
     var favMenu by remember { mutableStateOf<Pair<String, AppKey>?>(null) }
+    var dockMenu by remember { mutableStateOf<AppKey?>(null) }
     // Bumped on every open so a reopen during the exit animation gets a fresh drawer (empty query, own focus).
     var drawerGeneration by remember { mutableIntStateOf(0) }
     // Pages that show an overlay of their own (folder, item menu, picker, pinned list): the swipes pause meanwhile.
@@ -125,7 +164,7 @@ fun HomeScreen(
 
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || drawerOpen || onboarding ||
-        sheetPageId != null || drawerMenuKey != null || favMenu != null || settingsOpen
+        sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
 
@@ -148,12 +187,23 @@ fun HomeScreen(
             sheetPageId = null
             pickerPageId = null
             settingsOpen = false
+            themeOpen = false
+            iconsOpen = false
             pager.animateToHome(latestConfig)
         }
+    }
+    // Read off the main thread each time Settings or the chooser opens, so a pack installed meanwhile shows up.
+    val iconPacksWanted = settingsOpen || iconsOpen
+    val installedIconPacks by produceState<List<IconPack>?>(null, iconPacksWanted) {
+        if (iconPacksWanted) value = withContext(Dispatchers.IO) { runCatching { actions.installedIconPacks() }.getOrDefault(emptyList()) }
+    }
+    val themePacks by produceState(listOf(BuiltInPacks.PLAIN), themeOpen) {
+        if (themeOpen) value = withContext(Dispatchers.IO) { runCatching { actions.themePacks() }.getOrDefault(listOf(BuiltInPacks.PLAIN)) }
     }
     fun say(text: String) { scope.launch { snackbar.showSnackbar(text) } }
     val pageFull = stringResource(R.string.page_full)
     val favouritesFull = stringResource(R.string.favourites_full)
+    val dockFull = stringResource(R.string.dock_full)
     val wallpaperFailed = stringResource(R.string.wallpaper_failed)
     val pageRemoved = stringResource(R.string.page_removed)
     val pageChanged = stringResource(R.string.page_changed)
@@ -164,7 +214,7 @@ fun HomeScreen(
         drawerOpen = true
     }
 
-    Box(modifier.fillMaxSize().testTag("home-root").background(WallpaperScrim)) {
+    Box(modifier.fillMaxSize().testTag("home-root").packBackdrop(RewindTheme.current)) {
         PageHost(
             state = ui,
             pagerState = pager,
@@ -175,6 +225,8 @@ fun HomeScreen(
             onSwipeDown = { openDrawer(search = true) },
             swipeEnabled = !overlayOpen,
             pagingEnabled = !overlayOpen,
+            onMoveDock = { from, to -> actions.apply { it.moveInDock(from, to) } },
+            onDockOptions = { dockMenu = it },
         ) { page ->
             when (val content = page.content) {
                 is ListContent -> ListPage(
@@ -194,8 +246,10 @@ fun HomeScreen(
                     leftHanded = config.scrollerSide == Side.LEFT,
                     onLongPressEmpty = { sheetPageId = page.id },
                     onRowOptions = { favMenu = page.id to it },
+                    onMoveFavourite = { from, to -> actions.apply { it.moveFavourite(page.id, from, to) } },
                     onDismissPreview = actions.dismissPreview,
                     onOverlayChange = { pageOverlay(page.id, it) },
+                    active = page.id == config.pages.getOrNull(pager.currentPage)?.id,
                 )
                 is GridContent -> GridPage(
                     content = content,
@@ -259,6 +313,11 @@ fun HomeScreen(
                     else actions.apply { it.addFavourite(favouritePage.id, key) }
                     closeAll()
                 })
+                if (key !in config.dock) add(MenuAction(stringResource(R.string.menu_add_dock), "drawer-menu-dock") {
+                    // The key is not in the dock here, so an unchanged config means it is full.
+                    if (config.addToDock(key) == config) say(dockFull) else actions.apply { it.addToDock(key) }
+                    closeAll()
+                })
                 if (currentGrid != null) add(MenuAction(stringResource(R.string.menu_add_page), "drawer-menu-page") {
                     val cell = firstFreeCell(currentGrid.content as GridContent)
                     if (cell == null) say(pageFull) else actions.apply { it.placeApp(currentGrid.id, key, cell) }
@@ -293,6 +352,23 @@ fun HomeScreen(
             )
         }
 
+        dockMenu?.let { key ->
+            ItemMenu(
+                title = ui.apps[key]?.label ?: "",
+                actions = listOf(
+                    MenuAction(stringResource(R.string.menu_remove_dock), "dock-menu-remove") {
+                        actions.apply { it.removeFromDock(key) }
+                        dockMenu = null
+                    },
+                    MenuAction(stringResource(R.string.menu_app_info), "dock-menu-info") {
+                        actions.appInfo(key)
+                        dockMenu = null
+                    },
+                ),
+                onDismiss = { dockMenu = null },
+            )
+        }
+
         sheetPageId?.let { id ->
             PageEditSheet(
                 config = config,
@@ -311,6 +387,7 @@ fun HomeScreen(
                 onAddApp = { pickerPageId = id },
                 onWallpaper = { if (!actions.openWallpaperChooser()) say(wallpaperFailed) },
                 onSettings = { settingsOpen = true },
+                onTheme = { themeOpen = true },
                 onDismiss = { sheetPageId = null },
             )
         }
@@ -321,6 +398,23 @@ fun HomeScreen(
             onClose = { settingsOpen = false },
             isListenerEnabled = access?.isListenerEnabled,
             onOpenListenerSettings = access?.openListenerSettings,
+            installedIconPacks = installedIconPacks,
+            onOpenTheme = { themeOpen = true },
+            onOpenIcons = { iconsOpen = true },
+        )
+
+        if (themeOpen) ThemePicker(
+            packs = themePacks,
+            selectedId = config.packId,
+            onPick = { id -> actions.apply { it.copy(packId = id) } },
+            onClose = { themeOpen = false },
+        )
+
+        if (iconsOpen) IconChooser(
+            installed = installedIconPacks.orEmpty(),
+            choice = IconChoice.parse(config.iconChoice) ?: IconChoice.Rewind,
+            onPick = { choice -> actions.apply { it.copy(iconChoice = choice.encode()) } },
+            onClose = { iconsOpen = false },
         )
 
         if (access != null && onboarding) OnboardingScreen(

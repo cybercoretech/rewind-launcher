@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "beveled",
+  "name": "Beveled",
+  "palette": {
+    "background": "#004c4c",
+    "surface": "#c0c0c0",
+    "surfaceText": "#000000",
+    "text": "#ffffff",
+    "textMuted": "#e0e0e0",
+    "accent": "#ffff00",
+    "accentAlt": "#000080",
+    "glow": "#000000"
+  },
+  "fonts": { "display": "silkscreen", "body": "system" },
+  "icons": {
+    "frame": "bevel",
+    "tile": "#c0c0c0",
+    "tileAlpha": 1.0,
+    "glyph": ["#000080", "#008080"],
+    "scanlines": false
+  },
+  "surface": { "effect": "none", "panel": "bevel" },
+  "motion": { "page": "slide", "scroller": "block", "cursor": false },
+  "indicator": "counter"
+}

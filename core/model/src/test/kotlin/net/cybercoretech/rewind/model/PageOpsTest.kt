@@ -125,6 +125,22 @@ class PageOpsTest {
         assertEquals(listOf(key(1), key(2)), c.setDock(listOf(key(1), key(2), key(1))).dock)
     }
 
+    @Test fun dockOps() {
+        val c = cfg(list("a"), dock = listOf(key(0), key(1), key(2)))
+        assertEquals(listOf(key(0), key(1), key(2), key(3)), c.addToDock(key(3)).dock)
+        assertSame(c, c.addToDock(key(1)))
+        val full = cfg(list("a"), dock = (0 until 5).map(::key))
+        assertSame(full, full.addToDock(key(9)))
+        assertEquals(listOf(key(0), key(2)), c.removeFromDock(key(1)).dock)
+        assertSame(c, c.removeFromDock(key(9)))
+        assertEquals(listOf(key(1), key(2), key(0)), c.moveInDock(0, 9).dock)
+        assertEquals(listOf(key(2), key(0), key(1)), c.moveInDock(2, -4).dock)
+        assertSame(c, c.moveInDock(1, 1))
+        assertEquals(listOf(key(2), key(0), key(1)), c.moveInDock(7, 0).dock)
+        val empty = cfg(list("a"))
+        assertSame(empty, empty.moveInDock(0, 1))
+    }
+
     @Test fun mixedOpsKeepConfigValid() {
         val rnd = Random(42)
         var c = defaultConfig((0 until 8).map(::key))

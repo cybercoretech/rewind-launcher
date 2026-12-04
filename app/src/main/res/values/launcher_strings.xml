@@ -8,10 +8,13 @@
     <string name="sheet_add_page">Add page</string>
     <string name="sheet_remove_page">Remove page</string>
     <string name="sheet_make_home">Make home</string>
+    <string name="sheet_move_left">Move page left</string>
+    <string name="sheet_move_right">Move page right</string>
     <string name="sheet_show_dock">Show dock</string>
     <string name="sheet_hide_dock">Hide dock</string>
     <string name="sheet_wallpaper">Wallpaper</string>
     <string name="sheet_settings">Settings</string>
+    <string name="sheet_theme">Theme</string>
 
     <string name="menu_add_favourite">Add to favourites</string>
     <string name="menu_add_page">Add to this page</string>
@@ -19,9 +22,12 @@
     <string name="page_removed">Page removed</string>
     <string name="page_changed">Page changed</string>
     <string name="undo">Undo</string>
+    <string name="menu_add_dock">Add to dock</string>
+    <string name="menu_remove_dock">Remove from dock</string>
     <string name="menu_app_info">App info</string>
     <string name="page_full">This page is full</string>
     <string name="favourites_full">Favourites are full</string>
+    <string name="dock_full">The dock is full (5 apps)</string>
 
     <string name="wallpaper_chooser_title">Wallpaper</string>
     <string name="wallpaper_failed">Couldn\'t open the wallpaper picker</string>
@@ -35,6 +41,14 @@
     <string name="settings_side_left">Left</string>
     <string name="settings_side_right">Right</string>
     <string name="settings_grid_labels">Show grid labels</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_icons">Icons</string>
+    <string name="settings_reduce_motion">Reduce motion</string>
+    <string name="settings_plain_font">Plain font</string>
+    <string name="icons_rewind">Rewind</string>
+    <string name="icons_system">System</string>
+    <string name="pack_selected">Selected</string>
+    <string name="overlay_close">Close</string>
     <string name="settings_favourites_limit">Favourites limit</string>
     <string name="settings_limit_less">Fewer favourites</string>
     <string name="settings_limit_more">More favourites</string>
@@ -42,6 +56,8 @@
     <string name="settings_previews">Notification previews</string>
     <string name="settings_previews_on">On</string>
     <string name="settings_previews_off">Off</string>
+
+    <string name="pack_fallback_notice">Theme \"%1$s\" couldn\'t be loaded, so Plain is used.</string>
 
     <string name="onboarding_home_title">Make Rewind your home screen</string>
     <string name="onboarding_home_body">Android will ask you to confirm. You can change this any time in system settings.</string>

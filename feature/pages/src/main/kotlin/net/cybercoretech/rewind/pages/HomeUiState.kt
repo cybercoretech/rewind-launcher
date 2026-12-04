@@ -3,6 +3,8 @@ package net.cybercoretech.rewind.pages
 import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.theme.BuiltInPacks
+import net.cybercoretech.rewind.theme.ThemePack
 
 /**
  * What the home screen draws. Lives in `:feature:pages` (not `:app`) because [PageHost] consumes it and the
@@ -16,4 +18,6 @@ data class HomeUiState(
     val visible: List<AppEntry>,
     /** A one-line message for the top of the home page (e.g. the layout file was unreadable), or null. */
     val notice: String?,
+    /** The theme pack in force (already loaded and valid); Plain until a pack is applied. */
+    val pack: ThemePack = BuiltInPacks.PLAIN,
 )

@@ -32,6 +32,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.cybercoretech.rewind.search.waveOffset
+import net.cybercoretech.rewind.theme.ScrollerStyle
+import net.cybercoretech.rewind.theme.ui.RewindTheme
+import androidx.compose.foundation.background
 
 internal val ScrollerRowHeight = 22.dp
 internal val ScrollerWidth = 40.dp
@@ -49,6 +52,9 @@ private const val WAVE_RADIUS = 2.5f
  * window position; [onLift] gets the window position where the finger came up (not on cancel).
  * Once the finger moves 24 dp or more off the strip the letter freezes, so it can slide to the popup.
  * A haptic tick fires each time the touched letter changes.
+ *
+ * With [style] BLOCK nothing is displaced: the letter under the finger is drawn inverted instead (background
+ * colour on an accent block). [textColor] is the letters' colour; the drawer, on a sheet surface, passes its own.
  */
 @Composable
 fun WaveScroller(
@@ -57,7 +63,10 @@ fun WaveScroller(
     onLift: (window: Offset) -> Unit,
     modifier: Modifier = Modifier,
     leftHanded: Boolean = false,
+    style: ScrollerStyle = ScrollerStyle.WAVE,
+    textColor: Color = RewindTheme.current.tokens.text,
 ) {
+    val tokens = RewindTheme.current.tokens
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val freezePx = with(density) { FreezeDistance.toPx() }
@@ -121,14 +130,19 @@ fun WaveScroller(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         letters.forEachIndexed { i, letter ->
-            Box(Modifier.height(rowHeight).width(ScrollerWidth), contentAlignment = Alignment.Center) {
+            val inverted = style == ScrollerStyle.BLOCK && touchIndex?.let { (it + 0.5f).toInt().coerceIn(0, letters.lastIndex) } == i
+            Box(
+                Modifier.height(rowHeight).width(ScrollerWidth).then(if (inverted) Modifier.background(tokens.accent) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
                     letter.toString(),
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = if (inverted) tokens.background else textColor.copy(alpha = 0.85f),
                     fontSize = 13.sp,
                     modifier = Modifier.testTag("letter-$letter").graphicsLayer {
                         val t = touchIndex
-                        translationX = if (t == null) 0f else direction * waveOffset(i, t, amplitudePx, WAVE_RADIUS)
+                        translationX = if (t == null || style == ScrollerStyle.BLOCK) 0f
+                        else direction * waveOffset(i, t, amplitudePx, WAVE_RADIUS)
                     },
                 )
             }

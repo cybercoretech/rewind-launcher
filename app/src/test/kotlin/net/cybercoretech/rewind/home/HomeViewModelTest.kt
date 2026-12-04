@@ -28,10 +28,13 @@ import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.defaultConfig
+import net.cybercoretech.rewind.theme.BuiltInPacks
+import net.cybercoretech.rewind.theme.ui.PackLoad
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -57,7 +60,7 @@ class HomeViewModelTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm(quietMs: Long = 500) = HomeViewModel(
+    private fun vm(quietMs: Long = 500, packs: (String) -> PackLoad = { PackLoad.Ok(BuiltInPacks.PLAIN) }) = HomeViewModel(
         store = store,
         catalog = object : AppCatalog { override val events = this@HomeViewModelTest.events },
         defaults = DefaultAppsResolver { listOf(dialer, sms) },
@@ -67,6 +70,8 @@ class HomeViewModelTest {
             override fun uninstall(key: AppKey) = Unit
         },
         installed = InstalledCheck { pkg, user -> (pkg to user) in installed },
+        packs = packs,
+        packNotice = { "Theme \"$it\" couldn't be loaded, so Plain is used." },
         io = dispatcher,
         pruneQuietMs = quietMs,
     )
@@ -190,5 +195,44 @@ class HomeViewModelTest {
         owner.clear() // before the saves loop ran
         runCurrent()
         assertEquals(5, loaded().favouritesLimit)
+    }
+
+    @Test fun brokenPackFallsBackWithNotice() = scope.runTest {
+        val vm = vm(packs = { PackLoad.Fallback(BuiltInPacks.PLAIN, "phosphor", "x") })
+        runCurrent()
+        val state = vm.state.value!!
+        assertEquals(BuiltInPacks.PLAIN, state.pack)
+        assertTrue("notice names the pack: ${state.notice}", state.notice!!.contains("phosphor"))
+    }
+
+    @Test fun packReloadsOnlyWhenThePackIdChanges() = scope.runTest {
+        val asked = mutableListOf<String>()
+        val vm = vm(packs = { id -> asked += id; PackLoad.Ok(BuiltInPacks.PLAIN) })
+        runCurrent()
+        assertEquals(listOf("neon-grid"), asked)
+        vm.apply { it.copy(showGridLabels = !it.showGridLabels) }
+        assertEquals(listOf("neon-grid"), asked)
+        vm.apply { it.copy(packId = "phosphor") }
+        assertEquals(listOf("neon-grid", "phosphor"), asked)
+    }
+
+    @Test fun dismissedFallbackNoticeStaysDismissedUntilThePackChangesAgain() = scope.runTest {
+        val vm = vm(packs = { PackLoad.Fallback(BuiltInPacks.PLAIN, it, "x") })
+        runCurrent()
+        vm.dismissNotice()
+        vm.apply { it.copy(showGridLabels = !it.showGridLabels) }
+        assertNull(vm.state.value!!.notice)
+        vm.apply { it.copy(packId = "beveled") }
+        assertTrue(vm.state.value!!.notice!!.contains("beveled"))
+    }
+
+    @Test fun corruptConfigAndPackFallbackNoticesAreJoined() = scope.runTest {
+        File(tmp.root, "files/config.json").writeText("{ not json")
+        val vm = vm(packs = { PackLoad.Fallback(BuiltInPacks.PLAIN, it, "x") })
+        runCurrent()
+        val notice = vm.state.value!!.notice!!
+        assertTrue(notice, notice.startsWith(CORRUPT_NOTICE))
+        assertTrue(notice, notice.endsWith("Theme \"neon-grid\" couldn't be loaded, so Plain is used."))
+        assertTrue(notice, notice.contains("$CORRUPT_NOTICE Theme"))
     }
 }

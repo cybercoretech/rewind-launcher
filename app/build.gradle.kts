@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("io.github.takahirom.roborazzi")
 }
 val releaseStoreFile = System.getenv("REWIND_RELEASE_STORE_FILE")
 val releaseStorePassword = System.getenv("REWIND_RELEASE_STORE_PASSWORD")
@@ -68,6 +69,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:apps"))
     implementation(project(":feature:pages"))
+    implementation(project(":feature:theme"))
     implementation(composeBom)
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.11.0")
@@ -77,6 +79,9 @@ dependencies {
     testImplementation("androidx.test:core:1.7.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     testImplementation(composeBom)
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.81.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.81.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.81.0")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
