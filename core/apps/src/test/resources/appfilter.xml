@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Vendored from Ghostdeck 34bb178:app/src/test/resources/appfilter.xml -->
 <resources>
     <iconback img1="back" />
     <scale factor="0.8" />
