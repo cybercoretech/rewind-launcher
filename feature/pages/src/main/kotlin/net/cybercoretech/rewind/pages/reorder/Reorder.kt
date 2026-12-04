@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,9 +31,18 @@ class ReorderState {
     private var delta by mutableFloatStateOf(0f)
     private var extent by mutableFloatStateOf(1f)
     private var count by mutableStateOf(0)
+    private val extents = HashMap<Int, Float>()
+
+    /** Each item reports its measured size along the axis, so rows of different heights are walked by their own extent. */
+    internal fun report(index: Int, itemExtentPx: Float) {
+        if (itemExtentPx > 0f) extents[index] = itemExtentPx
+    }
+
+    private fun extentOf(index: Int): Float = extents[index] ?: extent
 
     internal fun begin(index: Int, itemExtentPx: Float, itemCount: Int) {
         extent = itemExtentPx.coerceAtLeast(1f)
+        extents.putIfAbsent(index, extent)
         count = itemCount
         delta = 0f
         dragging = index
@@ -44,7 +54,23 @@ class ReorderState {
 
     internal fun delta(): Float = delta
 
-    internal fun target(): Int? = dragging?.let { (it + (delta / extent).roundToInt()).coerceIn(0, (count - 1).coerceAtLeast(0)) }
+    /**
+     * Walks the items from the dragged one in the drag direction, stepping over one when at least half of its own
+     * extent is covered by the remaining [delta]; clamped to the list.
+     */
+    internal fun target(): Int? = dragging?.let { from ->
+        val last = (count - 1).coerceAtLeast(0)
+        var pos = from.coerceIn(0, last)
+        var remaining = abs(delta)
+        val step = if (delta >= 0f) 1 else -1
+        while (pos + step in 0..last) {
+            val e = extentOf(pos + step)
+            if (remaining < e / 2f) break
+            remaining -= e
+            pos += step
+        }
+        pos
+    }
 
     internal fun end() {
         dragging = null
@@ -55,10 +81,11 @@ class ReorderState {
     fun offsetFor(index: Int): Float {
         val from = dragging ?: return 0f
         val to = target() ?: return 0f
+        val shift = extentOf(from)
         return when {
             index == from -> delta
-            from < to && index in (from + 1)..to -> -extent
-            from > to && index in to until from -> extent
+            from < to && index in (from + 1)..to -> -shift
+            from > to && index in to until from -> shift
             else -> 0f
         }
     }
@@ -68,8 +95,8 @@ class ReorderState {
 fun rememberReorderState(): ReorderState = remember { ReorderState() }
 
 /**
- * Long press to lift the item at [index], then drag along [axis]. The target slot is
- * `(index + round(delta / itemExtentPx)).coerceIn(0, count - 1)`; on release [onMove] reports a changed slot, and a
+ * Long press to lift the item at [index], then drag along [axis]. The target slot walks the
+ * measured extents of the items from [index] until the delta is used up (an item is passed once half of it is covered); on release [onMove] reports a changed slot, and a
  * release that barely moved ([onLongPressNoMove]) means the long press itself was the gesture.
  * Place it inside the item's own click/swipe handling, so it sees the events first, and before any padding so the
  * lifted background covers the whole item.
@@ -90,6 +117,7 @@ fun Modifier.reorderable(
     val currentExtent by rememberUpdatedState(itemExtentPx)
     val currentIndex by rememberUpdatedState(index)
     val vertical = axis == Orientation.Vertical
+    SideEffect { state.report(index, itemExtentPx) }
     // A row that leaves composition mid-drag must not leave the list shifted.
     DisposableEffect(state) { onDispose { if (state.dragging == currentIndex) state.end() } }
     this
