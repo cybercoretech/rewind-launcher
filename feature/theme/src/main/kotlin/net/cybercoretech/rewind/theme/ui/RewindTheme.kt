@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.theme.ui
 
+import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import net.cybercoretech.rewind.theme.BuiltInPacks
 import net.cybercoretech.rewind.theme.Contrast
 import net.cybercoretech.rewind.theme.PackFont
@@ -107,6 +109,18 @@ internal fun PackFont.family(): FontFamily = when (this) {
     PackFont.ORBITRON -> orbitron
     PackFont.EXO2 -> exo2
     PackFont.SILKSCREEN -> silkscreen
+}
+
+/**
+ * Loads every bundled pack font into Compose's shared typeface cache. Resource fonts otherwise load on the main
+ * thread the first time text uses them; call this off the main thread early in start-up so the first frame (and a
+ * later pack switch) finds them ready. Returns the fonts that loaded.
+ */
+suspend fun preloadPackFonts(context: Context): List<PackFont> {
+    val resolver = createFontFamilyResolver(context.applicationContext)
+    return PackFont.entries.filter { it != PackFont.SYSTEM }.filter { font ->
+        runCatching { resolver.preload(font.family()) }.isSuccess
+    }
 }
 
 private const val CONTROL_MIN_RATIO = 3.0

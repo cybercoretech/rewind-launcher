@@ -13,6 +13,7 @@ import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.IconChoice
 import net.cybercoretech.rewind.theme.ui.bundledPack
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -239,5 +240,68 @@ class ThemedIconsTest {
         assertEquals(3, systemCalls)
         t.icon(AppKey("a", "A", 0L), 32) // evicted by c
         assertEquals(4, systemCalls)
+    }
+
+    @Test
+    fun refreshRolesSwapsTheGlyphWhenTheDefaultAppChanges() {
+        var roles = mapOf("phone" to "p")
+        val t = ThemedIcons({ _, _ -> ColorDrawable(SENTINEL) }, { ColorDrawable(Color.WHITE) }, emptyMap(), { roles }, null)
+        t.select(neon, IconChoice.Rewind)
+        assertEquals("q is not the dialer yet", SENTINEL, t.icon(qKey, 96)!!.px(48, 48))
+        val before = t.generation.value
+
+        roles = mapOf("phone" to "q")
+        assertTrue(t.refreshRoles())
+
+        assertTrue("on-screen icons are told to reload", t.generation.value > before)
+        assertTrue("q now gets the phone glyph", t.icon(qKey, 96)!!.px(48, 48) != SENTINEL)
+        assertEquals("p lost it", SENTINEL, t.icon(pKey, 96)!!.px(48, 48))
+    }
+
+    @Test
+    fun refreshRolesWithNoChangeKeepsTheCache() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        val first = t.icon(pKey, 96)
+        val before = t.generation.value
+        assertFalse(t.refreshRoles())
+        assertEquals(before, t.generation.value)
+        assertSame(first, t.icon(pKey, 96))
+    }
+
+    @Test
+    fun theFilterIsReadOnlyWhenTheFirstIconNeedsIt() {
+        var reads = 0
+        val t = ThemedIcons(
+            system = { _, _ -> ColorDrawable(SENTINEL) },
+            glyphDrawable = { ColorDrawable(Color.WHITE) },
+            filter = lazy { reads++; mapOf(("q" to "q.Main") to "rw_glyph_store") },
+            roles = { emptyMap() },
+            external = null,
+        )
+        t.select(neon, IconChoice.Rewind)
+        assertEquals("not at start-up", 0, reads)
+        assertTrue(t.icon(qKey, 96)!!.px(48, 48) != SENTINEL)
+        t.icon(pKey, 96)
+        assertEquals(1, reads)
+    }
+
+    @Test
+    fun aRenderThatStraddlesAnInvalidationIsNotCached() {
+        lateinit var t: ThemedIcons
+        var invalidateDuringRender = true
+        t = ThemedIcons(
+            { _, _ ->
+                systemCalls++
+                // Another thread drops the cache while this icon is being drawn.
+                if (invalidateDuringRender) t.invalidate(0L, "p")
+                ColorDrawable(SENTINEL)
+            },
+            { null }, emptyMap(), { emptyMap() }, null,
+        )
+        t.select(neon, IconChoice.System)
+        assertNotNull("the caller still gets its icon", t.icon(pKey, 32))
+        invalidateDuringRender = false
+        t.icon(pKey, 32)
+        assertEquals("the straddling render was not kept, so it is drawn again", 2, systemCalls)
     }
 }

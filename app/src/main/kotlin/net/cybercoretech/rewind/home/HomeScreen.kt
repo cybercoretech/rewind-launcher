@@ -199,8 +199,9 @@ private fun HomeContent(
     val installedIconPacks by produceState<List<IconPack>?>(null, iconPacksWanted) {
         if (iconPacksWanted) value = withContext(Dispatchers.IO) { runCatching { actions.installedIconPacks() }.getOrDefault(emptyList()) }
     }
-    val themePacks by produceState(listOf(BuiltInPacks.PLAIN), themeOpen) {
-        if (themeOpen) value = withContext(Dispatchers.IO) { runCatching { actions.themePacks() }.getOrDefault(listOf(BuiltInPacks.PLAIN)) }
+    // Built-in packs don't change while the launcher runs: read once at start, so the picker opens complete.
+    val themePacks by produceState(listOf(BuiltInPacks.PLAIN)) {
+        value = withContext(Dispatchers.IO) { runCatching { actions.themePacks() }.getOrDefault(listOf(BuiltInPacks.PLAIN)) }
     }
     fun say(text: String) { scope.launch { snackbar.showSnackbar(text) } }
     val pageFull = stringResource(R.string.page_full)

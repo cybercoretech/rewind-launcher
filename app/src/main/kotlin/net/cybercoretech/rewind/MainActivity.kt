@@ -12,17 +12,23 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import net.cybercoretech.rewind.apps.AndroidAppCatalog
 import net.cybercoretech.rewind.apps.AndroidAppLauncher
 import net.cybercoretech.rewind.apps.AndroidDefaultApps
 import net.cybercoretech.rewind.apps.AndroidInstalledCheck
 import net.cybercoretech.rewind.apps.HomeRole
 import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
+import net.cybercoretech.rewind.catalog.CatalogEvent
 import net.cybercoretech.rewind.data.ConfigStore
 import net.cybercoretech.rewind.home.HomeActions
 import net.cybercoretech.rewind.home.HomeScreen
@@ -35,6 +41,7 @@ import net.cybercoretech.rewind.apps.icons.IconPackRepository
 import net.cybercoretech.rewind.model.IconChoice
 import net.cybercoretech.rewind.theme.ui.PackCatalog
 import net.cybercoretech.rewind.theme.ui.assetReader
+import net.cybercoretech.rewind.theme.ui.preloadPackFonts
 
 class MainActivity : ComponentActivity() {
     /** Fires when Home is pressed while this activity is already the top one. */
@@ -70,8 +77,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Pack fonts would otherwise load on the main thread the first time text uses them.
+        lifecycleScope.launch(Dispatchers.Default) { preloadPackFonts(applicationContext) }
         val themedIcons = themedIconsFor(applicationContext)
         val icons = ThemedIconLoader(themedIcons)
+        // A changed default app (dialer, browser ...) sends no event, so its glyph is re-checked on every resume.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) { withContext(Dispatchers.Default) { themedIcons.refreshRoles() } }
+        }
         val homeRole = HomeRole(this)
         val access = PlatformAccess(
             isHomeRoleHeld = homeRole::isHeld,
@@ -101,7 +114,15 @@ class MainActivity : ComponentActivity() {
             }
             // The window shows the system wallpaper; HomeScreen puts a subtle scrim over it.
             // Forward catalog events to the icon cache.
-            LaunchedEffect(Unit) { viewModel.catalogEvents.collect(themedIcons::invalidateFor) }
+            LaunchedEffect(Unit) {
+                viewModel.catalogEvents.collect { event ->
+                    themedIcons.invalidateFor(event)
+                    // Installing or removing an app can change which one is the default dialer, browser ...
+                    if (event is CatalogEvent.PackageUpserted || event is CatalogEvent.PackageRemoved) {
+                        withContext(Dispatchers.Default) { themedIcons.refreshRoles() }
+                    }
+                }
+            }
             state?.let { ui ->
                 // Selected during the first composition (and on every later change), so no icon is drawn in a stale pack or choice.
                 remember(ui.pack, ui.config.iconChoice) {
