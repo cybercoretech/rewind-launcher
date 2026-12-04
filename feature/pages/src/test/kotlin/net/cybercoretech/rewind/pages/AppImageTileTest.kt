@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.pages
 
+import net.cybercoretech.rewind.testing.Capturer
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

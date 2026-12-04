@@ -35,4 +35,29 @@ class ContrastTest {
     }
 
     @Test fun sheetAlphaUnchangedWithBlur() = assertEquals(0.64f, Contrast.sheetAlpha(0.64f, blurAvailable = true), 0f)
+
+    // scrimAlpha: Rewind addition.
+    private fun passesAt(a: Float, bg: Int, text: List<Pair<Int, Double>>) =
+        listOf(white, black).all { under -> text.all { (c, min) -> Contrast.ratio(c, Contrast.composite(bg, a, under)) >= min } }
+
+    @Test fun scrimAlphaIsTheFloorWhenTheFloorAlreadyPasses() {
+        assertEquals(0.6f, Contrast.scrimAlpha(black, listOf(white to 4.5))!!, 0f)
+        assertEquals(0.8f, Contrast.scrimAlpha(black, listOf(white to 4.5), floor = 0.8f)!!, 0f)
+    }
+
+    @Test fun scrimAlphaFindsTheLowestPassingStep() {
+        val text = listOf(0xC8C8C8 to 4.5)
+        val a = Contrast.scrimAlpha(0x101010, text)!!
+        assertTrue(a > 0.6f && a <= 0.95f)
+        assertTrue(passesAt(a, 0x101010, text))
+        assertTrue("one step lower must fail", !passesAt(a - 0.01f, 0x101010, text))
+    }
+
+    @Test fun scrimAlphaNeedsEveryTextColourToPass() {
+        val easy = Contrast.scrimAlpha(0x101010, listOf(white to 4.5))!!
+        val both = Contrast.scrimAlpha(0x101010, listOf(white to 4.5, 0xC8C8C8 to 4.5))!!
+        assertTrue("the harder colour raises the scrim: $easy -> $both", both > easy)
+    }
+
+    @Test fun scrimAlphaNullWhenEvenTheMaximumFails() = assertNull(Contrast.scrimAlpha(0x808080, listOf(0x777777 to 4.5)))
 }

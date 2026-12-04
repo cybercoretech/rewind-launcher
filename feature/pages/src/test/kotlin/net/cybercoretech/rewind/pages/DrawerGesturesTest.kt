@@ -45,9 +45,11 @@ class DrawerGesturesTest {
     private var up = 0
     private var down = 0
 
-    private fun show(content: PageContent, favourites: Int = 0) {
+    private var options = 0
+
+    private fun show(content: PageContent, favourites: Int = 0, dock: List<AppKey> = emptyList()) {
         val state = HomeUiState(
-            config = RewindConfig(pages = listOf(Page("p", content)), homePageId = "p"),
+            config = RewindConfig(pages = listOf(Page("p", content)), homePageId = "p", dock = dock),
             apps = many.associateBy { it.key },
             visible = many,
             notice = null,
@@ -57,10 +59,14 @@ class DrawerGesturesTest {
                 state = state,
                 onSwipeUp = { up++ },
                 onSwipeDown = { down++ },
+                onDockOptions = { options++ },
                 modifier = androidx.compose.ui.Modifier.testTag("host"),
             ) { page ->
                 when (val c = page.content) {
-                    is ListContent -> ListPage(c, state.apps, state.visible, emptyMap(), onLaunch = { _, _ -> }, onSwipeAction = { _, _ -> })
+                    is ListContent -> ListPage(
+                        c, state.apps, state.visible, emptyMap(), onLaunch = { _, _ -> }, onSwipeAction = { _, _ -> },
+                        onRowOptions = { options++ }, onMoveFavourite = { _, _ -> },
+                    )
                     is GridContent -> GridPage(c, state.apps, editing = false, onLaunch = { _, _ -> }, onOpenFolder = {}, onEditEvent = {})
                 }
             }
@@ -133,6 +139,49 @@ class DrawerGesturesTest {
         show(shortList())
         rule.onNodeWithTag("host").performTouchInput { swipeLeft() }
         rule.waitForIdle()
+        assertEquals(0, up)
+        assertEquals(0, down)
+    }
+
+    /** Long press, then a long vertical drag: a reorder lift, never a page swipe. */
+    private fun liftAndDragVertically(tag: String, dy: Float) {
+        rule.onNodeWithTag(tag).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 200)
+            repeat(6) { moveBy(androidx.compose.ui.geometry.Offset(0f, dy / 6)) }
+            up()
+        }
+        rule.waitForIdle()
+    }
+
+    @Test fun aPlainSwipeUpFromAFavouriteOpensTheDrawer() {
+        // Positive control for the next test: the same rows do pass a page swipe on to the drawer.
+        show(shortList())
+        rule.onNodeWithTag(many[1].key.rowTagForTest()).performTouchInput { swipeUp(startY = centerY, endY = centerY - 400f) }
+        rule.waitForIdle()
+        assertEquals(1, up)
+    }
+
+    @Test fun draggingALiftedFavouriteUpOrDownNeverOpensTheDrawer() {
+        show(shortList())
+        liftAndDragVertically(many[1].key.rowTagForTest(), -400f)
+        liftAndDragVertically(many[1].key.rowTagForTest(), 400f)
+        assertEquals(0, up)
+        assertEquals(0, down)
+    }
+
+    @Test fun aPlainSwipeUpFromTheDockOpensTheDrawer() {
+        // Positive control: the dock sits inside the swipe area.
+        show(GridContent(items = emptyList()), dock = many.take(3).map { it.key })
+        rule.onNodeWithTag(many[1].key.tileTag()).performTouchInput { swipeUp(startY = centerY, endY = centerY - 400f) }
+        rule.waitForIdle()
+        assertEquals(1, up)
+    }
+
+    @Test fun draggingALiftedDockIconUpOrDownNeverOpensTheDrawer() {
+        show(GridContent(items = emptyList()), dock = many.take(3).map { it.key })
+        liftAndDragVertically(many[1].key.tileTag(), -400f)
+        liftAndDragVertically(many[1].key.tileTag(), 300f)
         assertEquals(0, up)
         assertEquals(0, down)
     }

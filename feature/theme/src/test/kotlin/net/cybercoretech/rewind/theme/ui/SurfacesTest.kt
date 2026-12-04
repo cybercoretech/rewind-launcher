@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.theme.ui
 
+import net.cybercoretech.rewind.testing.Capturer
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.foundation.background
