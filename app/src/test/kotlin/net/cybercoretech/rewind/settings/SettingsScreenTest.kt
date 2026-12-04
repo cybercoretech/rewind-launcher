@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.model.DrawerStyle
 import net.cybercoretech.rewind.model.IconChoice
@@ -116,9 +117,9 @@ class SettingsScreenTest {
 
     @Test fun limitStepsWithinTheValidatedRange() {
         show()
-        rule.onNodeWithTag("settings-limit-plus").performClick()
+        rule.onNodeWithTag("settings-limit-plus").performScrollTo().performClick()
         assertEquals(13, ops.single()(base).favouritesLimit)
-        rule.onNodeWithTag("settings-limit-minus").performClick()
+        rule.onNodeWithTag("settings-limit-minus").performScrollTo().performClick()
         assertEquals(11, ops.last()(base).favouritesLimit)
         assertNull(ops.last()(base).validationError())
     }
