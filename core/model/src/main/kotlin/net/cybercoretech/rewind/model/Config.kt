@@ -34,6 +34,7 @@ data class RewindConfig(
     val iconChoice: String = "rewind",
     val reducedMotion: Boolean = false,
     val plainFont: Boolean = false,
+    val badges: BadgeSettings = BadgeSettings(),
 )
 
 sealed interface IconChoice {
@@ -76,6 +77,7 @@ fun RewindConfig.validationError(): String? {
     val ids = pages.map { it.id }
     ids.groupBy { it }.entries.firstOrNull { it.value.size > 1 }?.let { return "duplicate page id '${it.key}'" }
     if (IconChoice.parse(iconChoice) == null) return "iconChoice '$iconChoice' is not rewind, system or pack:<package>"
+    if (!isHexColor(badges.customColor)) return "badges.customColor '${badges.customColor}' is not #rrggbb"
     if (homePageId !in ids) return "homePageId '$homePageId' is not a page"
     for (page in pages) {
         val grid = page.content as? GridContent ?: continue
