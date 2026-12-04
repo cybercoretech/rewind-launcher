@@ -14,6 +14,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -66,7 +68,7 @@ fun PackPanel(
                         Modifier.fillMaxWidth().height(TITLE_BAR).background(t.accentAlt).padding(horizontal = 8.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        Text(title, color = t.text, fontFamily = theme.display)
+                        Text(title, color = t.text, fontFamily = theme.display, modifier = Modifier.semantics { heading() })
                     }
                 }
                 content()

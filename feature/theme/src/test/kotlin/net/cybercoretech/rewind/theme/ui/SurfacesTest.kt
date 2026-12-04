@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -134,6 +135,18 @@ class SurfacesTest {
         assertTrue("(118,78) ${px[118, 78]} should be dark $dark", close(px[118, 78], dark))
         // The 28 dp title bar sits inside the 2 dp bevel, so (4,4) is the accentAlt bar.
         assertTrue(close(px[4, 4], Color(0xFF000080)))
+    }
+
+    @Test
+    fun bevelTitleBarIsAHeading() {
+        cap.setContent {
+            RewindTheme(bundledPack("beveled"), plainFont = false, reducedMotion = false) {
+                PackPanel(Modifier.size(120.dp, 80.dp), title = "Settings") {}
+            }
+        }
+        rule.onNodeWithText("Settings").assert(
+            androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Heading),
+        )
     }
 
     private fun lerpTo(a: Color, b: Color) = Color((a.red + b.red) / 2, (a.green + b.green) / 2, (a.blue + b.blue) / 2)
