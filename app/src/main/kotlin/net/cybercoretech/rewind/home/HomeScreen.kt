@@ -24,6 +24,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
+import net.cybercoretech.rewind.theme.ui.badges.BadgeEnv
+import net.cybercoretech.rewind.theme.ui.badges.LocalBadges
 import net.cybercoretech.rewind.R
 import net.cybercoretech.rewind.apps.notifications.NotificationPreview
 import net.cybercoretech.rewind.model.AppKey
@@ -125,7 +129,13 @@ fun HomeScreen(
     RewindTheme(ui.pack, config.plainFont, rememberReducedMotion(config.reducedMotion)) {
         // The body font is the default for every Text; display-font spots set theirs explicitly.
         ProvideTextStyle(LocalTextStyle.current.merge(TextStyle(fontFamily = RewindTheme.current.body))) {
-            HomeContent(ui, previews, icons, actions, modifier, homePressed, closeFolderSignal, access)
+            // Every icon and List row reads its badge from here; no previews (no notification access) means no badges.
+            val badges = remember(config.badges, previews) {
+                BadgeEnv(config.badges) { key -> previews[NotificationPreviews.key(key.packageName, key.userSerial)]?.badgeCount ?: 0 }
+            }
+            CompositionLocalProvider(LocalBadges provides badges) {
+                HomeContent(ui, previews, icons, actions, modifier, homePressed, closeFolderSignal, access)
+            }
         }
     }
 }
