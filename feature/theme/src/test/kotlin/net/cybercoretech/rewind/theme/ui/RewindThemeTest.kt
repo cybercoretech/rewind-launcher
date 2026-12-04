@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.font.FontFamily
 import java.io.File
@@ -79,6 +80,27 @@ class RewindThemeTest {
         assertEquals(Color(0xFF000080), primary)
         // Snackbars use the inverse roles: panel surface, panel text, the visible accent for the action.
         assertEquals(listOf(Color(0xFFC0C0C0), Color(0xFF000000), Color(0xFF000080)), inverse)
+    }
+
+    @Test
+    fun beveledMenusAndDialogsUseThePanelGreyNotMaterialLavender() {
+        var containers = emptyList<Color>()
+        var secondary = Color.Unspecified
+        rule.setContent {
+            RewindTheme(bundledPack("beveled"), plainFont = false, reducedMotion = false) {
+                val c = MaterialTheme.colorScheme
+                containers = listOf(
+                    c.surfaceContainerLowest, c.surfaceContainerLow, c.surfaceContainer,
+                    c.surfaceContainerHigh, c.surfaceContainerHighest, c.surfaceVariant, c.surfaceBright, c.surfaceDim,
+                )
+                secondary = c.secondaryContainer
+            }
+        }
+        rule.waitForIdle()
+        // Menus (surfaceContainer), dialogs (surfaceContainerHigh) and sheets all sit on the grey panel.
+        containers.forEach { assertEquals(Color(0xFFC0C0C0), it) }
+        // Selected chips and switches: the visible control colour, faded onto the panel, never lavender.
+        assertEquals(Color(0xFF000080).copy(alpha = 0.2f).compositeOver(Color(0xFFC0C0C0)), secondary)
     }
 
     @Test

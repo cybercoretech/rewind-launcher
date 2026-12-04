@@ -11,6 +11,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
@@ -147,6 +148,18 @@ private fun rewindColorScheme(t: RewindTokens): ColorScheme {
             outline = t.surfaceText.copy(alpha = 0.6f),
             primary = control,
             onPrimary = t.surface,
+            // Menus, dialogs and sheets draw on the container roles: keep them on the panel, not M3 lavender.
+            surfaceVariant = t.surface,
+            surfaceBright = t.surface,
+            surfaceDim = t.surface,
+            surfaceContainerLowest = t.surface,
+            surfaceContainerLow = t.surface,
+            surfaceContainer = t.surface,
+            surfaceContainerHigh = t.surface,
+            surfaceContainerHighest = t.surface,
+            secondaryContainer = control.copy(alpha = 0.2f).compositeOver(t.surface),
+            onSecondaryContainer = t.surfaceText,
+            outlineVariant = t.surfaceText.copy(alpha = 0.3f),
             // Snackbars draw with the inverse roles.
             inverseSurface = t.surface,
             inverseOnSurface = t.surfaceText,
