@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,50 +58,53 @@ fun Dock(
     val moveRightLabel = stringResource(R.string.move_right)
     Row(modifier.testTag("dock").fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).height(68.dp)) {
         keys.forEachIndexed { index, key ->
-            var extentPx by remember { mutableFloatStateOf(0f) }
-            val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
-            Box(
-                Modifier.weight(1f).fillMaxSize()
-                    // The slot is the merged node, so it carries the tile's tag.
-                    .testTag(key.tileTag())
-                    .onGloballyPositioned { coords[0] = it }
-                    .onSizeChanged { extentPx = it.width.toFloat() }
-                    .semantics {
-                        // The click handler's long click is a no-op that only serves the pointer path (the options
-                        // open on release); this outer action wins for TalkBack's long click and opens them at once.
-                        onLongClick(label = optionsLabel) { onOptions(key); true }
-                        customActions = buildList {
-                            add(CustomAccessibilityAction(optionsLabel) { onOptions(key); true })
-                            if (index > 0) add(CustomAccessibilityAction(moveLeftLabel) { onMove(index, index - 1); true })
-                            if (index < keys.size - 1) add(CustomAccessibilityAction(moveRightLabel) { onMove(index, index + 1); true })
+            // Keyed by app, so a slot's remembered state (its icon, its measured width) moves with it on reorder.
+            key(key) {
+                var extentPx by remember { mutableFloatStateOf(0f) }
+                val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+                Box(
+                    Modifier.weight(1f).fillMaxSize()
+                        // The slot is the merged node, so it carries the tile's tag.
+                        .testTag(key.tileTag())
+                        .onGloballyPositioned { coords[0] = it }
+                        .onSizeChanged { extentPx = it.width.toFloat() }
+                        .semantics {
+                            // The click handler's long click is a no-op that only serves the pointer path (the options
+                            // open on release); this outer action wins for TalkBack's long click and opens them at once.
+                            onLongClick(label = optionsLabel) { onOptions(key); true }
+                            customActions = buildList {
+                                add(CustomAccessibilityAction(optionsLabel) { onOptions(key); true })
+                                if (index > 0) add(CustomAccessibilityAction(moveLeftLabel) { onMove(index, index - 1); true })
+                                if (index < keys.size - 1) add(CustomAccessibilityAction(moveRightLabel) { onMove(index, index + 1); true })
+                            }
                         }
-                    }
-                    // The long press belongs to the reorder gesture below, so the click handler claims it with a
-                    // no-op: otherwise releasing would count as a tap and launch the app.
-                    .combinedClickable(role = Role.Button, onLongClick = {}) {
-                        val bounds = coords[0]?.takeIf { it.isAttached }?.boundsInWindow()?.let {
-                            android.graphics.Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt())
+                        // The long press belongs to the reorder gesture below, so the click handler claims it with a
+                        // no-op: otherwise releasing would count as a tap and launch the app.
+                        .combinedClickable(role = Role.Button, onLongClick = {}) {
+                            val bounds = coords[0]?.takeIf { it.isAttached }?.boundsInWindow()?.let {
+                                android.graphics.Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt())
+                            }
+                            onLaunch(key, bounds)
                         }
-                        onLaunch(key, bounds)
-                    }
-                    .reorderable(
-                        index, keys.size, Orientation.Horizontal, extentPx, reorderState,
-                        onMove = onMove,
-                        onLongPressNoMove = { onOptions(key) },
-                    ),
-            ) {
-                AppIcon(
-                    key = key,
-                    label = apps[key]?.label ?: key.packageName.substringAfterLast('.'),
-                    iconSize = DOCK_ICON,
-                    showLabel = false,
-                    // Before the first catalog snapshot nothing is known, so nothing is dimmed.
-                    available = apps.isEmpty() || key in apps,
-                    icons = icons,
-                    onTap = {},
-                    interactive = false,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                        .reorderable(
+                            index, keys.size, Orientation.Horizontal, extentPx, reorderState,
+                            onMove = onMove,
+                            onLongPressNoMove = { onOptions(key) },
+                        ),
+                ) {
+                    AppIcon(
+                        key = key,
+                        label = apps[key]?.label ?: key.packageName.substringAfterLast('.'),
+                        iconSize = DOCK_ICON,
+                        showLabel = false,
+                        // Before the first catalog snapshot nothing is known, so nothing is dimmed.
+                        available = apps.isEmpty() || key in apps,
+                        icons = icons,
+                        onTap = {},
+                        interactive = false,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
     }
