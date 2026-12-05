@@ -55,11 +55,16 @@ data class RewindConfig(
 sealed interface IconChoice {
     data object Rewind : IconChoice
     data object System : IconChoice
+    /** Rewind's built-in Retro 80s (pixel) and Retro 90s (beveled) icons, in their own fixed colours. */
+    data object Retro80 : IconChoice
+    data object Retro90 : IconChoice
     data class External(val packageName: String) : IconChoice
 
     fun encode(): String = when (this) {
         Rewind -> "rewind"
         System -> "system"
+        Retro80 -> "retro80"
+        Retro90 -> "retro90"
         is External -> "pack:$packageName"
     }
 
@@ -67,6 +72,8 @@ sealed interface IconChoice {
         fun parse(s: String): IconChoice? = when {
             s == "rewind" -> Rewind
             s == "system" -> System
+            s == "retro80" -> Retro80
+            s == "retro90" -> Retro90
             s.startsWith("pack:") && s.length > 5 -> External(s.removePrefix("pack:"))
             else -> null
         }

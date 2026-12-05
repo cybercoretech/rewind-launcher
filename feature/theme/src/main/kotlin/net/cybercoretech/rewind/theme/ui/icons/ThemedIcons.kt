@@ -244,7 +244,7 @@ class ThemedIcons(
     private fun renderChoice(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap = when (val choice = sel.choice) {
         IconChoice.System -> drawn(systemIcon, size)
         is IconChoice.External -> renderExternal(sel, choice, key, size) ?: renderRewind(sel, key, systemIcon, size)
-        IconChoice.Rewind -> renderRewind(sel, key, systemIcon, size)
+        IconChoice.Rewind, IconChoice.Retro80, IconChoice.Retro90 -> renderRewind(sel, key, systemIcon, size)
     }
 
     private fun renderRewind(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap {
