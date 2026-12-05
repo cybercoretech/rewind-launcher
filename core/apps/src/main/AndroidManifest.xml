@@ -9,6 +9,11 @@
 
     <!-- Package visibility for resolving the role apps (Rewind glyph pack) and the installed icon packs. Keep in step with ROLE_INTENTS in RoleApps.kt. -->
     <queries>
+        <!-- Every app with a home-screen icon: without this, LauncherApps leaves most apps out of the drawer and pickers. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <intent><action android:name="android.intent.action.DIAL" /></intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />
