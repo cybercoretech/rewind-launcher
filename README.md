@@ -58,6 +58,16 @@ Hold an empty spot on a Grid page for **This page**:
 
 Hold a folder for **Rename** or **Remove folder**. In an open folder, hold an app and drag it to rearrange; hold and let go for **Move left**, **Move right** or **Remove from folder**. TalkBack offers the same moves as actions.
 
+## 📐 Layout
+
+**Settings → Layout** sizes things the way you like, Nova-style:
+
+- 🔲 **Desktop grid:** quick picks 4×4, 4×5, 5×5, 5×6, 6×6 and 6×7, or set columns (3–8) and rows (3–10) yourself. Every Grid page uses it, and so do new ones.
+- 🧮 **Drawer columns:** 3–7 for the Grid drawer style.
+- ⚓ **Dock apps:** 3–7. A smaller dock hides the extra apps without forgetting them; raise it and they come back.
+
+Making the grid smaller never removes an app: items that still fit stay put, the rest move to the first free spot, and if a page is full they go onto a new page right after it.
+
 ## 🗂️ Modules drawer
 
 A drawer that works as your own directory of quick-access categories: AI, Music, Video, Development, GitHub and anything else.
