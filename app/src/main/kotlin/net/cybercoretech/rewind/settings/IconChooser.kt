@@ -85,6 +85,8 @@ fun IconChooser(
             )
         }
         row(stringResource(R.string.icons_rewind), "icons-rewind", IconChoice.Rewind)
+        row(stringResource(R.string.icons_retro80), "icons-retro80", IconChoice.Retro80)
+        row(stringResource(R.string.icons_retro90), "icons-retro90", IconChoice.Retro90)
         row(stringResource(R.string.icons_system), "icons-system", IconChoice.System)
         for (pack in installed) row(pack.label, "icons-pack-${pack.packageName}", IconChoice.External(pack.packageName))
     }

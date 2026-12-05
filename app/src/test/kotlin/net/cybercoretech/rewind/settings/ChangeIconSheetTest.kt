@@ -90,4 +90,11 @@ class ChangeIconSheetTest {
         rule.onNodeWithTag("ci-reset").performClick()
         assertEquals(1, resets)
     }
+
+    @Test fun retroSourcePicks() {
+        show()
+        rule.onNodeWithTag("ci-source-retro80").performClick()
+        rule.onNodeWithTag("ci-icon-phone").performClick()
+        assertEquals(listOf(IconOverride(key, "retro80", "phone")), picks)
+    }
 }

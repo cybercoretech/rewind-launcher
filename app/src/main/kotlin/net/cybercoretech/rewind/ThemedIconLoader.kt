@@ -15,6 +15,7 @@ import net.cybercoretech.rewind.model.IconOverride
 import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.theme.ThemePack
 import net.cybercoretech.rewind.theme.ui.R as ThemeR
+import net.cybercoretech.rewind.theme.ui.icons.RetroIcons
 import net.cybercoretech.rewind.theme.ui.icons.ThemedIcons
 
 private const val GLYPH_PREFIX = "rw_glyph_"
@@ -34,6 +35,7 @@ fun themedIconsFor(context: Context): ThemedIcons {
         filter = filter,
         roles = AndroidRoleApps(app)::resolve,
         external = IconPackRepository(app),
+        retro = RetroIcons { path -> runCatching { app.assets.open(path).bufferedReader().use { it.readText() } }.getOrNull() },
     )
 }
 

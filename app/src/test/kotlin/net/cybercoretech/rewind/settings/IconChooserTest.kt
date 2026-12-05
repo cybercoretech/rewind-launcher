@@ -71,7 +71,7 @@ class IconChooserTest {
         for (row in listOf("icons-rewind", "icons-system", "icons-pack-com.x.pack")) {
             rule.onAllNodes(hasTestTag("icon-preview") and hasAnyAncestor(hasTestTag("$row-preview")), useUnmergedTree = true).assertCountEquals(3)
         }
-        assertEquals(setOf(IconChoice.Rewind, IconChoice.System, IconChoice.External("com.x.pack")), rec.asked)
+        assertEquals(setOf(IconChoice.Rewind, IconChoice.Retro80, IconChoice.Retro90, IconChoice.System, IconChoice.External("com.x.pack")), rec.asked)
     }
 
     @Test fun rowsWithoutAppsStillPick() {
@@ -119,5 +119,12 @@ class IconChooserTest {
         open = false
         rule.waitForIdle()
         assertEquals(1, ended)
+    }
+
+    @Test fun retroRowsAreListed() {
+        show(IconChoice.Rewind)
+        rule.onNodeWithTag("icons-retro80").performClick()
+        rule.onNodeWithTag("icons-retro90").performClick()
+        assertEquals(listOf<IconChoice>(IconChoice.Retro80, IconChoice.Retro90), picks)
     }
 }

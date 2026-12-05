@@ -189,4 +189,6 @@
     <string name="change_icon_suggested">Suggested</string>
     <string name="change_icon_reset">Reset icon</string>
     <string name="change_icon_none">No icons match</string>
+    <string name="icons_retro80">Retro 80s</string>
+    <string name="icons_retro90">Retro 90s</string>
 </resources>

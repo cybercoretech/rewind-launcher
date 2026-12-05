@@ -25,6 +25,8 @@ import net.cybercoretech.rewind.model.IconChoice
 import net.cybercoretech.rewind.model.ICON_OWN
 import net.cybercoretech.rewind.model.ICON_REWIND
 import net.cybercoretech.rewind.model.IconOverride
+import net.cybercoretech.rewind.model.ICON_RETRO80
+import net.cybercoretech.rewind.model.ICON_RETRO90
 import net.cybercoretech.rewind.theme.BuiltInPacks
 import net.cybercoretech.rewind.theme.ThemePack
 
@@ -57,6 +59,8 @@ class ThemedIcons(
     private val roles: () -> Map<String, String>,
     private val external: IconPackRepository?,
     maxBytes: Int = CACHE_BYTES,
+    /** Draws the Retro 80s and 90s styles; null draws them as Rewind. */
+    private val retro: RetroIcons? = null,
 ) {
     constructor(
         system: (AppKey, Int) -> Drawable?,
@@ -65,7 +69,8 @@ class ThemedIcons(
         roles: () -> Map<String, String>,
         external: IconPackRepository?,
         maxBytes: Int = CACHE_BYTES,
-    ) : this(system, glyphDrawable, lazyOf(filter), roles, external, maxBytes)
+        retro: RetroIcons? = null,
+    ) : this(system, glyphDrawable, lazyOf(filter), roles, external, maxBytes, retro)
 
     private class Selection(
         val pack: ThemePack,
@@ -220,6 +225,9 @@ class ThemedIcons(
 
     /** A custom icon: framed like pack icons, unframed under System; null (normal rule) when its glyph or pack drawable is gone. */
     private fun renderOverride(sel: Selection, o: IconOverride, systemIcon: Drawable, size: Int): Bitmap? {
+        eraOf(o.source)?.let { era -> return retro?.art(era, o.name, size) }
+        // Under a retro style a custom icon gets the era's treatment too.
+        eraOf(sel.choice)?.let { era -> retro?.let { r -> return retroOverride(r, era, o, systemIcon, size) } }
         val unframed = sel.choice == IconChoice.System
         return when (o.source) {
             ICON_OWN -> if (unframed) drawn(systemIcon, size) else framed(sel, systemIcon, size)
@@ -241,10 +249,24 @@ class ThemedIcons(
         }
     }
 
+    private fun retroOverride(r: RetroIcons, era: RetroEra, o: IconOverride, systemIcon: Drawable, size: Int): Bitmap? = when (o.source) {
+        ICON_OWN -> r.treated(era, systemIcon, size)
+        ICON_REWIND -> r.art(era, o.name, size)
+        else -> external?.let { repo -> runCatching { repo.drawable(o.source, o.name) }.getOrNull() }?.let { r.treated(era, it, size) }
+    }
+
     private fun renderChoice(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap = when (val choice = sel.choice) {
         IconChoice.System -> drawn(systemIcon, size)
         is IconChoice.External -> renderExternal(sel, choice, key, size) ?: renderRewind(sel, key, systemIcon, size)
-        IconChoice.Rewind, IconChoice.Retro80, IconChoice.Retro90 -> renderRewind(sel, key, systemIcon, size)
+        IconChoice.Rewind -> renderRewind(sel, key, systemIcon, size)
+        IconChoice.Retro80, IconChoice.Retro90 -> renderRetro(sel, eraOf(choice)!!, key, systemIcon, size)
+    }
+
+    /** A retro style: the era's drawing for an app matched like Rewind's glyphs, else the app's own icon in the era's style. */
+    private fun renderRetro(sel: Selection, era: RetroEra, key: AppKey, systemIcon: Drawable, size: Int): Bitmap {
+        val r = retro ?: return renderRewind(sel, key, systemIcon, size)
+        val glyph = matchGlyph(key.packageName, key.className, filter.value, sel.roles.value)
+        return glyph?.let { r.art(era, it, size) } ?: r.treated(era, systemIcon, size)
     }
 
     private fun renderRewind(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap {
@@ -282,4 +304,16 @@ class ThemedIcons(
         content.draw(canvas)
         content.bounds = saved
     }
+}
+
+private fun eraOf(source: String): RetroEra? = when (source) {
+    ICON_RETRO80 -> RetroEra.EIGHTIES
+    ICON_RETRO90 -> RetroEra.NINETIES
+    else -> null
+}
+
+private fun eraOf(choice: IconChoice): RetroEra? = when (choice) {
+    IconChoice.Retro80 -> RetroEra.EIGHTIES
+    IconChoice.Retro90 -> RetroEra.NINETIES
+    else -> null
 }
