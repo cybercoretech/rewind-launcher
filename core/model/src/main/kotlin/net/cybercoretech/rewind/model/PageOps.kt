@@ -1,7 +1,9 @@
 package net.cybercoretech.rewind.model
 
-/** How many apps the dock holds. */
+/** How many dock apps show by default. */
 const val DOCK_SIZE = 5
+/** The most apps the dock remembers (some may be hidden by a smaller [RewindConfig.dockSize]). */
+const val DOCK_MAX = 7
 private const val OVERFLOW_FOLDER = "More"
 
 enum class PageType { LIST, GRID }
@@ -11,7 +13,7 @@ fun RewindConfig.addPage(type: PageType, after: String?): RewindConfig {
     val at = if (after == null) pages.size else pages.indexOfFirst { it.id == after }.let { if (it < 0) return this else it + 1 }
     val content = when (type) {
         PageType.LIST -> ListContent(emptyList())
-        PageType.GRID -> GridContent(items = emptyList())
+        PageType.GRID -> GridContent(gridColumns, gridRows, emptyList())
     }
     return copy(pages = pages.take(at) + Page(ItemIds.new(), content) + pages.drop(at))
 }
@@ -42,7 +44,7 @@ fun RewindConfig.setShowDock(id: String, show: Boolean): RewindConfig =
  */
 fun RewindConfig.convertPage(id: String, to: PageType): RewindConfig = editPage(id) { page ->
     when (val content = page.content) {
-        is ListContent -> if (to == PageType.GRID) page.copy(content = content.toGrid()) else page
+        is ListContent -> if (to == PageType.GRID) page.copy(content = content.toGrid(gridColumns, gridRows)) else page
         is GridContent -> if (to == PageType.LIST) page.copy(content = content.toList()) else page
     }
 }
@@ -59,13 +61,20 @@ fun RewindConfig.moveFavourite(pageId: String, from: Int, to: Int): RewindConfig
     rest.take(to.coerceIn(0, rest.size)) + favs[from] + rest.drop(to.coerceIn(0, rest.size))
 }
 
-/** Keeps the first [DOCK_SIZE] distinct keys. */
-fun RewindConfig.setDock(keys: List<AppKey>): RewindConfig = copy(dock = keys.distinct().take(DOCK_SIZE))
+/** Keeps the first [DOCK_MAX] distinct keys. */
+fun RewindConfig.setDock(keys: List<AppKey>): RewindConfig = copy(dock = keys.distinct().take(DOCK_MAX))
 
-/** True when the dock already holds [DOCK_SIZE] apps. */
-val RewindConfig.dockFull: Boolean get() = dock.size >= DOCK_SIZE
+/** The dock apps on show: the first [RewindConfig.dockSize]. */
+val RewindConfig.shownDock: List<AppKey> get() = dock.take(dockSize)
 
-/** Appends [key] to the dock; nothing changes when it is already there or the dock holds [DOCK_SIZE] apps. */
+fun RewindConfig.withDockSize(n: Int): RewindConfig = copy(dockSize = n.coerceIn(DOCK_SIZE_RANGE))
+
+fun RewindConfig.withDrawerColumns(n: Int): RewindConfig = copy(drawerColumns = n.coerceIn(DRAWER_COLUMNS_RANGE))
+
+/** True when the dock already shows [RewindConfig.dockSize] apps. */
+val RewindConfig.dockFull: Boolean get() = dock.size >= dockSize
+
+/** Appends [key] to the dock; nothing changes when it is already there or the dock already shows [RewindConfig.dockSize] apps. */
 fun RewindConfig.addToDock(key: AppKey): RewindConfig =
     if (key in dock || dockFull) this else copy(dock = dock + key)
 
@@ -96,8 +105,8 @@ private fun RewindConfig.editList(pageId: String, edit: (List<AppKey>) -> List<A
         if (out == list.favourites) page else page.copy(content = ListContent(out))
     }
 
-private fun ListContent.toGrid(): GridContent {
-    val base = GridContent(items = emptyList())
+private fun ListContent.toGrid(columns: Int, rows: Int): GridContent {
+    val base = GridContent(columns, rows, emptyList())
     val capacity = base.columns * base.rows
     val keys = favourites.distinct()
     fun cellAt(i: Int) = Cell(i % base.columns * 2, i / base.columns * 2)

@@ -168,4 +168,21 @@ class ConfigTest {
         assertEquals(IconChoice.External("a.b"), IconChoice.parse("pack:a.b"))
         assertEquals("system", IconChoice.System.encode())
     }
+
+    @Test fun oldConfigWithoutSizesLoadsWithDefaults() {
+        val json = """{"schema":1,"pages":[{"id":"p1","content":{"type":"list","favourites":[]}}],"homePageId":"p1"}"""
+        val cfg = RewindJson.decodeFromString(RewindConfig.serializer(), json)
+        assertEquals(listOf(5, 6, 5, 5), listOf(cfg.gridColumns, cfg.gridRows, cfg.drawerColumns, cfg.dockSize))
+        assertNull(cfg.validationError())
+    }
+
+    @Test fun sizesOutsideTheirRangesAreRejected() {
+        val ok = config()
+        assertNotNull(ok.copy(gridColumns = 9).validationError())
+        assertNotNull(ok.copy(gridRows = 2).validationError())
+        assertNotNull(ok.copy(drawerColumns = 8).validationError())
+        assertNotNull(ok.copy(dockSize = 2).validationError())
+        assertNotNull(ok.copy(dock = (0 until 8).map(::key)).validationError())
+        assertNull(ok.copy(gridColumns = 8, gridRows = 10, drawerColumns = 7, dockSize = 7, dock = (0 until 7).map(::key)).validationError())
+    }
 }

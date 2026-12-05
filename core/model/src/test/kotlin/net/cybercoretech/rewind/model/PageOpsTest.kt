@@ -122,7 +122,7 @@ class PageOpsTest {
 
     @Test fun setDockTruncatesAndDedupes() {
         val c = cfg(list("a"))
-        assertEquals((0 until 5).map(::key), c.setDock((0 until 8).map(::key)).dock)
+        assertEquals((0 until 7).map(::key), c.setDock((0 until 9).map(::key)).dock)
         assertEquals(listOf(key(1), key(2)), c.setDock(listOf(key(1), key(2), key(1))).dock)
     }
 
@@ -173,5 +173,24 @@ class PageOpsTest {
             }
             assertNull("step $step: ${c.validationError()}", c.validationError())
         }
+    }
+
+    @Test fun newGridPagesUseTheSettingsSize() {
+        val c = cfg(list("l", n = 20)).copy(gridColumns = 4, gridRows = 4)
+        val added = c.addPage(PageType.GRID, after = "l").pages[1].content as GridContent
+        assertEquals(4 to 4, added.columns to added.rows)
+        val converted = c.convertPage("l", PageType.GRID).page("l").content as GridContent
+        assertEquals(4 to 4, converted.columns to converted.rows)
+        assertEquals(15, converted.items.count { it is AppItem })
+        assertEquals(5, (converted.items.single { it is FolderItem } as FolderItem).apps.size)
+    }
+
+    @Test fun dockShowsItsFirstNAndRemembersTheRest() {
+        val d = (0 until 5).map(::key)
+        val c = cfg(list("l"), dock = d).copy(dockSize = 3)
+        assertEquals(d.take(3), c.shownDock)
+        assertTrue(c.dockFull)
+        assertEquals(listOf(d[1], d[2], d[3]), c.removeFromDock(d[0]).shownDock)
+        assertEquals(7, c.setDock((0 until 9).map(::key)).dock.size)
     }
 }

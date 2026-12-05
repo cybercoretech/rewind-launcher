@@ -37,6 +37,13 @@ data class RewindConfig(
     val plainFont: Boolean = false,
     val badges: BadgeSettings = BadgeSettings(),
     val modules: ModulesConfig = ModulesConfig(),
+    /** The size of every Grid page (Settings → Layout); new Grid pages use it. */
+    val gridColumns: Int = 5,
+    val gridRows: Int = 6,
+    /** Columns of the Grid drawer style. */
+    val drawerColumns: Int = 5,
+    /** How many dock apps show; [dock] may remember up to [DOCK_MAX]. */
+    val dockSize: Int = DOCK_SIZE,
 )
 
 sealed interface IconChoice {
@@ -70,12 +77,21 @@ private const val SUPPORTED_SCHEMA = 1
 /** The favourites limit [RewindConfig.validationError] accepts; the settings stepper stays inside it. */
 val FAVOURITES_RANGE = 1..30
 private val GRID_SIZE_RANGE = 1..12
+/** The Layout settings' ranges; the steppers stay inside them. */
+val GRID_COLUMNS_RANGE = 3..8
+val GRID_ROWS_RANGE = 3..10
+val DRAWER_COLUMNS_RANGE = 3..7
+val DOCK_SIZE_RANGE = 3..7
 
 /** The first problem found, as a short human-readable string, or null when the config is valid. */
 fun RewindConfig.validationError(): String? {
     if (schema != SUPPORTED_SCHEMA) return "schema $schema is not supported"
     if (pages.isEmpty()) return "no pages"
     if (favouritesLimit !in FAVOURITES_RANGE) return "favouritesLimit $favouritesLimit is outside 1..30"
+    if (gridColumns !in GRID_COLUMNS_RANGE || gridRows !in GRID_ROWS_RANGE) return "grid size ${gridColumns}x$gridRows is outside 3..8 x 3..10"
+    if (drawerColumns !in DRAWER_COLUMNS_RANGE) return "drawerColumns $drawerColumns is outside 3..7"
+    if (dockSize !in DOCK_SIZE_RANGE) return "dockSize $dockSize is outside 3..7"
+    if (dock.size > DOCK_MAX) return "dock holds ${dock.size} apps, more than $DOCK_MAX"
     val ids = pages.map { it.id }
     ids.groupBy { it }.entries.firstOrNull { it.value.size > 1 }?.let { return "duplicate page id '${it.key}'" }
     if (IconChoice.parse(iconChoice) == null) return "iconChoice '$iconChoice' is not rewind, system or pack:<package>"

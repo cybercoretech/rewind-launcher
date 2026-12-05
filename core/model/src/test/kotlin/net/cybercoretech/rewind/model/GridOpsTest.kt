@@ -157,4 +157,67 @@ class GridOpsTest {
         assertSame(c, c.moveInFolder("g", "f", key(9), 0))
         assertSame(c, c.moveInFolder("g", "f", key(2), 1))
     }
+
+    // ---- grid size ----
+
+    private fun overlap(a: Cell, b: Cell) = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+    private fun RewindConfig.allKeys() = pages.flatMap { p -> (p.content as? GridContent)?.items.orEmpty() }
+        .flatMap { if (it is FolderItem) it.apps else listOf((it as AppItem).key) }
+
+    @Test fun shrinkKeepsEveryItemWithoutOverlaps() {
+        val c = cfg(
+            AppItem("a", Cell(0, 0), key(1)), AppItem("b", Cell(3, 0, 1, 2), key(2)),
+            AppItem("c", Cell(8, 0), key(3)), AppItem("d", Cell(8, 10), key(4)),
+            FolderItem("f", Cell(6, 4), "F", listOf(key(5), key(6))),
+        )
+        val out = c.withGridSize(4, 4)
+        val grids = out.pages.mapNotNull { it.content as? GridContent }
+        for (g in grids) {
+            assertEquals(4, g.columns); assertEquals(4, g.rows)
+            g.items.forEach { assertTrue("${it.id} fits", g.fits(it.cell, ignoring = it.id)) }
+            for (i in g.items.indices) for (j in i + 1 until g.items.size) assertTrue(!overlap(g.items[i].cell, g.items[j].cell))
+        }
+        assertEquals((1..6).map(::key).toSet(), out.allKeys().toSet())
+        assertEquals(setOf("a", "b", "c", "d", "f"), grids.flatMap { g -> g.items.map { it.id } }.toSet())
+        assertTrue(grids.flatMap { it.items }.single { it.id == "f" } is FolderItem)
+        assertEquals(Cell(0, 0), out.items().first { it.id == "a" }.cell)
+        assertNull(out.validationError())
+    }
+
+    @Test fun overflowGoesOnNewPagesRightAfter() {
+        val full = GridContent(items = (0 until 30).map { AppItem("i$it", Cell(it % 5 * 2, it / 5 * 2), key(it)) })
+        val c = RewindConfig(pages = listOf(Page("l", ListContent(emptyList())), Page("g", full), Page("h", GridContent(items = emptyList()))), homePageId = "l")
+        val out = c.withGridSize(4, 4)
+        assertEquals(4, out.pages.size)
+        assertEquals(listOf("l", "g"), out.pages.take(2).map { it.id })
+        assertEquals("h", out.pages.last().id)
+        val added = out.pages[2].content as GridContent
+        assertEquals(4, added.columns); assertEquals(4, added.rows)
+        assertEquals(16, (out.pages[1].content as GridContent).items.size)
+        assertEquals(14, added.items.size)
+        assertEquals((0 until 30).map(::key).toSet(), out.allKeys().toSet())
+        assertEquals("l", out.homePageId)
+        assertNull(out.validationError())
+    }
+
+    @Test fun growingMovesNothing() {
+        val c = cfg(AppItem("a", Cell(8, 10), key(1)), AppItem("b", Cell(3, 0, 1, 2), key(2)))
+        val out = c.withGridSize(6, 7)
+        assertEquals(c.items(), out.items())
+        assertEquals(6, (out.pages[1].content as GridContent).columns)
+        assertEquals(7, (out.pages[1].content as GridContent).rows)
+        assertEquals(6, out.gridColumns); assertEquals(7, out.gridRows)
+    }
+
+    @Test fun sameSizeChangesNothing() {
+        val c = cfg(AppItem("a", Cell(0, 0), key(1)))
+        assertSame(c, c.withGridSize(5, 6))
+    }
+
+    @Test fun sizesAreClamped() {
+        val out = cfg().withGridSize(2, 20)
+        assertEquals(3, out.gridColumns); assertEquals(10, out.gridRows)
+        assertEquals(7, cfg().withDockSize(9).dockSize)
+        assertEquals(3, cfg().withDrawerColumns(1).drawerColumns)
+    }
 }
