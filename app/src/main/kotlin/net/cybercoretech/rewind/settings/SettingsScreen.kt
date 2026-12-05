@@ -90,6 +90,7 @@ fun SettingsScreen(
         Section(R.string.settings_drawer_style)
         Choice(R.string.settings_style_list, "settings-drawer-list", config.drawerStyle == DrawerStyle.LIST) { onApply { it.copy(drawerStyle = DrawerStyle.LIST) } }
         Choice(R.string.settings_style_grid, "settings-drawer-grid", config.drawerStyle == DrawerStyle.GRID) { onApply { it.copy(drawerStyle = DrawerStyle.GRID) } }
+        Choice(R.string.settings_style_modules, "settings-drawer-modules", config.drawerStyle == DrawerStyle.MODULES) { onApply { it.copy(drawerStyle = DrawerStyle.MODULES) } }
         Section(R.string.settings_scroller_side)
         Choice(R.string.settings_side_left, "settings-side-left", config.scrollerSide == Side.LEFT) { onApply { it.copy(scrollerSide = Side.LEFT) } }
         Choice(R.string.settings_side_right, "settings-side-right", config.scrollerSide == Side.RIGHT) { onApply { it.copy(scrollerSide = Side.RIGHT) } }

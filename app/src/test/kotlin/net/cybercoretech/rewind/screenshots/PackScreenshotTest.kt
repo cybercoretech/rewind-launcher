@@ -32,6 +32,11 @@ import net.cybercoretech.rewind.model.AppItem
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.Cell
 import net.cybercoretech.rewind.model.DrawerStyle
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithTag
+import net.cybercoretech.rewind.model.AppModuleRow
+import net.cybercoretech.rewind.model.ModuleCategory
+import net.cybercoretech.rewind.model.ModulesConfig
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.IconChoice
 import net.cybercoretech.rewind.model.ListContent
@@ -163,9 +168,17 @@ class PackScreenshotTest(private val packId: String) {
         }
     }
 
-    private fun shoot(screen: String, icons: IconLoader, expected: Set<AppKey>, content: @Composable (ThemePack) -> Unit) {
+    private fun shoot(
+        screen: String,
+        icons: IconLoader,
+        expected: Set<AppKey>,
+        before: () -> Unit = {},
+        content: @Composable (ThemePack) -> Unit,
+    ) {
         val pack = pack()
         rule.setContent { Themed(pack) { content(pack) } }
+        rule.waitForIdle()
+        before()
         rule.waitForIdle()
         // Icons load on Dispatchers.Default: wait until every expected app has its bitmap, or fail.
         val loaded = (icons as Counting).loaded
@@ -216,6 +229,25 @@ class PackScreenshotTest(private val packId: String) {
         val icons = fakeIcons(pack)
         shoot("drawer", icons, emptySet()) {
             AppDrawer(visible = entries, style = DrawerStyle.LIST, onLaunch = { _, _ -> }, onLongPress = {}, icons = icons)
+        }
+    }
+
+    @Test fun modulesDrawer() {
+        val pack = pack()
+        val icons = fakeIcons(pack)
+        val ai = keys.subList(4, 7)
+        val modules = ModulesConfig(
+            setUp = true,
+            categories = listOf(
+                ModuleCategory("ai", "AI", rows = ai.mapIndexed { i, k -> AppModuleRow("ai$i", k) }),
+                ModuleCategory("music", "Music", glyph = "music", rows = listOf(AppModuleRow("m0", keys[7]))),
+            ),
+        )
+        shoot("modules-drawer", icons, ai.toSet(), before = { rule.onNodeWithTag("modules-category-ai").performClick() }) {
+            AppDrawer(
+                visible = entries, style = DrawerStyle.MODULES, onLaunch = { _, _ -> }, onLongPress = {}, icons = icons,
+                modules = modules,
+            )
         }
     }
 
