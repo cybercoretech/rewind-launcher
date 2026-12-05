@@ -47,3 +47,20 @@ Each item: `[S25] [Ultra]`.
 - [ ] [ ] Heat up: the pulse at 50+ is smooth, and it stops when Reduce motion is on.
 - [ ] [ ] Messages shows its own number (the app's count, not the number of notifications) when the app sets one.
 - [ ] [ ] TalkBack reads the count: "Messages, 7 notifications" on the dock, "7 notifications" as the state of a labelled grid icon or List row, "new notifications" for a dot.
+
+## Modules
+
+Each item: `[S25] [Ultra]`. Switch Settings, Drawer style to **Modules** first.
+
+- [ ] [ ] The first time the drawer opens in Modules, it asks "How should Modules start?". **Sort my apps for me** creates starter categories (Social, Music, Video, Photos, Productivity, Maps, News, Games, Accessibility, only those with apps), and **Start empty** leaves every app in Other.
+- [ ] [ ] Tapping a category opens it under its name, with the thin tree line; tapping again closes it. The faint letter of the last opened category shows behind the list and never makes a name hard to read, under all four packs.
+- [ ] [ ] Tapping an app row opens the app.
+- [ ] [ ] Other is at the bottom and, opened, holds every app not placed anywhere: compare its count with the phone's app count.
+- [ ] [ ] ⋮ → Add category, Add apps (tick several, Done) and Edit categories all work, and the changes survive a restart of Rewind.
+- [ ] [ ] Hold a category: Rename, Add sub-folder, Add apps, Move up, Move down and Delete work. Delete asks first, and its apps reappear in Other.
+- [ ] [ ] Hold an app row: Rename, Move to… and Remove work. Hold an app in Other: Move to… places it.
+- [ ] [ ] Search finds apps inside closed categories, and a renamed row by its new name.
+- [ ] [ ] A closed category shows the badge total of its apps; opening it moves the badges onto the rows.
+- [ ] [ ] TalkBack reads "AI, category, 5 apps, collapsed", double-tap opens it, and the hold-menu items are under Actions.
+- [ ] [ ] Uninstalling an app that sits in two categories removes it from both, with no notice and nothing else lost.
+- [ ] [ ] With Reduce motion on, categories open and close without animating.
