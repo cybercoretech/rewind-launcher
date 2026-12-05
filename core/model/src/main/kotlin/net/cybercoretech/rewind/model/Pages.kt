@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -38,4 +40,8 @@ data class FolderItem(
     override val cell: Cell,
     val title: String,
     val apps: List<AppKey>,
+    /** This folder's own options; left out of the saved file while default, so untouched folders save as before. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val options: FolderOptions = FolderOptions(),
 ) : GridItem

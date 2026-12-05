@@ -121,6 +121,7 @@ private fun gridError(pageId: String, grid: GridContent): String? {
             return "page '$pageId' item '${item.id}' is outside the grid"
         }
         if (item is FolderItem && item.apps.size < 2) return "page '$pageId' folder '${item.id}' has fewer than 2 apps"
+        if (item is FolderItem) item.options.folderOptionsError(pageId, item.id)?.let { return it }
     }
     for (i in grid.items.indices) {
         for (j in i + 1 until grid.items.size) {
