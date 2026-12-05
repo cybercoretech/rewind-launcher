@@ -725,4 +725,11 @@ class GridEditTest {
         assertEquals(listOf(mail, phone, maps, hidden), saved.apps)
         assertTrue(!saved.options.sortAz)
     }
+
+    @Test fun holdingACoverFolderThenDraggingUpMovesIt() {
+        show(content(FolderItem("f", Cell(0, 8), "Tools", listOf(phone, maps), cover)))
+        holdAndDrag(from = Offset(30f, 270f), to = Offset(30f, 150f))
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.Move("f", Cell(0, 4, 2, 2))), events)
+        rule.onAllNodes(hasTestTag("folder-sheet")).assertCountEquals(0)
+    }
 }
