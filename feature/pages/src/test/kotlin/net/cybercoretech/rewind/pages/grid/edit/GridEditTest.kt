@@ -16,6 +16,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.cancel
@@ -31,6 +35,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -44,6 +49,10 @@ import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.GridItem
 import net.cybercoretech.rewind.model.Page
 import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.model.addFolder
+import net.cybercoretech.rewind.model.moveInFolder
+import net.cybercoretech.rewind.model.placeApps
+import net.cybercoretech.rewind.model.renameFolder
 import net.cybercoretech.rewind.pages.grid.GridEditEvent
 import net.cybercoretech.rewind.pages.grid.GridPage
 import net.cybercoretech.rewind.pages.grid.toOp
@@ -232,14 +241,26 @@ class GridEditTest {
         assertEquals(listOf<GridEditEvent>(GridEditEvent.AppInfo(phone)), events)
     }
 
-    @Test fun folderMenuOnlyOffersRemoveFolderAndSaysWhatItDoes() {
+    @Test fun folderMenuOffersRenameAndRemoveFolder() {
         show(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))))
         holdAndDrag(from = Offset(30f, 30f))
         rule.onAllNodes(hasTestTag("menu-app-info")).assertCountEquals(0)
+        rule.onNodeWithTag("menu-rename").assertTextContains("Rename", substring = true)
         rule.onNodeWithTag("menu-remove").assertTextContains("Remove folder", substring = true)
         rule.onNodeWithTag("menu-remove").assertTextContains("stay on your phone", substring = true)
         rule.onNodeWithTag("menu-remove").performClick()
         assertEquals(listOf<GridEditEvent>(GridEditEvent.Remove("f")), events)
+    }
+
+    @Test fun renameIsPrefilledAndSaved() {
+        show(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onNodeWithTag("menu-rename").performClick()
+        rule.onNodeWithTag("folder-name-field").assertTextContains("Tools")
+        rule.onNodeWithText("Rename folder").assertIsDisplayed()
+        nameFolder("AI")
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.RenameFolder("f", "AI")), events)
+        rule.onAllNodes(hasTestTag("folder-name-field")).assertCountEquals(0)
     }
 
     @Test fun menuClosesOnScrimAndEmitsNothing() {
@@ -280,9 +301,10 @@ class GridEditTest {
         holdAndDrag(from = Offset(250f, 300f))
         assertEquals(listOf<GridEditEvent>(GridEditEvent.LongPressEmpty), events)
         rule.onNodeWithTag("app-picker").assertIsDisplayed()
-        val tops = listOf("Mail", "Maps", "Phone").map { rule.onNodeWithTag("picker-" + entries.first { e -> e.label == it }.key.tileTag()).getBoundsInRoot().top.value }
-        assertEquals("rows are sorted by label", tops.sorted(), tops)
-        assertEquals(3, tops.toSet().size)
+        // Only the first rows fit on the 360 dp test page; the full order comes from pickerRows.
+        val tops = listOf(mail, maps).map { rule.onNodeWithTag("picker-" + it.tileTag()).getBoundsInRoot().top.value }
+        assertTrue("Mail above Maps", tops[0] < tops[1])
+        assertEquals(listOf("Mail", "Maps", "Phone"), pickerRows(entries, "").map { it.label })
     }
 
     @Test fun longPressOnEmptyDoesNotOpenThePickerByItself() {
@@ -294,20 +316,6 @@ class GridEditTest {
         rule.onAllNodes(hasTestTag("app-picker")).assertCountEquals(0)
     }
 
-    @Test fun pickerOpenParameterShowsAndDismissReports() {
-        val changes = mutableListOf<Boolean>()
-        rule.setContent {
-            GridPage(
-                content(a), apps, false, { _, _ -> }, {}, { events += it }, gridSize,
-                pickerApps = entries, pickerOpen = true, onPickerOpenChange = { changes += it },
-            )
-        }
-        rule.onNodeWithTag("app-picker").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Add Maps").performClick()
-        assertEquals(listOf(false), changes)
-        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApp(maps, Cell(2, 0, 2, 2))), events)
-    }
-
     @Test fun pickerFilterIsAPlainCaseInsensitiveContains() {
         show(content())
         holdAndDrag(from = Offset(250f, 300f))
@@ -317,13 +325,62 @@ class GridEditTest {
         rule.onAllNodes(hasTestTag("picker-" + mail.tileTag())).assertCountEquals(0)
     }
 
-    @Test fun addFromPickerUsesFirstFreeCell() {
+    /** Ticks [key]'s row, scrolling to it first: the 360 dp test page shows only a couple of rows. */
+    private fun tick(key: AppKey) {
+        rule.onNodeWithTag("picker-list").performScrollToNode(hasTestTag("picker-" + key.tileTag()))
+        rule.onNodeWithTag("picker-" + key.tileTag()).performClick()
+    }
+
+    @Test fun tickingTwoAppsAndPressingAddAddsBoth() {
+        val changes = mutableListOf<Boolean>()
+        rule.setContent {
+            GridPage(
+                content(a), apps, false, { _, _ -> }, {}, { events += it }, gridSize,
+                pickerApps = entries, pickerOpen = true, onPickerOpenChange = { changes += it },
+            )
+        }
+        rule.onNodeWithTag("app-picker").assertIsDisplayed()
+        tick(maps)
+        tick(mail)
+        rule.onNodeWithTag("picker-done").assertTextContains("Add (2)")
+        rule.onNodeWithTag("picker-done").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApps(listOf(maps, mail))), events)
+        assertEquals(listOf(false), changes)
+    }
+
+    @Test fun addIsDisabledUntilSomethingIsTicked() {
+        show(content(a))
+        holdAndDrag(from = Offset(250f, 300f))
+        rule.onNodeWithTag("picker-done").assertIsNotEnabled()
+        tick(maps)
+        rule.onNodeWithTag("picker-done").assertIsEnabled()
+        tick(maps)
+        rule.onNodeWithTag("picker-done").assertIsNotEnabled()
+    }
+
+    @Test fun ticksSurviveFilteringAndKeepTickOrder() {
         show(content(a))
         holdAndDrag(from = Offset(250f, 300f))
         events.clear()
-        rule.onNodeWithContentDescription("Add Maps").performClick()
-        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApp(maps, Cell(2, 0, 2, 2))), events)
-        rule.onAllNodes(hasTestTag("app-picker")).assertCountEquals(0)
+        tick(phone)
+        rule.onNodeWithTag("picker-filter").performTextInput("MAP")
+        tick(maps)
+        rule.onNodeWithTag("picker-filter").performTextClearance()
+        rule.onNodeWithTag("picker-list").performScrollToNode(hasTestTag("picker-" + phone.tileTag()))
+        rule.onNodeWithTag("picker-" + phone.tileTag()).assertIsOn()
+        rule.onNodeWithTag("picker-done").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApps(listOf(phone, maps))), events)
+    }
+
+    @Test fun addingMoreThanFitsSaysHowManyDidNot() {
+        // 2 x 1 grid = 4 x 2 half-cells; the item on the right leaves one 2 x 2 spot.
+        show(content(AppItem("a", Cell(2, 0), phone), columns = 2, rows = 1))
+        holdAndDrag(from = Offset(20f, 100f))
+        events.clear()
+        tick(phone); tick(maps); tick(mail)
+        rule.onNodeWithTag("picker-done").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApps(listOf(phone, maps, mail))), events)
+        rule.onNodeWithText("2 apps didn't fit: this page is full").assertIsDisplayed()
     }
 
     @Test fun pickerSaysFullWhenNoRoom() {
@@ -332,8 +389,93 @@ class GridEditTest {
         holdAndDrag(from = Offset(20f, 100f))
         rule.onNodeWithTag("app-picker").assertIsDisplayed()
         events.clear()
-        rule.onNodeWithContentDescription("Add Maps").performClick()
+        tick(maps)
+        rule.onNodeWithTag("picker-done").performClick()
         assertTrue("nothing is placed: $events", events.isEmpty())
+        rule.onNodeWithText("This page is full").assertIsDisplayed()
+    }
+
+    // ---- add folder ----
+
+    private val folderChanges = mutableListOf<Boolean>()
+
+    /** The page with Add folder open (as the home screen opens it from "This page"); closing it is reported. */
+    private fun showAddFolder(c: GridContent) {
+        rule.setContent {
+            var open by remember { mutableStateOf(true) }
+            GridPage(
+                c, apps, false, { _, _ -> }, {}, { events += it }, gridSize, pickerApps = entries,
+                folderAddOpen = open, onFolderAddOpenChange = { folderChanges += it; open = it },
+            )
+        }
+    }
+
+    private fun nameFolder(name: String) {
+        rule.onNodeWithTag("folder-name-field").performTextClearance()
+        rule.onNodeWithTag("folder-name-field").performTextInput(name)
+        rule.onNodeWithTag("folder-name-save").performClick()
+    }
+
+    @Test fun addFolderNamesThenPicksTwo() {
+        showAddFolder(content(a))
+        rule.onNodeWithTag("folder-name-field").assertTextContains("Folder")
+        nameFolder("Tools")
+        rule.onNodeWithText("Choose apps for Tools").assertIsDisplayed()
+        tick(maps)
+        rule.onNodeWithTag("picker-done").assertTextContains("Done (1)").assertIsNotEnabled()
+        tick(mail)
+        rule.onNodeWithTag("picker-done").assertTextContains("Done (2)").assertIsEnabled().performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddFolder("Tools", listOf(maps, mail))), events)
+        assertEquals(listOf(false), folderChanges)
+        rule.onAllNodes(hasTestTag("app-picker")).assertCountEquals(0)
+    }
+
+    @Test fun blankFolderNameCannotBeSaved() {
+        showAddFolder(content(a))
+        rule.onNodeWithTag("folder-name-field").performTextClearance()
+        rule.onNodeWithTag("folder-name-save").assertIsNotEnabled()
+    }
+
+    @Test fun cancelOrBackAddsNothing() {
+        showAddFolder(content(a))
+        rule.onNodeWithTag("folder-name-cancel").performClick()
+        assertTrue(events.isEmpty())
+        assertEquals(listOf(false), folderChanges)
+        rule.onAllNodes(hasTestTag("folder-name-field")).assertCountEquals(0)
+    }
+
+    @Test fun backAtThePickerStepAddsNothing() {
+        showAddFolder(content(a))
+        nameFolder("Tools")
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertTrue(events.isEmpty())
+        assertEquals(listOf(false), folderChanges)
+        rule.onAllNodes(hasTestTag("app-picker")).assertCountEquals(0)
+    }
+
+    @Test fun addFolderOnAFullPageSaysSoBeforeAskingForAName() {
+        showAddFolder(content(AppItem("a", Cell(1, 0), phone), columns = 2, rows = 1))
+        rule.onAllNodes(hasTestTag("folder-name-field")).assertCountEquals(0)
+        rule.onNodeWithText("This page is full").assertIsDisplayed()
+        assertEquals(listOf(false), folderChanges)
+    }
+
+    @Test fun doneOnAPageThatFilledUpSaysFull() {
+        var c by mutableStateOf(content(AppItem("a", Cell(2, 0), phone), columns = 2, rows = 1))
+        rule.setContent {
+            var open by remember { mutableStateOf(true) }
+            GridPage(
+                c, apps, false, { _, _ -> }, {}, { events += it }, gridSize, pickerApps = entries,
+                folderAddOpen = open, onFolderAddOpenChange = { folderChanges += it; open = it },
+            )
+        }
+        nameFolder("Tools")
+        tick(maps); tick(mail)
+        c = content(AppItem("a", Cell(2, 0), phone), AppItem("b", Cell(0, 0), maps), columns = 2, rows = 1)
+        rule.waitForIdle()
+        rule.onNodeWithTag("picker-done").performClick()
+        assertTrue("nothing is added: $events", events.isEmpty())
         rule.onNodeWithText("This page is full").assertIsDisplayed()
     }
 
@@ -346,6 +488,119 @@ class GridEditTest {
         rule.mainClock.advanceTimeBy(800)
         rule.onNode(hasTestTag(key.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { up() }
         rule.waitForIdle()
+    }
+
+    private val three = FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps, mail))
+
+    /** Opens the folder ([visibleCount] apps showing) and holds [key] in the sheet until its menu opens. */
+    private fun holdInFolder(c: GridContent, key: AppKey, visibleCount: Int) {
+        show(c)
+        rule.onNodeWithContentDescription("Folder Tools, $visibleCount apps").performClick()
+        rule.onNode(hasTestTag(key.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(800)
+        rule.onNode(hasTestTag(key.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { up() }
+        rule.waitForIdle()
+    }
+
+    @Test fun folderAppMenuOffersMovesExceptAtTheEnds() {
+        holdInFolder(content(three), phone, 3)
+        rule.onAllNodes(hasTestTag("menu-move-left")).assertCountEquals(0)
+        rule.onNodeWithTag("menu-move-right").assertIsDisplayed()
+        rule.onNodeWithTag("menu-remove-from-folder").assertIsDisplayed()
+    }
+
+    @Test fun lastAppHasNoMoveRight() {
+        holdInFolder(content(three), mail, 3)
+        rule.onNodeWithTag("menu-move-left").assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("menu-move-right")).assertCountEquals(0)
+    }
+
+    @Test fun moveLeftEmitsTheNewPosition() {
+        holdInFolder(content(three), maps, 3)
+        rule.onNodeWithTag("menu-move-left").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.MoveInFolder("f", maps, 0)), events)
+    }
+
+    @Test fun moveRightSkipsAHiddenApp() {
+        val hidden = AppKey("com.hidden", "Main", 0)
+        holdInFolder(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, hidden, maps))), phone, 2)
+        rule.onNodeWithTag("menu-move-right").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.MoveInFolder("f", phone, 2)), events)
+    }
+
+    @Test fun folderAppsOfferMoveAndRemoveToTalkBack() {
+        show(content(three))
+        rule.onNodeWithContentDescription("Folder Tools, 3 apps").performClick()
+        val node = rule.onNode(hasTestTag(maps.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet")))
+        val actions = node.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Move left", "Move right", "Remove from folder"), actions.map { it.label })
+        rule.runOnIdle { actions.first { it.label == "Move left" }.action() }
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.MoveInFolder("f", maps, 0)), events)
+    }
+
+    // ---- drag inside a folder ----
+
+    private val launchedKeys = mutableListOf<AppKey>()
+
+    private fun showLaunching(c: GridContent) {
+        rule.setContent {
+            GridPage(c, apps, false, { k, _ -> launchedKeys += k }, {}, { events += it }, gridSize, pickerApps = entries)
+        }
+        rule.onNodeWithContentDescription("Folder Tools, 3 apps").performClick()
+    }
+
+    private fun inSheet(key: AppKey) = rule.onNode(hasTestTag(key.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet")))
+
+    /** Centre of [key]'s tile in the folder sheet's own coordinates. */
+    private fun centreInSheet(key: AppKey): Offset {
+        val sheet = rule.onNodeWithTag("folder-sheet").getBoundsInRoot()
+        val b = inSheet(key).getBoundsInRoot()
+        return Offset(((b.left + b.right) / 2 - sheet.left).value, ((b.top + b.bottom) / 2 - sheet.top).value)
+    }
+
+    /** Holds [from]'s tile, drags through the midpoint to each of [path] (sheet coordinates), and lifts. */
+    private fun dragInSheet(from: AppKey, path: List<Offset> = emptyList()) {
+        val start = centreInSheet(from)
+        val sheet = rule.onNodeWithTag("folder-sheet")
+        sheet.performTouchInput { down(start) }
+        rule.mainClock.advanceTimeBy(800)
+        var last = start
+        for (to in path) {
+            sheet.performTouchInput { moveTo((last + to) / 2f) }
+            sheet.performTouchInput { moveTo(to) }
+            last = to
+        }
+        sheet.performTouchInput { up() }
+        rule.waitForIdle()
+    }
+
+    @Test fun dragInFolderReordersApps() {
+        showLaunching(content(three))
+        dragInSheet(phone, listOf(centreInSheet(mail)))
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.MoveInFolder("f", phone, 2)), events)
+        assertTrue("a drag does not launch", launchedKeys.isEmpty())
+        rule.onAllNodes(hasTestTag("menu-remove-from-folder")).assertCountEquals(0)
+    }
+
+    @Test fun holdWithoutMovingStillOpensTheMenu() {
+        showLaunching(content(three))
+        dragInSheet(maps)
+        rule.onNodeWithTag("menu-remove-from-folder").assertIsDisplayed()
+        assertTrue(events.isEmpty())
+        assertTrue(launchedKeys.isEmpty())
+    }
+
+    @Test fun tapInFolderStillLaunches() {
+        showLaunching(content(three))
+        inSheet(maps).performClick()
+        assertEquals(listOf(maps), launchedKeys)
+    }
+
+    @Test fun dragBackToItsOwnSlotChangesNothing() {
+        showLaunching(content(three))
+        val home = centreInSheet(maps)
+        dragInSheet(maps, listOf(centreInSheet(mail), home))
+        assertTrue("no move: $events", events.isEmpty())
     }
 
     @Test fun folderSheetLongPressOffersRemoveFromFolder() {
@@ -380,5 +635,17 @@ class GridEditTest {
         assertEquals(Cell(2, 0, 2, 2), GridEditEvent.AddApp(mail, Cell(2, 0)).toOp("g")!!(config).items().last().cell)
         assertNull(GridEditEvent.LongPressEmpty.toOp("g"))
         assertNull(GridEditEvent.AppInfo(phone).toOp("g"))
+    }
+
+    /** Items without their ids (new items get fresh random ids), for comparing two configs. */
+    private fun RewindConfig.shape() = items().map { when (it) { is AppItem -> it.copy(id = ""); is FolderItem -> it.copy(id = "") } }
+
+    @Test fun newEventsMapToTheirOps() {
+        val withFolder = config.copy(pages = listOf(Page("g", content(a, FolderItem("f", Cell(4, 4), "Tools", listOf(maps, mail, phone))))))
+        assertEquals(config.placeApps("g", listOf(mail, maps)).shape(), GridEditEvent.AddApps(listOf(mail, maps)).toOp("g")!!(config).shape())
+        assertEquals(config.addFolder("g", "AI", listOf(mail, maps)).shape(), GridEditEvent.AddFolder("AI", listOf(mail, maps)).toOp("g")!!(config).shape())
+        assertEquals(withFolder.renameFolder("g", "f", "AI"), GridEditEvent.RenameFolder("f", "AI").toOp("g")!!(withFolder))
+        assertEquals(withFolder.moveInFolder("g", "f", phone, 0), GridEditEvent.MoveInFolder("f", phone, 0).toOp("g")!!(withFolder))
+        assertTrue(GridEditEvent.AddApps(listOf(mail)).toOp("g")!!(config).items().size == 3)
     }
 }

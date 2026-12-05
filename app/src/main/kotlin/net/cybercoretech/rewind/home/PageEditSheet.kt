@@ -65,6 +65,8 @@ fun PageEditSheet(
     onUndoable: (PageChange) -> Unit = {},
     /** Opens the theme picker. */
     onTheme: () -> Unit = {},
+    /** Starts "Add folder" on that page (grid pages only). */
+    onAddFolder: () -> Unit = {},
 ) {
     BackHandler(onBack = onDismiss)
     val page = config.pages.firstOrNull { it.id == pageId } ?: return
@@ -83,6 +85,7 @@ fun PageEditSheet(
             Column(Modifier.padding(vertical = 12.dp).verticalScroll(rememberScrollState())) {
                 PanelTitle(title)
                 if (isGrid) SheetRow(stringResource(R.string.sheet_add_app), "sheet-add-app") { onAddApp(); onDismiss() }
+                if (isGrid) SheetRow(stringResource(R.string.sheet_add_folder), "sheet-add-folder") { onAddFolder(); onDismiss() }
                 SheetRow(
                     stringResource(if (isGrid) R.string.sheet_to_list else R.string.sheet_to_grid), "sheet-convert",
                 ) { onUndoable(PageChange.CONVERTED); apply { it.convertPage(pageId, if (isGrid) PageType.LIST else PageType.GRID) } }

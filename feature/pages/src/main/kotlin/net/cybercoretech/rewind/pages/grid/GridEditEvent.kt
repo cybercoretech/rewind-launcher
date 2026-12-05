@@ -3,11 +3,15 @@ package net.cybercoretech.rewind.pages.grid
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.Cell
 import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.model.addFolder
 import net.cybercoretech.rewind.model.makeFolder
+import net.cybercoretech.rewind.model.moveInFolder
 import net.cybercoretech.rewind.model.moveItem
+import net.cybercoretech.rewind.model.placeApps
 import net.cybercoretech.rewind.model.placeApp
 import net.cybercoretech.rewind.model.removeFromFolder
 import net.cybercoretech.rewind.model.removeItem
+import net.cybercoretech.rewind.model.renameFolder
 
 /** What the grid page asks its owner to change or do. Most map to one `GridOps` call, see [toOp]. */
 sealed interface GridEditEvent {
@@ -24,6 +28,17 @@ sealed interface GridEditEvent {
 
     /** The item menu's "App info". */
     data class AppInfo(val key: AppKey) : GridEditEvent
+
+    /** The picker's "Add (n)": [keys] in tick order; the ones that don't fit are left out. */
+    data class AddApps(val keys: List<AppKey>) : GridEditEvent
+
+    /** "Add folder": a new folder named [title] holding [keys]. */
+    data class AddFolder(val title: String, val keys: List<AppKey>) : GridEditEvent
+
+    data class RenameFolder(val folderId: String, val title: String) : GridEditEvent
+
+    /** [key] moves to position [toIndex] in the folder's full app order (hidden apps included). */
+    data class MoveInFolder(val folderId: String, val key: AppKey, val toIndex: Int) : GridEditEvent
 }
 
 /** The config change for this event on grid page [pageId], or null for events that change nothing ([LongPressEmpty], [AppInfo]). */
@@ -33,5 +48,9 @@ fun GridEditEvent.toOp(pageId: String): ((RewindConfig) -> RewindConfig)? = when
     is GridEditEvent.MakeFolder -> { c -> c.makeFolder(pageId, dragId, targetId) }
     is GridEditEvent.AddApp -> { c -> c.placeApp(pageId, key, cell) }
     is GridEditEvent.RemoveFromFolder -> { c -> c.removeFromFolder(pageId, folderId, key) }
+    is GridEditEvent.AddApps -> { c -> c.placeApps(pageId, keys) }
+    is GridEditEvent.AddFolder -> { c -> c.addFolder(pageId, title, keys) }
+    is GridEditEvent.RenameFolder -> { c -> c.renameFolder(pageId, folderId, title) }
+    is GridEditEvent.MoveInFolder -> { c -> c.moveInFolder(pageId, folderId, key, toIndex) }
     GridEditEvent.LongPressEmpty, is GridEditEvent.AppInfo -> null
 }

@@ -3,6 +3,7 @@
     <string name="sheet_title">This page</string>
     <string name="sheet_close">Close page menu</string>
     <string name="sheet_add_app">Add app</string>
+    <string name="sheet_add_folder">Add folder</string>
     <string name="sheet_to_list">Change to List</string>
     <string name="sheet_to_grid">Change to Grid</string>
     <string name="sheet_add_page">Add page</string>

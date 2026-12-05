@@ -19,18 +19,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import net.cybercoretech.rewind.pages.grid.edit.holdOrDrag
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.toOffset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -51,7 +63,6 @@ import net.cybercoretech.rewind.pages.AppIcon
 import net.cybercoretech.rewind.pages.AppImage
 import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.pages.consumeNestedScrollLeftovers
-import net.cybercoretech.rewind.pages.grid.edit.consumingLongPress
 import net.cybercoretech.rewind.pages.homeLabelStyle
 import net.cybercoretech.rewind.pages.PanelTitle
 import net.cybercoretech.rewind.theme.ui.PackPanel
@@ -122,9 +133,23 @@ internal fun FolderSheet(
     onLaunch: (AppKey, Rect?) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    /** A long press on an app (it does not also launch it); the page offers "Remove from folder". */
+    /** A long press on an app (it does not also launch it); the page offers moves and "Remove from folder". */
     onAppLongPress: (AppKey) -> Unit = {},
+    /** Put the first app where the second one is (a move left, right, or a drag). */
+    onMove: (AppKey, AppKey) -> Unit = { _, _ -> },
+    /** TalkBack's "Remove from folder". */
+    onRemove: (AppKey) -> Unit = {},
 ) {
+    val moveLeft = stringResource(R.string.grid_menu_move_left)
+    val moveRight = stringResource(R.string.grid_menu_move_right)
+    val removeLabel = stringResource(R.string.grid_menu_remove_from_folder)
+    val reduced = RewindTheme.current.reducedMotion
+    val gridState = rememberLazyGridState()
+    // The order on screen: the same as [apps] except while an app is being dragged, when the others make room.
+    val order = remember(apps) { mutableStateListOf<AppEntry>().apply { addAll(apps) } }
+    var dragKey by remember { mutableStateOf<AppKey?>(null) }
+    var dragStart by remember { mutableStateOf(Offset.Zero) }
+    var dragShift by remember { mutableStateOf(Offset.Zero) }
     BackHandler(onBack = onDismiss)
     val closeLabel = stringResource(R.string.grid_close_folder)
     val tokens = RewindTheme.current.tokens
@@ -140,18 +165,54 @@ internal fun FolderSheet(
                 PanelTitle(title, size = 16.sp)
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(88.dp),
+                    state = gridState,
                     modifier = Modifier.padding(top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(apps, key = { it.key.toString() }) { app ->
+                    itemsIndexed(order, key = { _, it -> it.key.toString() }) { i, app ->
+                        val dragged = dragKey == app.key
+                        val actions = buildList {
+                            if (i > 0) add(CustomAccessibilityAction(moveLeft) { onMove(app.key, order[i - 1].key); true })
+                            if (i < order.lastIndex) add(CustomAccessibilityAction(moveRight) { onMove(app.key, order[i + 1].key); true })
+                            add(CustomAccessibilityAction(removeLabel) { onRemove(app.key); true })
+                        }
                         AppIcon(
                             key = app.key, label = app.label, iconSize = 48.dp, showLabel = true, available = true,
                             icons = icons, onTap = { onLaunch(app.key, it) },
                             labelColor = tokens.surfaceText,
                             onPanel = true,
-                            modifier = Modifier.size(width = 88.dp, height = 80.dp)
-                                .consumingLongPress { onAppLongPress(app.key) }
-                                .semantics { role = Role.Button; contentDescription = app.label },
+                            modifier = Modifier
+                                .then(if (dragged || reduced) Modifier else Modifier.animateItem())
+                                .zIndex(if (dragged) 1f else 0f)
+                                // Outside the layer that shifts the dragged tile, so the finger is read in the slot's coordinates.
+                                .holdOrDrag(
+                                    onHold = { onAppLongPress(app.key) },
+                                    onDragStart = { dragKey = app.key; dragStart = it; dragShift = Offset.Zero },
+                                    onDrag = { local ->
+                                        // local is in the tile's current slot; the slot moves as the others make room.
+                                        dragShift = local - dragStart
+                                        val slots = gridState.layoutInfo.visibleItemsInfo
+                                        val mine = slots.firstOrNull { it.key == app.key.toString() } ?: return@holdOrDrag
+                                        val finger = mine.offset.toOffset() + local
+                                        val over = slots.firstOrNull {
+                                            finger.x >= it.offset.x && finger.x < it.offset.x + it.size.width &&
+                                                finger.y >= it.offset.y && finger.y < it.offset.y + it.size.height
+                                        }
+                                        val from = order.indexOfFirst { it.key == app.key }
+                                        if (over != null && over.key != mine.key && from >= 0) order.add(over.index, order.removeAt(from))
+                                    },
+                                    onDrop = {
+                                        dragKey = null
+                                        dragShift = Offset.Zero
+                                        val at = order.indexOfFirst { it.key == app.key }
+                                        val target = apps.getOrNull(at)?.key
+                                        if (target != null && target != app.key) onMove(app.key, target)
+                                        else { order.clear(); order.addAll(apps) }
+                                    },
+                                )
+                                .graphicsLayer { if (dragged) { translationX = dragShift.x; translationY = dragShift.y } }
+                                .size(width = 88.dp, height = 80.dp)
+                                .semantics { role = Role.Button; contentDescription = app.label; customActions = actions },
                         )
                     }
                 }

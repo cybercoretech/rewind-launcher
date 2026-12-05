@@ -26,6 +26,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Button
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,23 +66,29 @@ internal fun pickerRows(apps: List<AppEntry>, query: String): List<AppEntry> {
 /** The tag of the picker row for [key], for tests. */
 internal fun AppKey.pickerTag(): String = "picker-${tileTag()}"
 
-/** A sheet listing [apps] (the visible ones) to add to the page. [onPick] gets the key; the caller places it. */
+/**
+ * A sheet listing [apps] (the visible ones) with a tick on each row. The bottom button, labelled by [doneLabel] with
+ * the number ticked, is enabled from [minimum] ticks and hands [onDone] the keys in the order they were ticked.
+ */
 @Composable
 internal fun AppPickerSheet(
     apps: List<AppEntry>,
     icons: IconLoader,
-    onPick: (AppKey) -> Unit,
+    title: String,
+    doneLabel: (Int) -> String,
+    minimum: Int,
+    onDone: (List<AppKey>) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onDismiss)
     var query by remember { mutableStateOf("") }
+    val ticked = remember { mutableStateListOf<AppKey>() }
     val rows = remember(apps, query) { pickerRows(apps, query) }
     val closeLabel = stringResource(R.string.picker_close)
     val tokensTheme = RewindTheme.current
     val tokens = tokensTheme.tokens
     val textColor = tokens.surfaceText
-    val title = stringResource(R.string.picker_title)
     Box(modifier.fillMaxSize().consumeNestedScrollLeftovers(), contentAlignment = Alignment.BottomCenter) {
         Box(
             Modifier.fillMaxSize().testTag("picker-scrim").background(tokens.background.copy(alpha = 0.55f))
@@ -106,22 +116,28 @@ internal fun AppPickerSheet(
                         }
                     },
                 )
-                LazyColumn(Modifier.weight(1f)) {
+                LazyColumn(Modifier.weight(1f).testTag("picker-list")) {
                     items(rows, key = { it.key.toString() }) { app ->
-                        val description = stringResource(R.string.picker_add, app.label)
+                        val on = app.key in ticked
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(app.key.pickerTag())
-                                .semantics(mergeDescendants = true) { role = Role.Button; contentDescription = description }
-                                .clickable { onPick(app.key) }
+                                .toggleable(value = on, role = Role.Checkbox) { if (on) ticked.remove(app.key) else ticked.add(app.key) }
+                                .semantics(mergeDescendants = true) { contentDescription = app.label }
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            Checkbox(checked = on, onCheckedChange = null)
                             AppImage(app.key, 40.dp, icons)
                             Text(app.label, color = textColor, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
+                Button(
+                    onClick = { onDone(ticked.toList()) },
+                    enabled = ticked.size >= minimum,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("picker-done"),
+                ) { Text(doneLabel(ticked.size)) }
             }
         }
     }

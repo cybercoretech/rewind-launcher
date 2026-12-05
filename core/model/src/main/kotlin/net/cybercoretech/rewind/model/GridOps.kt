@@ -53,6 +53,50 @@ fun RewindConfig.removeFromFolder(pageId: String, folderId: String, key: AppKey)
     shrunk.copy(items = shrunk.items + AppItem(ItemIds.new(), cell, key))
 }
 
+/** The longest folder name; longer names are cut to this. */
+const val FOLDER_NAME_MAX = 40
+
+/** A folder name as saved: trimmed and capped at [FOLDER_NAME_MAX], or null when blank. */
+private fun folderName(title: String): String? = title.trim().take(FOLDER_NAME_MAX).trim().ifEmpty { null }
+
+/** [keys] placed in order, each as a 2x2 app in the first free cell; stops at the first one with no room. */
+fun GridContent.withAppsPlaced(keys: List<AppKey>): GridContent {
+    var grid = this
+    for (key in keys) {
+        val cell = firstFreeCell(grid) ?: break
+        grid = grid.copy(items = grid.items + AppItem(ItemIds.new(), cell, key))
+    }
+    return grid
+}
+
+/** Places [keys] in order into free cells of page [pageId]; the ones that don't fit are left out. */
+fun RewindConfig.placeApps(pageId: String, keys: List<AppKey>): RewindConfig = editGrid(pageId) { grid ->
+    grid.withAppsPlaced(keys).takeIf { it.items.size > grid.items.size }
+}
+
+/** A new folder named [title] holding [keys] (2 or more different apps) in the first free cell. */
+fun RewindConfig.addFolder(pageId: String, title: String, keys: List<AppKey>): RewindConfig = editGrid(pageId) { grid ->
+    val name = folderName(title) ?: return@editGrid null
+    val apps = keys.distinct().takeIf { it.size >= 2 } ?: return@editGrid null
+    val cell = firstFreeCell(grid) ?: return@editGrid null
+    grid.copy(items = grid.items + FolderItem(ItemIds.new(), cell, name, apps))
+}
+
+fun RewindConfig.renameFolder(pageId: String, folderId: String, title: String): RewindConfig = editGrid(pageId) { grid ->
+    val folder = grid.items.firstOrNull { it.id == folderId } as? FolderItem ?: return@editGrid null
+    val name = folderName(title) ?: return@editGrid null
+    if (name == folder.title) null else grid.replacing(folder, folder.copy(title = name))
+}
+
+/** Moves [key] to position [toIndex] (clamped) in the folder's app order. */
+fun RewindConfig.moveInFolder(pageId: String, folderId: String, key: AppKey, toIndex: Int): RewindConfig = editGrid(pageId) { grid ->
+    val folder = grid.items.firstOrNull { it.id == folderId } as? FolderItem ?: return@editGrid null
+    if (key !in folder.apps) return@editGrid null
+    val rest = folder.apps.filterNot { it == key }
+    val apps = rest.toMutableList().apply { add(toIndex.coerceIn(0, rest.size), key) }
+    if (apps == folder.apps) null else grid.replacing(folder, folder.copy(apps = apps))
+}
+
 /** Applies [edit] to the grid page [pageId]; a null result or a missing / non-grid page leaves the config unchanged. */
 internal fun RewindConfig.editGrid(pageId: String, edit: (GridContent) -> GridContent?): RewindConfig {
     val page = pages.firstOrNull { it.id == pageId } ?: return this

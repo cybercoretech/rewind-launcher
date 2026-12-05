@@ -64,3 +64,18 @@ Each item: `[S25] [Ultra]`. Switch Settings, Drawer style to **Modules** first.
 - [ ] [ ] TalkBack reads "AI, category, 5 apps, collapsed", double-tap opens it, and the hold-menu items are under Actions.
 - [ ] [ ] Uninstalling an app that sits in two categories removes it from both, with no notice and nothing else lost.
 - [ ] [ ] With Reduce motion on, categories open and close without animating.
+
+## Grid folders
+
+Each item: `[S25] [Ultra]`. On a Grid page.
+
+- [ ] [ ] This page → Add app: ticking several apps and pressing Add (n) places them all, in tick order; Add is greyed out with nothing ticked.
+- [ ] [ ] On a nearly full page, ticking more apps than fit adds the ones that fit and says how many didn't.
+- [ ] [ ] This page → Add folder: the name box starts as "Folder"; Done unlocks at 2 apps; the folder appears with its name.
+- [ ] [ ] Add folder on a full page says the page is full before asking for a name.
+- [ ] [ ] Hold a folder → Rename: the box shows the current name; the new name shows under the folder.
+- [ ] [ ] In an open folder, dragging an app moves it and the others slide out of the way; the order stays after closing and reopening, and after restarting Rewind.
+- [ ] [ ] Holding an app in a folder without moving opens Move left / Move right / Remove from folder; a tap still opens the app.
+- [ ] [ ] TalkBack: an app in a folder offers Move left, Move right and Remove from folder under Actions.
+- [ ] [ ] With Reduce motion on, the other apps jump instead of sliding while dragging.
+

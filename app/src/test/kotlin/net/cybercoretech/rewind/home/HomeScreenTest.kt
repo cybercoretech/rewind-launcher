@@ -39,6 +39,9 @@ import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.onboarding.PlatformAccess
 import net.cybercoretech.rewind.pages.HomeUiState
 import net.cybercoretech.rewind.pages.tileTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
+import net.cybercoretech.rewind.model.FolderItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -265,6 +268,23 @@ class HomeScreenTest {
         rule.onNodeWithTag("app-picker").assertExists()
     }
 
+    @Test fun addFolderFromThePageMenuIsSaved() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-add-folder").performClick()
+        rule.onNodeWithTag("folder-name-save").performClick()
+        listOf("maps", "mail").forEach { n ->
+            rule.onNodeWithTag("picker-list").performScrollToNode(hasTestTag("picker-item-com.$n/Main/0"))
+            rule.onNodeWithTag("picker-item-com.$n/Main/0").performClick()
+        }
+        rule.onNodeWithTag("picker-done").performClick()
+        rule.waitForIdle()
+        val folder = (ui.config.pages.first { it.id == "g" }.content as GridContent).items.filterIsInstance<FolderItem>().single()
+        assertEquals("Folder", folder.title)
+        assertEquals(listOf(key("maps"), key("mail")), folder.apps)
+    }
+
     @Test fun longPressOnTheListHeaderOpensTheEditSheet() {
         show()
         rule.onNodeWithTag("header-time").performTouchInput { longClick() }
@@ -309,7 +329,7 @@ class HomeScreenTest {
         show(gridHome())
         longPressEmptyGrid()
         rule.waitForIdle()
-        rule.onNodeWithTag("sheet-settings").performClick()
+        rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("settings-screen").assertExists()
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -321,7 +341,7 @@ class HomeScreenTest {
         show(gridHome())
         longPressEmptyGrid()
         rule.waitForIdle()
-        rule.onNodeWithTag("sheet-settings").performClick()
+        rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("settings-drawer-grid").performClick()
         rule.onNodeWithTag("settings-side-left").performClick()

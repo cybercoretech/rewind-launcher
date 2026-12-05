@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -52,6 +53,7 @@ import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.model.AppItem
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.FolderItem
+import net.cybercoretech.rewind.model.withAppsPlaced
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.pages.AppIcon
 import net.cybercoretech.rewind.model.GridItem
@@ -64,6 +66,7 @@ import net.cybercoretech.rewind.pages.grid.edit.DragLayer
 import net.cybercoretech.rewind.pages.grid.edit.DropResult
 import net.cybercoretech.rewind.pages.grid.edit.EditCallbacks
 import net.cybercoretech.rewind.pages.grid.edit.ItemMenu
+import net.cybercoretech.rewind.pages.grid.edit.FolderNameSheet
 import net.cybercoretech.rewind.pages.grid.edit.MenuAction
 import net.cybercoretech.rewind.pages.grid.edit.atLeast
 import net.cybercoretech.rewind.pages.grid.edit.editGestures
@@ -111,6 +114,9 @@ fun GridPage(
     /** Whether the app picker is showing. Owned by the caller; the page asks to close it through [onPickerOpenChange]. */
     pickerOpen: Boolean = false,
     onPickerOpenChange: (Boolean) -> Unit = {},
+    /** Whether "Add folder" (name box, then the app picker) is showing. Owned by the caller, like [pickerOpen]. */
+    folderAddOpen: Boolean = false,
+    onFolderAddOpenChange: (Boolean) -> Unit = {},
     /** True while this page shows an overlay of its own (open folder, item menu, app picker); the caller then pauses the drawer swipes. */
     onOverlayChange: (Boolean) -> Unit = {},
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
@@ -131,6 +137,7 @@ fun GridPage(
     }
     val currentOnEditEvent by rememberUpdatedState(onEditEvent)
     val currentOnPickerOpenChange by rememberUpdatedState(onPickerOpenChange)
+    val currentOnFolderAddOpenChange by rememberUpdatedState(onFolderAddOpenChange)
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val fullMessage = stringResource(R.string.grid_page_full)
@@ -138,6 +145,7 @@ fun GridPage(
     // Which sheet is open lives here, not in the view model.
     var menuItemId by remember { mutableStateOf<String?>(null) }
     var folderMenuKey by remember { mutableStateOf<AppKey?>(null) }
+    var renameFolderId by remember { mutableStateOf<String?>(null) }
     var heldId by remember { mutableStateOf<String?>(null) }
     var dragId by remember { mutableStateOf<String?>(null) }
     var pointer by remember { mutableStateOf(Offset.Zero) }
@@ -145,13 +153,16 @@ fun GridPage(
     // An item removed from outside (e.g. its app was uninstalled) takes its menu with it.
     LaunchedEffect(menuItem == null) { if (menuItem == null) menuItemId = null }
     LaunchedEffect(openFolder == null) { if (openFolder == null) folderMenuKey = null }
-    val overlayOpen = openFolder != null || menuItem != null || pickerOpen
+    val overlayOpen = openFolder != null || menuItem != null || pickerOpen || folderAddOpen || renameFolderId != null
     val currentOnOverlayChange by rememberUpdatedState(onOverlayChange)
     DisposableEffect(overlayOpen) {
         currentOnOverlayChange(overlayOpen)
         onDispose { currentOnOverlayChange(false) }
     }
-    fun showFull() { scope.launch { snackbarHost.showSnackbar(fullMessage) } }
+    fun showMessage(text: String) { scope.launch { snackbarHost.showSnackbar(text) } }
+    fun showFull() = showMessage(fullMessage)
+    val resources = LocalContext.current.resources
+    fun notFitting(n: Int) = resources.getQuantityString(R.plurals.grid_some_did_not_fit, n, n)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val pageSize = IntSize(constraints.maxWidth, constraints.maxHeight)
         // One half-cell in px; a Cell(x, y, w, h) covers x*subW, y*subH, w*subW, h*subH.
@@ -258,9 +269,19 @@ fun GridPage(
             }
         }
         openFolder?.let { folder ->
+            val shown = folder.apps.mapNotNull { apps[it] }
+            // Moves are between the apps on show; the position is in the folder's full order, hidden apps included.
+            fun move(key: AppKey, target: AppKey) {
+                if (key != target) currentOnEditEvent(GridEditEvent.MoveInFolder(folder.id, key, folder.apps.indexOf(target)))
+            }
+            fun removeOut(key: AppKey) {
+                // removeFromFolder does nothing on a full grid, so say so instead of staying silent.
+                if (firstFreeCell(content) == null) showFull()
+                else currentOnEditEvent(GridEditEvent.RemoveFromFolder(folder.id, key))
+            }
             FolderSheet(
                 title = folder.title,
-                apps = folder.apps.mapNotNull { apps[it] },
+                apps = shown,
                 icons = icons,
                 onLaunch = { key, bounds ->
                     openFolderId = null
@@ -268,18 +289,27 @@ fun GridPage(
                 },
                 onDismiss = { openFolderId = null },
                 onAppLongPress = { folderMenuKey = it },
+                onMove = ::move,
+                onRemove = ::removeOut,
             )
             folderMenuKey?.let { key ->
                 ItemMenu(
                     title = apps[key]?.label ?: "",
-                    actions = listOf(
-                        MenuAction(stringResource(R.string.grid_menu_remove_from_folder), "menu-remove-from-folder") {
+                    actions = buildList {
+                        val i = shown.indexOfFirst { it.key == key }
+                        if (i > 0) add(MenuAction(stringResource(R.string.grid_menu_move_left), "menu-move-left") {
                             folderMenuKey = null
-                            // removeFromFolder does nothing on a full grid, so say so instead of staying silent.
-                            if (firstFreeCell(content) == null) showFull()
-                            else currentOnEditEvent(GridEditEvent.RemoveFromFolder(folder.id, key))
-                        },
-                    ),
+                            move(key, shown[i - 1].key)
+                        })
+                        if (i in 0 until shown.lastIndex) add(MenuAction(stringResource(R.string.grid_menu_move_right), "menu-move-right") {
+                            folderMenuKey = null
+                            move(key, shown[i + 1].key)
+                        })
+                        add(MenuAction(stringResource(R.string.grid_menu_remove_from_folder), "menu-remove-from-folder") {
+                            folderMenuKey = null
+                            removeOut(key)
+                        })
+                    },
                     onDismiss = { folderMenuKey = null },
                 )
             }
@@ -297,6 +327,10 @@ fun GridPage(
                     },
                 )
                 is FolderItem -> listOf(
+                    MenuAction(stringResource(R.string.grid_menu_rename), "menu-rename") {
+                        menuItemId = null
+                        renameFolderId = item.id
+                    },
                     MenuAction(
                         stringResource(R.string.grid_menu_remove_folder), "menu-remove",
                         hint = stringResource(R.string.grid_menu_remove_folder_hint),
@@ -316,13 +350,63 @@ fun GridPage(
             AppPickerSheet(
                 apps = pickerApps,
                 icons = icons,
-                onPick = { key ->
+                title = stringResource(R.string.picker_title),
+                doneLabel = { resources.getString(R.string.picker_add_n, it) },
+                minimum = 1,
+                onDone = { keys ->
                     currentOnPickerOpenChange(false)
-                    val cell = firstFreeCell(content)
-                    if (cell == null) showFull() else currentOnEditEvent(GridEditEvent.AddApp(key, cell))
+                    // The op stops at the first app with no room; say how many were left out.
+                    val fits = content.withAppsPlaced(keys).items.size - content.items.size
+                    if (fits == 0) showFull()
+                    else {
+                        currentOnEditEvent(GridEditEvent.AddApps(keys))
+                        if (fits < keys.size) showMessage(notFitting(keys.size - fits))
+                    }
                 },
                 onDismiss = { currentOnPickerOpenChange(false) },
             )
+        }
+        content.items.filterIsInstance<FolderItem>().firstOrNull { it.id == renameFolderId }?.let { folder ->
+            FolderNameSheet(
+                title = stringResource(R.string.grid_rename_title),
+                initial = folder.title,
+                onSave = { name ->
+                    renameFolderId = null
+                    currentOnEditEvent(GridEditEvent.RenameFolder(folder.id, name))
+                },
+                onDismiss = { renameFolderId = null },
+            )
+        }
+        if (folderAddOpen) {
+            // Whether there was room when Add folder opened; with none, say so instead of asking for a name.
+            val roomAtOpen = remember { firstFreeCell(content) != null }
+            var folderName by remember { mutableStateOf<String?>(null) }
+            fun close() = currentOnFolderAddOpenChange(false)
+            LaunchedEffect(Unit) { if (!roomAtOpen) { showFull(); close() } }
+            val name = folderName
+            if (roomAtOpen && name == null) {
+                FolderNameSheet(
+                    title = stringResource(R.string.grid_new_folder_title),
+                    initial = stringResource(R.string.grid_folder_default_name),
+                    onSave = { folderName = it },
+                    onDismiss = ::close,
+                )
+            } else if (roomAtOpen && name != null) {
+                AppPickerSheet(
+                    apps = pickerApps,
+                    icons = icons,
+                    title = stringResource(R.string.picker_folder_title, name),
+                    doneLabel = { resources.getString(R.string.picker_done_n, it) },
+                    minimum = 2,
+                    onDone = { keys ->
+                        close()
+                        // The page may have filled while the picker was open.
+                        if (firstFreeCell(content) == null) showFull()
+                        else currentOnEditEvent(GridEditEvent.AddFolder(name, keys))
+                    },
+                    onDismiss = ::close,
+                )
+            }
         }
         SnackbarHost(snackbarHost, Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }

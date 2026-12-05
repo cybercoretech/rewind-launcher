@@ -14,8 +14,23 @@
     <string name="grid_menu_edit">Edit</string>
     <string name="grid_menu_close">Close menu</string>
     <string name="grid_page_full">This page is full</string>
-    <string name="picker_title">Add an app</string>
+    <string name="picker_title">Add apps</string>
     <string name="picker_filter_hint">Filter apps</string>
-    <string name="picker_add">Add %1$s</string>
+    <string name="picker_add_n">Add (%1$d)</string>
+    <string name="picker_done_n">Done (%1$d)</string>
+    <string name="picker_folder_title">Choose apps for %1$s</string>
+    <string name="grid_new_folder_title">New folder</string>
+    <string name="grid_folder_default_name">Folder</string>
+    <string name="grid_folder_name_label">Name</string>
+    <string name="grid_save">Save</string>
+    <string name="grid_menu_rename">Rename</string>
+    <string name="grid_rename_title">Rename folder</string>
+    <string name="grid_menu_move_left">Move left</string>
+    <string name="grid_menu_move_right">Move right</string>
+    <string name="grid_cancel">Cancel</string>
+    <plurals name="grid_some_did_not_fit">
+        <item quantity="one">%d app didn\'t fit: this page is full</item>
+        <item quantity="other">%d apps didn\'t fit: this page is full</item>
+    </plurals>
     <string name="picker_close">Close app picker</string>
 </resources>
