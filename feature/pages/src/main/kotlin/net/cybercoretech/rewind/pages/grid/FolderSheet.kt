@@ -17,6 +17,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import net.cybercoretech.rewind.model.FolderOpen
 import net.cybercoretech.rewind.model.FolderPreview
+import net.cybercoretech.rewind.model.FolderShape
 import net.cybercoretech.rewind.theme.ui.folders.LocalFolderLook
 import net.cybercoretech.rewind.theme.ui.folders.folderBackground
 import net.cybercoretech.rewind.theme.ui.folders.resolveFolderStyle
@@ -132,21 +133,30 @@ internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader
     val look = LocalFolderLook.current
     val tokens = RewindTheme.current.tokens
     val style = resolveFolderStyle(look, tokens.text, tokens.accent, tokens.glow)
+    // A circle only holds a centred square of side d / sqrt 2: the preview is laid out in that square.
+    val area = if (look.shape == FolderShape.CIRCLE) iconSize * 0.7f else iconSize
     Box(Modifier.size(iconSize).folderBackground(style, iconSize), contentAlignment = Alignment.Center) {
-        when (look.preview) {
-            FolderPreview.GRID_2 -> PreviewGrid(visible.take(4), 2, iconSize * 0.42f, icons)
-            FolderPreview.GRID_3 -> PreviewGrid(visible.take(9), 3, iconSize * 0.28f, icons)
+        Box(Modifier.size(area), contentAlignment = Alignment.Center) { FolderPreviewIcons(look.preview, visible, area, icons) }
+    }
+}
+
+@Composable
+private fun FolderPreviewIcons(preview: FolderPreview, visible: List<AppEntry>, area: Dp, icons: IconLoader) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        when (preview) {
+            FolderPreview.GRID_2 -> PreviewGrid(visible.take(4), 2, area * 0.42f, icons)
+            FolderPreview.GRID_3 -> PreviewGrid(visible.take(9), 3, area * 0.28f, icons)
             FolderPreview.STACK -> {
                 val shown = visible.take(3)
-                val step = iconSize * 0.12f
+                val step = area * 0.12f
                 // Drawn last-first, so the first app sits on top; the stack is centred on the folder.
                 for (i in shown.indices.reversed()) {
                     val shift = step * (i - (shown.size - 1) / 2f)
-                    Box(Modifier.offset(x = shift, y = shift).testTag("folder-preview-icon")) { AppImage(shown[i].key, iconSize * 0.55f, icons) }
+                    Box(Modifier.offset(x = shift, y = shift).testTag("folder-preview-icon")) { AppImage(shown[i].key, area * 0.55f, icons) }
                 }
             }
             FolderPreview.FIRST -> visible.firstOrNull()?.let {
-                Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, iconSize * 0.7f, icons) }
+                Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, area * 0.7f, icons) }
             }
         }
     }

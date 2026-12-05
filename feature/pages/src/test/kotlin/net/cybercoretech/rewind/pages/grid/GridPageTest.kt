@@ -399,6 +399,17 @@ class GridPageTest {
         rule.onNodeWithTag("page-grid").assert(SemanticsMatcher.keyNotDefined(GridBlurred))
     }
 
+    @Test fun circlePreviewStaysInsideTheCircle() {
+        showLook(FolderLook(shape = net.cybercoretech.rewind.model.FolderShape.CIRCLE), content(FolderItem("f", Cell(0, 0), "Four", many.take(4))))
+        val icons = previews().fetchSemanticsNodes().map { it.boundsInRoot }
+        val face = icons.reduce { a, b -> a.copy(left = minOf(a.left, b.left), top = minOf(a.top, b.top), right = maxOf(a.right, b.right), bottom = maxOf(a.bottom, b.bottom)) }
+        val tile = rule.onNodeWithTag("folder-f").fetchSemanticsNode().boundsInRoot
+        // The folder face is centred in the tile; a circle of diameter d holds a centred square of side d / sqrt 2.
+        val d = minOf(tile.width, tile.height) * 0.6f  // iconSize is 60 % of the cell (IconFraction)
+        val half = d / 2f / kotlin.math.sqrt(2f)
+        assertTrue("preview ${face.width} wide, inner square ${half * 2}", face.width <= half * 2 + 1f && face.height <= half * 2 + 1f)
+    }
+
     @Test fun noBlurWhenOff() {
         val radii = mutableListOf<Int>()
         showLook(FolderLook(), content(FolderItem("f", Cell(0, 0), "Tools", many.take(2))), blur = { radii += it })
