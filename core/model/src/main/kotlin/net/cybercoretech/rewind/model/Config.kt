@@ -44,6 +44,8 @@ data class RewindConfig(
     val drawerColumns: Int = 5,
     /** How many dock apps show; [dock] may remember up to [DOCK_MAX]. */
     val dockSize: Int = DOCK_SIZE,
+    /** How every folder looks (Settings → Folders). */
+    val folders: FolderLook = FolderLook(),
 )
 
 sealed interface IconChoice {
@@ -97,6 +99,7 @@ fun RewindConfig.validationError(): String? {
     if (IconChoice.parse(iconChoice) == null) return "iconChoice '$iconChoice' is not rewind, system or pack:<package>"
     if (!isHexColor(badges.customColor)) return "badges.customColor '${badges.customColor}' is not #rrggbb"
     modules.modulesError()?.let { return it }
+    folders.folderLookError()?.let { return it }
     if (homePageId !in ids) return "homePageId '$homePageId' is not a page"
     for (page in pages) {
         val grid = page.content as? GridContent ?: continue
