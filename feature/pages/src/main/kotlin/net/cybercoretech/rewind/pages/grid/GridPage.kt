@@ -8,6 +8,7 @@ import android.graphics.Rect
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -199,6 +200,8 @@ fun GridPage(
         )
         Box(
             Modifier.fillMaxSize().testTag("page-grid")
+                // Blur the grid behind an open folder (Android 12+, when the folder look asks for it).
+                .then(if (openFolder != null && folderBlurOn()) Modifier.blur(16.dp).semantics { gridBlurred = true } else Modifier)
                 .pointerInput(Unit) {
                     detectTapGestures(onLongPress = { at ->
                         if (currentRects.none { (_, r) -> r.contains(at) }) {
@@ -261,7 +264,7 @@ fun GridPage(
                     ghost = { size ->
                         when (dragged) {
                             is AppItem -> AppImage(dragged.key, size, icons)
-                            is FolderItem -> Box(Modifier.size(size).background(RewindTheme.current.tokens.text.copy(alpha = 0.12f), RoundedCornerShape(size * 0.22f)))
+                            is FolderItem -> FolderFace(dragged.apps.mapNotNull { apps[it] }, size, icons)
                         }
                     },
                     ownCell = dragged.cell,

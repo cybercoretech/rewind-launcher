@@ -32,7 +32,7 @@ fun Modifier.packBackdrop(state: RewindThemeState): Modifier = drawBehind {
 }
 
 /** 1 dp black lines at 18 % alpha, at y = 0, 3, 6 ... dp. */
-private fun DrawScope.drawScanlines() {
+internal fun DrawScope.drawScanlines() {
     val line = Color.Black.copy(alpha = 0.18f)
     val period = SCANLINE_PERIOD_DP * density
     val thickness = density

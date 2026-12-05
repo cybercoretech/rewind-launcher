@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.theme.ui.folders.LocalFolderLook
+import net.cybercoretech.rewind.settings.FolderSettingsScreen
 import android.graphics.Rect
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -138,7 +140,7 @@ fun HomeScreen(
             val badges = remember(config.badges, previews) {
                 BadgeEnv(config.badges) { key -> previews[NotificationPreviews.key(key.packageName, key.userSerial)]?.badgeCount ?: 0 }
             }
-            CompositionLocalProvider(LocalBadges provides badges) {
+            CompositionLocalProvider(LocalBadges provides badges, LocalFolderLook provides config.folders) {
                 HomeContent(ui, previews, icons, actions, modifier, homePressed, closeFolderSignal, access)
             }
         }
@@ -173,6 +175,7 @@ private fun HomeContent(
     var themeOpen by remember { mutableStateOf(false) }
     var iconsOpen by remember { mutableStateOf(false) }
     var badgesOpen by remember { mutableStateOf(false) }
+    var foldersOpen by remember { mutableStateOf(false) }
     // Long-pressed favourite (page id to app): its Remove / App info menu.
     var favMenu by remember { mutableStateOf<Pair<String, AppKey>?>(null) }
     var dockMenu by remember { mutableStateOf<AppKey?>(null) }
@@ -442,6 +445,7 @@ private fun HomeContent(
             onOpenTheme = { themeOpen = true },
             onOpenIcons = { iconsOpen = true },
             onOpenBadges = { badgesOpen = true },
+            onOpenFolders = { foldersOpen = true },
         )
 
         if (themeOpen) ThemePicker(
@@ -462,6 +466,14 @@ private fun HomeContent(
             settings = config.badges,
             onApply = { change -> actions.apply { it.copy(badges = change(it.badges)) } },
             onClose = { badgesOpen = false },
+            icons = icons,
+        )
+
+        if (foldersOpen) FolderSettingsScreen(
+            look = config.folders,
+            onApply = { change -> actions.apply { it.copy(folders = change(it.folders)) } },
+            onClose = { foldersOpen = false },
+            apps = ui.visible,
             icons = icons,
         )
 

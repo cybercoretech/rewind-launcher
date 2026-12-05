@@ -4,6 +4,23 @@
 package net.cybercoretech.rewind.pages.grid
 
 import net.cybercoretech.rewind.pages.swallowHorizontalDrags
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
+import net.cybercoretech.rewind.model.FolderOpen
+import net.cybercoretech.rewind.model.FolderPreview
+import net.cybercoretech.rewind.model.FolderShape
+import net.cybercoretech.rewind.theme.ui.folders.LocalFolderLook
+import net.cybercoretech.rewind.theme.ui.folders.folderBackground
+import net.cybercoretech.rewind.theme.ui.folders.resolveFolderStyle
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -94,19 +111,8 @@ internal fun FolderTile(
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            val mini = iconSize * 0.42f
             BadgeFrame(count, iconSize) {
-                Column(
-                    Modifier.size(iconSize).background(RewindTheme.current.tokens.text.copy(alpha = 0.12f), RoundedCornerShape(iconSize * 0.22f)),
-                    verticalArrangement = Arrangement.SpaceEvenly,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    visible.take(4).chunked(2).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            row.forEach { Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, mini, icons) } }
-                        }
-                    }
-                }
+                FolderFace(visible, iconSize, icons)
             }
             if (showLabel) {
                 Text(
@@ -120,6 +126,87 @@ internal fun FolderTile(
         }
     }
 }
+
+/** The folder icon itself: its background in the folder look, and the look's preview of [visible]. */
+@Composable
+internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader) {
+    val look = LocalFolderLook.current
+    val tokens = RewindTheme.current.tokens
+    val style = resolveFolderStyle(look, tokens.text, tokens.accent, tokens.glow)
+    // A circle only holds a centred square of side d / sqrt 2: the preview is laid out in that square.
+    val area = if (look.shape == FolderShape.CIRCLE) iconSize * 0.7f else iconSize
+    Box(Modifier.size(iconSize).folderBackground(style, iconSize), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(area), contentAlignment = Alignment.Center) { FolderPreviewIcons(look.preview, visible, area, icons) }
+    }
+}
+
+@Composable
+private fun FolderPreviewIcons(preview: FolderPreview, visible: List<AppEntry>, area: Dp, icons: IconLoader) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        when (preview) {
+            FolderPreview.GRID_2 -> PreviewGrid(visible.take(4), 2, area * 0.42f, icons)
+            FolderPreview.GRID_3 -> PreviewGrid(visible.take(9), 3, area * 0.28f, icons)
+            FolderPreview.STACK -> {
+                val shown = visible.take(3)
+                val step = area * 0.12f
+                // Drawn last-first, so the first app sits on top; the stack is centred on the folder.
+                for (i in shown.indices.reversed()) {
+                    val shift = step * (i - (shown.size - 1) / 2f)
+                    Box(Modifier.offset(x = shift, y = shift).testTag("folder-preview-icon")) { AppImage(shown[i].key, area * 0.55f, icons) }
+                }
+            }
+            FolderPreview.FIRST -> visible.firstOrNull()?.let {
+                Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, area * 0.7f, icons) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewGrid(apps: List<AppEntry>, perRow: Int, mini: Dp, icons: IconLoader) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
+        apps.chunked(perRow).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                row.forEach { Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, mini, icons) } }
+            }
+        }
+    }
+}
+
+/** A folder as the current [LocalFolderLook] draws it, for the Folders settings screen: 64 dp, labelled "Folder", not tappable. */
+@Composable
+fun FolderLookPreview(apps: List<AppEntry>, icons: IconLoader, modifier: Modifier = Modifier) {
+    Column(modifier.testTag("folder-look-preview"), horizontalAlignment = Alignment.CenterHorizontally) {
+        FolderFace(apps, 64.dp, icons)
+        Text(
+            stringResource(R.string.grid_folder_default_name),
+            Modifier.padding(top = 4.dp),
+            style = homeLabelStyle(color = RewindTheme.current.tokens.surfaceText, density = LocalDensity.current.density),
+            fontFamily = RewindTheme.current.body,
+        )
+    }
+}
+
+/** Sets the window's background blur radius; tests provide a recorder, the app leaves it null for the activity window. */
+/** Set on the page grid while it is blurred behind an open folder (tests read it; it changes nothing on screen). */
+internal val GridBlurred = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("GridBlurred")
+internal var androidx.compose.ui.semantics.SemanticsPropertyReceiver.gridBlurred by GridBlurred
+
+internal val LocalWindowBlur = staticCompositionLocalOf<((Int) -> Unit)?> { null }
+
+/** True when the folder look asks for blur and this Android can draw it (12+). */
+@Composable
+internal fun folderBlurOn(): Boolean = LocalFolderLook.current.blur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+@RequiresApi(Build.VERSION_CODES.S)
+private fun windowBlur(context: Context): (Int) -> Unit {
+    var c: Context? = context
+    while (c is ContextWrapper && c !is Activity) c = c.baseContext
+    val window = (c as? Activity)?.window
+    return { radius -> window?.setBackgroundBlurRadius(radius) }
+}
+
+private const val WINDOW_BLUR_RADIUS = 48
 
 /**
  * The open folder: its [title] and its [apps] (the caller passes only the visible ones) over a scrim. A tap on an
@@ -153,6 +240,15 @@ internal fun FolderSheet(
     BackHandler(onBack = onDismiss)
     val closeLabel = stringResource(R.string.grid_close_folder)
     val tokens = RewindTheme.current.tokens
+    val fullScreen = LocalFolderLook.current.open == FolderOpen.FULL_SCREEN
+    if (folderBlurOn() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val context = LocalContext.current
+        val setBlur = LocalWindowBlur.current ?: remember(context) { windowBlur(context) }
+        DisposableEffect(setBlur) {
+            setBlur(WINDOW_BLUR_RADIUS)
+            onDispose { setBlur(0) }
+        }
+    }
     Box(modifier.fillMaxSize().consumeNestedScrollLeftovers(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.fillMaxSize().testTag("folder-scrim").background(tokens.background.copy(alpha = 0.55f))
@@ -160,11 +256,13 @@ internal fun FolderSheet(
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
                 .swallowHorizontalDrags(),
         )
-        PackPanel(Modifier.testTag("folder-sheet").padding(24.dp).fillMaxWidth(), title = title) {
+        val panel = if (fullScreen) Modifier.testTag("folder-sheet").fillMaxSize().statusBarsPadding().navigationBarsPadding()
+        else Modifier.testTag("folder-sheet").padding(24.dp).fillMaxWidth()
+        PackPanel(panel, title = title) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 PanelTitle(title, size = 16.sp)
                 LazyVerticalGrid(
-                    columns = GridCells.Adaptive(88.dp),
+                    columns = if (fullScreen) GridCells.Fixed(4) else GridCells.Adaptive(88.dp),
                     state = gridState,
                     modifier = Modifier.padding(top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),

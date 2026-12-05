@@ -689,4 +689,11 @@ class HomeScreenTest {
         assertEquals(bounds(1).top, bounds(3).top, 0.5f)
         assertTrue(bounds(4).top > bounds(1).top)
     }
+
+    @Test fun folderLookReachesTheGrid() {
+        val folder = FolderItem("f", Cell(0, 0), "Tools", listOf(key("phone"), key("maps"), key("mail")))
+        val page = Page("g", GridContent(items = listOf(folder)))
+        show(RewindConfig(pages = listOf(page, listPage), homePageId = "g", folders = net.cybercoretech.rewind.model.FolderLook(preview = net.cybercoretech.rewind.model.FolderPreview.FIRST)))
+        rule.onAllNodesWithTag("folder-preview-icon", useUnmergedTree = true).assertCountEquals(1)
+    }
 }

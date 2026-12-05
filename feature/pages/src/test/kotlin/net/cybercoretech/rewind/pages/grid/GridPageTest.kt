@@ -1,5 +1,14 @@
 package net.cybercoretech.rewind.pages.grid
 
+import net.cybercoretech.rewind.theme.ui.folders.LocalFolderLook
+import net.cybercoretech.rewind.model.FolderPreview
+import net.cybercoretech.rewind.model.FolderOpen
+import net.cybercoretech.rewind.model.FolderLook
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.runtime.CompositionLocalProvider
 import android.content.Context
 import android.graphics.Rect as AndroidRect
 import android.provider.Settings
@@ -317,6 +326,98 @@ class GridPageTest {
         rule.waitForIdle()
         assertEquals(1, pager.currentPage)
     }
+    // ---- folder look ----
+
+    private val many = (1..10).map { AppKey("com.app$it", "Main", 0) }
+    private val manyApps = many.mapIndexed { i, k -> AppEntry(k, "App ${i + 1}", ProfileKind.PERSONAL) }.associateBy { it.key }
+
+    private fun showLook(look: FolderLook, c: GridContent, shown: Map<AppKey, AppEntry> = manyApps, onLaunch: () -> Unit = {}, blur: ((Int) -> Unit)? = null) =
+        rule.setContent {
+            CompositionLocalProvider(LocalFolderLook provides look, LocalWindowBlur provides blur) {
+                GridPage(c, shown, false, { _, _ -> onLaunch() }, {}, {}, gridSize)
+            }
+        }
+
+    private fun previews() = rule.onAllNodesWithTag("folder-preview-icon", useUnmergedTree = true)
+
+    @Test fun previewShowsAtMostItsCount() {
+        showLook(FolderLook(preview = FolderPreview.GRID_3), content(FolderItem("f", Cell(0, 0), "Two", many.take(2))))
+        previews().assertCountEquals(2)
+    }
+
+    @Test fun previewCountsPerStyle() {
+        var look by mutableStateOf(FolderLook(preview = FolderPreview.GRID_3))
+        val c = content(FolderItem("f", Cell(0, 0), "Ten", many))
+        rule.setContent { CompositionLocalProvider(LocalFolderLook provides look) { GridPage(c, manyApps, false, { _, _ -> }, {}, {}, gridSize) } }
+        previews().assertCountEquals(9)
+        look = FolderLook(preview = FolderPreview.STACK); rule.waitForIdle()
+        previews().assertCountEquals(3)
+        look = FolderLook(preview = FolderPreview.FIRST); rule.waitForIdle()
+        previews().assertCountEquals(1)
+        look = FolderLook(); rule.waitForIdle()
+        previews().assertCountEquals(4)
+    }
+
+    @Test fun previewSkipsHiddenApps() {
+        val visible = manyApps - many[0]
+        showLook(FolderLook(preview = FolderPreview.FIRST), content(FolderItem("f", Cell(0, 0), "Two", many.take(2))), shown = visible)
+        previews().assertCountEquals(1)
+        rule.onNodeWithTag("folder-f").assert(hasContentDescription("1 app", substring = true))
+    }
+
+    @Test fun clearFolderStillTappable() {
+        showLook(FolderLook(opacity = 0), content(FolderItem("f", Cell(0, 0), "Tools", many.take(2))))
+        rule.onNodeWithTag("folder-f").performClick()
+        rule.onNodeWithTag("folder-sheet").assertExists()
+    }
+
+    @Test fun fullScreenFolderFillsThePage() {
+        showLook(FolderLook(open = FolderOpen.FULL_SCREEN), content(FolderItem("f", Cell(0, 0), "Tools", many.take(2))))
+        rule.onNodeWithTag("folder-f").performClick()
+        val sheet = rule.onNodeWithTag("folder-sheet").getBoundsInRoot()
+        val root = rule.onRoot().getBoundsInRoot()
+        assertEquals(root.width.value, sheet.width.value, 1f)
+    }
+
+    @Test fun blurOnlyWhileOpen() {
+        showLook(FolderLook(blur = true), content(FolderItem("f", Cell(0, 0), "Tools", many.take(2))), blur = {})
+        rule.onNodeWithTag("page-grid").assert(SemanticsMatcher.keyNotDefined(GridBlurred))
+        rule.onNodeWithTag("folder-f").performClick()
+        rule.onNodeWithTag("page-grid").assert(SemanticsMatcher.keyIsDefined(GridBlurred))
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("page-grid").assert(SemanticsMatcher.keyNotDefined(GridBlurred))
+    }
+
+    @Test fun blurClearsWhenFolderCloses() {
+        val radii = mutableListOf<Int>()
+        showLook(FolderLook(blur = true), content(FolderItem("f", Cell(0, 0), "Tools", many.take(2))), blur = { radii += it })
+        rule.onNodeWithTag("folder-f").performClick()
+        rule.onNodeWithTag(many[0].tileTag()).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(48, 0), radii)
+        rule.onNodeWithTag("page-grid").assert(SemanticsMatcher.keyNotDefined(GridBlurred))
+    }
+
+    @Test fun circlePreviewStaysInsideTheCircle() {
+        showLook(FolderLook(shape = net.cybercoretech.rewind.model.FolderShape.CIRCLE), content(FolderItem("f", Cell(0, 0), "Four", many.take(4))))
+        val icons = previews().fetchSemanticsNodes().map { it.boundsInRoot }
+        val face = icons.reduce { a, b -> a.copy(left = minOf(a.left, b.left), top = minOf(a.top, b.top), right = maxOf(a.right, b.right), bottom = maxOf(a.bottom, b.bottom)) }
+        val tile = rule.onNodeWithTag("folder-f").fetchSemanticsNode().boundsInRoot
+        // The folder face is centred in the tile; a circle of diameter d holds a centred square of side d / sqrt 2.
+        val d = minOf(tile.width, tile.height) * 0.6f  // iconSize is 60 % of the cell (IconFraction)
+        val half = d / 2f / kotlin.math.sqrt(2f)
+        assertTrue("preview ${face.width} wide, inner square ${half * 2}", face.width <= half * 2 + 1f && face.height <= half * 2 + 1f)
+    }
+
+    @Test fun noBlurWhenOff() {
+        val radii = mutableListOf<Int>()
+        showLook(FolderLook(), content(FolderItem("f", Cell(0, 0), "Tools", many.take(2))), blur = { radii += it })
+        rule.onNodeWithTag("folder-f").performClick()
+        rule.onNodeWithTag("page-grid").assert(SemanticsMatcher.keyNotDefined(GridBlurred))
+        assertEquals(emptyList<Int>(), radii)
+    }
+
 }
 
 private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTagCount(tag: String, n: Int) =

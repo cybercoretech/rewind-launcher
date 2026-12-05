@@ -91,3 +91,16 @@ Each item: `[S25] [Ultra]`. In Settings → Layout.
 - [ ] [ ] Drawer columns 3 and 7 in the Grid drawer style.
 - [ ] [ ] Dock apps 3 hides the extra dock apps; 7 lets the dock hold 7; going back up brings hidden apps back.
 - [ ] [ ] After a restart, all the Layout values are kept.
+
+## Folder looks
+
+Each item: `[S25] [Ultra]`. In Settings → Folders, with a Grid page that has folders.
+
+- [ ] [ ] Each shape (Rounded, Circle, Squircle, Square) shows on the grid and in the preview; Circle keeps the preview icons inside the circle.
+- [ ] [ ] Custom colour: the swatches appear, and the fill, outline and glow take the colour; Match theme follows a theme change.
+- [ ] [ ] Each opacity; Clear 0% folders still open with a tap and TalkBack names them.
+- [ ] [ ] Outline Thin and Thick; Effects Glow, Scanlines, Shadow and Bevel; scrolling a page full of folders stays smooth.
+- [ ] [ ] Preview 3×3 with a 2-app folder shows 2 icons; Stack and First app.
+- [ ] [ ] Open as Full screen fills the screen with 4 apps per row; Popup is unchanged.
+- [ ] [ ] Blur on: the page (and the wallpaper, where the phone allows) blurs behind an open folder and clears on Back, on launching an app and on Home.
+- [ ] [ ] After a restart, every folder setting is kept.

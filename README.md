@@ -58,6 +58,19 @@ Hold an empty spot on a Grid page for **This page**:
 
 Hold a folder for **Rename** or **Remove folder**. In an open folder, hold an app and drag it to rearrange; hold and let go for **Move left**, **Move right** or **Remove from folder**. TalkBack offers the same moves as actions.
 
+### 🎨 Folder looks
+
+**Settings → Folders** dresses every folder, with a live preview on top:
+
+- 🔷 **Shape:** Rounded, Circle, Squircle or Square.
+- 🌈 **Colour and opacity:** match the theme or pick a custom colour; Light 12%, Clear, Medium 30%, Strong 60% or Solid.
+- ✏️ **Outline:** none, thin or thick.
+- ✨ **Effect:** Glow, Scanlines, Shadow or Bevel.
+- 🔍 **Preview:** 2×2 grid, 3×3 grid, Stack or First app.
+- 📂 **Open as:** a popup or full screen, with **Blur behind open folder** on Android 12+.
+
+![Eight folder looks in the Neon Grid theme](docs/screenshots/folders/folder-looks.png)
+
 ## 📐 Layout
 
 **Settings → Layout** sizes things the way you like, Nova-style:
