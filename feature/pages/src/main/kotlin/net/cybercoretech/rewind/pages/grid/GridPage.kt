@@ -121,6 +121,8 @@ fun GridPage(
     /** True while this page shows an overlay of its own (open folder, item menu, app picker); the caller then pauses the drawer swipes. */
     onOverlayChange: (Boolean) -> Unit = {},
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
+    /** Apps with a custom icon: their menu also offers Reset icon. */
+    customIcons: Set<AppKey> = emptySet(),
 ) {
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     val openFolder = content.items.filterIsInstance<FolderItem>().firstOrNull { it.id == openFolderId }
@@ -333,11 +335,19 @@ fun GridPage(
         }
         menuItem?.let { item ->
             val actions = when (item) {
-                is AppItem -> listOf(
+                is AppItem -> listOfNotNull(
                     MenuAction(stringResource(R.string.grid_menu_remove), "menu-remove") {
                         menuItemId = null
                         currentOnEditEvent(GridEditEvent.Remove(item.id))
                     },
+                    MenuAction(stringResource(R.string.grid_menu_change_icon), "menu-change-icon") {
+                        menuItemId = null
+                        currentOnEditEvent(GridEditEvent.ChangeIcon(item.key))
+                    },
+                    if (item.key in customIcons) MenuAction(stringResource(R.string.grid_menu_reset_icon), "menu-reset-icon") {
+                        menuItemId = null
+                        currentOnEditEvent(GridEditEvent.ResetIcon(item.key))
+                    } else null,
                     MenuAction(stringResource(R.string.grid_menu_app_info), "menu-app-info") {
                         menuItemId = null
                         currentOnEditEvent(GridEditEvent.AppInfo(item.key))

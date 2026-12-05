@@ -174,4 +174,24 @@ class DockEditTest {
         rule.waitForIdle()
         rule.onNodeWithTag("dock-menu-remove").assertExists()
     }
+
+    @Test fun changeIconFromTheDockMenuSaves() {
+        show(listOf("a", "b"))
+        tile("b").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("dock-menu-icon").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("change-icon").assertExists()
+        rule.onNodeWithTag("ci-source-rewind").performClick()
+        rule.onNodeWithTag("ci-icon-phone").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(net.cybercoretech.rewind.model.IconOverride(key("b"), "rewind", "phone")), ui.config.iconOverrides)
+        rule.onNodeWithTag("change-icon-close").performClick()
+        rule.waitForIdle()
+        tile("b").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("dock-menu-reset-icon").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.config.iconOverrides.isEmpty())
+    }
 }

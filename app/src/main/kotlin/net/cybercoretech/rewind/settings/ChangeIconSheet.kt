@@ -26,6 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -82,8 +85,17 @@ fun ChangeIconSheet(
         mutableStateOf(current?.source?.takeIf { s -> s == ICON_REWIND || packs.any { it.packageName == s } } ?: ICON_REWIND)
     }
     var query by rememberSaveable { mutableStateOf("") }
-    val names = remember(source) { if (source == ICON_REWIND) REWIND_GLYPHS else iconNames(source) }
-    val suggestion = remember(source) { if (source == ICON_REWIND) null else suggested(source)?.takeIf { it in names } }
+    // A pack's list is read off the main thread (a pack can hold thousands); the result carries its source, so a stale
+    // list never shows under another source.
+    val loaded by produceState<Triple<String, List<String>, String?>?>(null, source) {
+        value = if (source == ICON_REWIND) Triple(source, REWIND_GLYPHS, null) else withContext(Dispatchers.IO) {
+            val all = runCatching { iconNames(source) }.getOrDefault(emptyList())
+            Triple(source, all, runCatching { suggested(source) }.getOrNull()?.takeIf { it in all })
+        }
+    }
+    val ready = loaded?.takeIf { it.first == source }
+    val names = ready?.second.orEmpty()
+    val suggestion = ready?.third
     val shown = remember(names, query, suggestion) { names.filter { it != suggestion && it.matches(query) } }
     val showSuggestion = suggestion != null && suggestion.matches(query)
 
@@ -151,7 +163,7 @@ fun ChangeIconSheet(
                 modifier = Modifier.fillMaxWidth().testTag("ci-search").semantics { contentDescription = searchLabel },
             )
         }
-        if (!showSuggestion && shown.isEmpty()) {
+        if (ready != null && !showSuggestion && shown.isEmpty()) {
             Text(stringResource(R.string.change_icon_none), Modifier.padding(16.dp), color = text.copy(alpha = 0.7f), fontSize = 16.sp)
         }
         LazyVerticalGrid(

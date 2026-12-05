@@ -726,4 +726,35 @@ class HomeScreenTest {
             useUnmergedTree = true,
         ).assertCountEquals(3)
     }
+
+    // ---- change icon ----
+
+    @Test fun resetIconFromTheDrawerMenu() {
+        val o = net.cybercoretech.rewind.model.IconOverride(key("maps"), "own")
+        show(RewindConfig(pages = listOf(listPage, gridPage), homePageId = "l", iconOverrides = listOf(o)))
+        swipeUpOnPage()
+        rule.waitForIdle()
+        openMenuFor("phone")
+        rule.onAllNodesWithTag("drawer-menu-reset-icon").assertCountEquals(0)
+        rule.onNodeWithTag("drawer-menu-icon").assertExists()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        openMenuFor("maps")
+        rule.onNodeWithTag("drawer-menu-reset-icon").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.config.iconOverrides.isEmpty())
+    }
+
+    @Test fun changeIconClosesWhenTheAppGoes() {
+        show()
+        swipeUpOnPage()
+        rule.waitForIdle()
+        openMenuFor("maps")
+        rule.onNodeWithTag("drawer-menu-icon").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("change-icon").assertExists()
+        ui = state(ui.config, entries.filterNot { it.key == key("maps") })
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("change-icon").assertCountEquals(0)
+    }
 }

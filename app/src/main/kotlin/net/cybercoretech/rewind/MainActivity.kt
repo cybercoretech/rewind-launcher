@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.Default) { preloadPackFonts(applicationContext) }
         val themedIcons = themedIconsFor(applicationContext)
         val icons = ThemedIconLoader(themedIcons)
+        val packIndex = PackIconIndex(IconPackRepository(applicationContext))
         // A changed default app (dialer, browser ...) sends no event, so its glyph is re-checked on every resume.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) { withContext(Dispatchers.Default) { themedIcons.refreshRoles() } }
@@ -109,6 +110,8 @@ class MainActivity : ComponentActivity() {
                     dismissPreview = NotificationPreviews::dismiss,
                     openWallpaperChooser = { openWallpaperChooser(getString(R.string.wallpaper_chooser_title), ::startActivity) },
                     installedIconPacks = { IconPackRepository(applicationContext).installed() },
+                    iconPackIcons = packIndex::names,
+                    iconPackMatch = packIndex::match,
                     themePacks = { PackCatalog(assetReader(applicationContext)).all() },
                 )
             }

@@ -59,6 +59,7 @@ class ChangeIconSheetTest {
     @Test fun packShowsSuggestedFirst() {
         show(suggestion = "brave_browser")
         rule.onNodeWithTag("ci-source-com.pack").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("ci-icon-brave_browser")).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("ci-suggested").assertExists()
         rule.onAllNodesWithTag("ci-icon-brave_browser").assertCountEquals(1)
         rule.onNodeWithTag("ci-icon-brave_browser").performClick()
@@ -68,6 +69,7 @@ class ChangeIconSheetTest {
     @Test fun searchFiltersByName() {
         show()
         rule.onNodeWithTag("ci-source-com.pack").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("ci-icon-brave_browser")).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("ci-search").performTextInput("brave b")
         rule.waitForIdle()
         rule.onAllNodes(hasTestTag("ci-icon-brave_browser")).assertCountEquals(1)
