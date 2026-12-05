@@ -37,3 +37,13 @@ Each item: `[S25] [Ultra]`.
 - [ ] [ ] TalkBack: on a favourite row, Options on hold and the Move up / Move down actions; on a dock icon, Options and the Move left / Move right actions; on the page sheet, Move page left / right.
 - [ ] [ ] Pack body fonts on the home pages: row labels, previews and the date use IBM Plex Mono under Phosphor and Exo 2 under Neon Grid; Plain font mode gives the system font.
 - [ ] Ultra only: S Pen tap and long-press-drag behave like a finger when reordering favourites and the dock.
+
+## Badges
+
+Each item: `[S25] [Ultra]`.
+
+- [ ] [ ] Each size (Small, Medium, Large) is readable on the dock and the home grid, under all four packs.
+- [ ] [ ] Each corner keeps the badge clear of the grid labels, including the bottom corners at Large.
+- [ ] [ ] Heat up: the pulse at 50+ is smooth, and it stops when Reduce motion is on.
+- [ ] [ ] Messages shows its own number (the app's count, not the number of notifications) when the app sets one.
+- [ ] [ ] TalkBack reads the count: "Messages, 7 notifications" on the dock, "7 notifications" as the state of a labelled grid icon or List row, "new notifications" for a dot.

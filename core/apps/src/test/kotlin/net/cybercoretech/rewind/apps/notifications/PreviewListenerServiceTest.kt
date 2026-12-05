@@ -55,6 +55,12 @@ class PreviewListenerServiceTest {
         assertFalse(s.toSource(n).canShowBadge)
     }
 
+    @Test fun theNotificationNumberReachesTheSource() {
+        val s = Robolectric.setupService(TestService::class.java)
+        val n = sbn(5).apply { notification.number = 4 }
+        assertEquals(4, s.toSource(n).number)
+    }
+
     @Test fun rankingUpdateRecomputesAndDisconnectClears() {
         val s = Robolectric.setupService(TestService::class.java)
         s.active = listOf(sbn(1), sbn(2, at = 200))

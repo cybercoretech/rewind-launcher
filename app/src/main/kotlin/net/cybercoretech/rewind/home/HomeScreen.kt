@@ -24,6 +24,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
+import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
+import net.cybercoretech.rewind.theme.ui.badges.BadgeEnv
+import net.cybercoretech.rewind.theme.ui.badges.LocalBadges
 import net.cybercoretech.rewind.R
 import net.cybercoretech.rewind.apps.notifications.NotificationPreview
 import net.cybercoretech.rewind.model.AppKey
@@ -71,6 +75,7 @@ import net.cybercoretech.rewind.pages.grid.toOp
 import net.cybercoretech.rewind.pages.list.ListPage
 import net.cybercoretech.rewind.pages.list.SwipeDir
 import net.cybercoretech.rewind.pages.rememberPageHostState
+import net.cybercoretech.rewind.settings.BadgeSettingsScreen
 import net.cybercoretech.rewind.settings.IconChooser
 import net.cybercoretech.rewind.settings.SettingsScreen
 import net.cybercoretech.rewind.settings.ThemePicker
@@ -125,7 +130,13 @@ fun HomeScreen(
     RewindTheme(ui.pack, config.plainFont, rememberReducedMotion(config.reducedMotion)) {
         // The body font is the default for every Text; display-font spots set theirs explicitly.
         ProvideTextStyle(LocalTextStyle.current.merge(TextStyle(fontFamily = RewindTheme.current.body))) {
-            HomeContent(ui, previews, icons, actions, modifier, homePressed, closeFolderSignal, access)
+            // Every icon and List row reads its badge from here; no previews (no notification access) means no badges.
+            val badges = remember(config.badges, previews) {
+                BadgeEnv(config.badges) { key -> previews[NotificationPreviews.key(key.packageName, key.userSerial)]?.badgeCount ?: 0 }
+            }
+            CompositionLocalProvider(LocalBadges provides badges) {
+                HomeContent(ui, previews, icons, actions, modifier, homePressed, closeFolderSignal, access)
+            }
         }
     }
 }
@@ -156,6 +167,7 @@ private fun HomeContent(
     var settingsOpen by remember { mutableStateOf(false) }
     var themeOpen by remember { mutableStateOf(false) }
     var iconsOpen by remember { mutableStateOf(false) }
+    var badgesOpen by remember { mutableStateOf(false) }
     // Long-pressed favourite (page id to app): its Remove / App info menu.
     var favMenu by remember { mutableStateOf<Pair<String, AppKey>?>(null) }
     var dockMenu by remember { mutableStateOf<AppKey?>(null) }
@@ -167,7 +179,7 @@ private fun HomeContent(
 
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || drawerOpen || onboarding ||
-        sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen
+        sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen || badgesOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
 
@@ -192,6 +204,7 @@ private fun HomeContent(
             settingsOpen = false
             themeOpen = false
             iconsOpen = false
+            badgesOpen = false
             pager.animateToHome(latestConfig)
         }
     }
@@ -405,6 +418,7 @@ private fun HomeContent(
             installedIconPacks = installedIconPacks,
             onOpenTheme = { themeOpen = true },
             onOpenIcons = { iconsOpen = true },
+            onOpenBadges = { badgesOpen = true },
         )
 
         if (themeOpen) ThemePicker(
@@ -419,6 +433,13 @@ private fun HomeContent(
             choice = IconChoice.parse(config.iconChoice) ?: IconChoice.Rewind,
             onPick = { choice -> actions.apply { it.copy(iconChoice = choice.encode()) } },
             onClose = { iconsOpen = false },
+        )
+
+        if (badgesOpen) BadgeSettingsScreen(
+            settings = config.badges,
+            onApply = { change -> actions.apply { it.copy(badges = change(it.badges)) } },
+            onClose = { badgesOpen = false },
+            icons = icons,
         )
 
         if (access != null && onboarding) OnboardingScreen(

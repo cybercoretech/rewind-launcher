@@ -59,6 +59,30 @@ class ConfigTest {
         assertEquals(7, cfg.favouritesLimit)
     }
 
+    @Test fun aFileWithoutBadgesDecodesWithTheDefaults() {
+        val old = """{"schema":1,"pages":[{"id":"p1","content":{"type":"list","favourites":[]}}],"homePageId":"p1"}"""
+        assertEquals(BadgeSettings(), RewindJson.decodeFromString(RewindConfig.serializer(), old).badges)
+    }
+
+    @Test fun badgesRoundTrip() {
+        val badges = BadgeSettings(
+            enabled = false, content = BadgeContent.NUMBER, look = BadgeLook.RETRO, customColor = "#39ff6a",
+            customShape = BadgeShape.HEXAGON, retro = RetroLook.PIXEL, type = BadgeType.UNDERBAR,
+            size = BadgeSize.LARGE, corner = Corner.BOTTOM_LEFT,
+        )
+        val cfg = config().copy(badges = badges)
+        val text = RewindJson.encodeToString(RewindConfig.serializer(), cfg)
+        assertEquals(cfg, RewindJson.decodeFromString(RewindConfig.serializer(), text))
+        assertTrue(text, text.contains("\"corner\":\"bottom-left\""))
+        assertTrue(text, text.contains("\"type\":\"under-bar\""))
+        assertTrue(text, text.contains("\"look\":\"retro\""))
+    }
+
+    @Test fun aBadCustomColourIsRejected() {
+        val cfg = config().copy(badges = BadgeSettings(customColor = "red"))
+        assertEquals("badges.customColor 'red' is not #rrggbb", cfg.validationError())
+    }
+
     @Test fun validConfigHasNoError() {
         assertNull(config().validationError())
         assertNull(config(pages = listOf(list(), grid("p2", AppItem("a", Cell(8, 10), key(1))))).validationError())

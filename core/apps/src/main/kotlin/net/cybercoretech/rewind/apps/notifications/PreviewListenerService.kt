@@ -67,6 +67,7 @@ open class PreviewListenerService : NotificationListenerService() {
             isOngoing = n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0,
             isGroupSummary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0,
             canShowBadge = canShowBadge(sbn.key),
+            number = n.number,
         )
     }
 

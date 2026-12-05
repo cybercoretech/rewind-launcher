@@ -34,6 +34,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import net.cybercoretech.rewind.pages.BadgeFrame
+import net.cybercoretech.rewind.theme.ui.badges.LocalBadges
+import net.cybercoretech.rewind.theme.ui.badges.badgeState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -65,22 +69,31 @@ internal fun FolderTile(
     modifier: Modifier = Modifier,
 ) {
     val description = stringResource(R.string.grid_folder_description, folder.title, pluralStringResource(R.plurals.grid_apps, visible.size, visible.size))
+    val badges = LocalBadges.current
+    // The folder's badge is the total of its apps', capped like one app's.
+    val count = if (badges.settings.enabled) visible.sumOf { badges.countOf(it.key).toLong() }.coerceAtMost(999L).toInt() else 0
     Box(
         modifier.testTag("folder-${folder.id}")
-            .semantics { role = Role.Button; contentDescription = description }
+            .semantics {
+                role = Role.Button
+                contentDescription = description
+                if (count > 0) stateDescription = badgeState(count, badges.settings.content)
+            }
             .clickable(onClick = onTap),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             val mini = iconSize * 0.42f
-            Column(
-                Modifier.size(iconSize).background(RewindTheme.current.tokens.text.copy(alpha = 0.12f), RoundedCornerShape(iconSize * 0.22f)),
-                verticalArrangement = Arrangement.SpaceEvenly,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                visible.take(4).chunked(2).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        row.forEach { Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, mini, icons) } }
+            BadgeFrame(count, iconSize) {
+                Column(
+                    Modifier.size(iconSize).background(RewindTheme.current.tokens.text.copy(alpha = 0.12f), RoundedCornerShape(iconSize * 0.22f)),
+                    verticalArrangement = Arrangement.SpaceEvenly,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    visible.take(4).chunked(2).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            row.forEach { Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, mini, icons) } }
+                        }
                     }
                 }
             }

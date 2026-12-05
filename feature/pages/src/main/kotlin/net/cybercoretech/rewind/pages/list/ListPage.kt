@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import net.cybercoretech.rewind.pages.R
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,10 +74,16 @@ import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.search.AlphabetIndex
 import net.cybercoretech.rewind.theme.ui.RewindTheme
 import net.cybercoretech.rewind.theme.ui.scrollerStyle
+import net.cybercoretech.rewind.theme.ui.badges.Badge
+import net.cybercoretech.rewind.theme.ui.badges.LocalBadges
+import net.cybercoretech.rewind.theme.ui.badges.badgeState
+import net.cybercoretech.rewind.theme.ui.badges.resolveBadgeStyle
 
 enum class SwipeDir { LEFT, RIGHT }
 
 private val SwipeThreshold = 80.dp
+/** A favourite's badge, sized to sit beside its 30 sp name. */
+private val ROW_BADGE_HEIGHT = 20.dp
 
 internal fun AppKey.rowTag(): String = "row-$packageName/$className/$userSerial"
 internal fun AppKey.previewTag(): String = "preview-$packageName/$className/$userSerial"
@@ -249,6 +256,8 @@ private fun FavouriteRow(
     var drag by remember { mutableFloatStateOf(0f) }
     var previewDrag by remember { mutableFloatStateOf(0f) }
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val badges = LocalBadges.current
+    val badgeCount = if (badges.settings.enabled) badges.countOf(app.key) else 0
     Column(
         Modifier.fillMaxWidth()
             .testTag(app.key.rowTag())
@@ -289,6 +298,7 @@ private fun FavouriteRow(
                 // The click handler's own long click below is a no-op that only serves the pointer path (the options
                 // open on release); this outer action wins for TalkBack's long click and opens them at once.
                 onLongClick(label = optionsLabel) { onRowOptions(app.key); true }
+                if (badgeCount > 0) stateDescription = badgeState(badgeCount, badges.settings.content)
                 customActions = buildList {
                     add(CustomAccessibilityAction(optionsLabel) { onRowOptions(app.key); true })
                     if (index > 0) add(CustomAccessibilityAction(moveUpLabel) { onMove(index, index - 1); true })
@@ -316,7 +326,17 @@ private fun FavouriteRow(
                 top = 8.dp, bottom = 8.dp,
             ),
     ) {
-        Text(app.label, color = tokens.text, fontFamily = RewindTheme.current.body, fontSize = 30.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = homeShadow())
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                app.label, color = tokens.text, fontFamily = RewindTheme.current.body, fontSize = 30.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, style = homeShadow(), modifier = Modifier.weight(1f, fill = false),
+            )
+            if (badgeCount > 0) {
+                val theme = RewindTheme.current
+                val style = resolveBadgeStyle(badges.settings, theme.pack, badgeCount, theme.reducedMotion)
+                Box(Modifier.testTag("row-badge")) { Badge(badgeCount, style, ROW_BADGE_HEIGHT) }
+            }
+        }
         if (preview != null) {
             Row(
                 Modifier.fillMaxWidth().padding(top = 2.dp),
