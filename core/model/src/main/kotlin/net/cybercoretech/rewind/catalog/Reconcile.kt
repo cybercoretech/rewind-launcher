@@ -3,6 +3,10 @@ package net.cybercoretech.rewind.catalog
 
 import net.cybercoretech.rewind.model.AppItem
 import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.AppModuleRow
+import net.cybercoretech.rewind.model.ModuleRow
+import net.cybercoretech.rewind.model.ModulesConfig
+import net.cybercoretech.rewind.model.placedKeys
 import net.cybercoretech.rewind.model.FolderItem
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.GridItem
@@ -11,9 +15,10 @@ import net.cybercoretech.rewind.model.Page
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.collapsed
 
-/** Every app key the config places anywhere: favourites, grid items, folders and the dock. */
+/** Every app key the config places anywhere: favourites, grid items, folders, the dock and Modules rows. */
 fun RewindConfig.allAppKeys(): Set<AppKey> = buildSet {
     addAll(dock)
+    addAll(modules.placedKeys())
     for (page in pages) when (val c = page.content) {
         is ListContent -> addAll(c.favourites)
         is GridContent -> c.items.forEach { if (it is AppItem) add(it.key) else addAll((it as FolderItem).apps) }
@@ -73,6 +78,7 @@ private fun RewindConfig.removeKeys(match: (AppKey) -> Boolean): RewindConfig = 
         }
     },
     dock = dock.filterNot(match),
+    modules = modules.mapRowLists { rows -> rows.filterNot { it is AppModuleRow && match(it.key) } },
 )
 
 private fun GridItem.withoutKeys(match: (AppKey) -> Boolean): GridItem? = when (this) {
@@ -83,7 +89,17 @@ private fun GridItem.withoutKeys(match: (AppKey) -> Boolean): GridItem? = when (
 private fun RewindConfig.remapKey(old: AppKey, new: AppKey): RewindConfig = copy(
     pages = pages.map { page -> page.remapKey(old, new) },
     dock = dock.remapped(old, new),
+    modules = modules.mapRowLists { rows -> rows.remappedRows(old, new) },
 )
+
+/** Applies [edit] to every Modules row list: each category's and each sub-folder's. */
+private fun ModulesConfig.mapRowLists(edit: (List<ModuleRow>) -> List<ModuleRow>): ModulesConfig =
+    copy(categories = categories.map { c -> c.copy(rows = edit(c.rows), folders = c.folders.map { f -> f.copy(rows = edit(f.rows)) }) })
+
+/** Rows keep their id and custom name; where [new] is already in the list, the [old] rows are dropped instead. */
+private fun List<ModuleRow>.remappedRows(old: AppKey, new: AppKey): List<ModuleRow> =
+    if (any { it is AppModuleRow && it.key == new }) filterNot { it is AppModuleRow && it.key == old }
+    else map { if (it is AppModuleRow && it.key == old) it.copy(key = new) else it }
 
 private fun List<AppKey>.remapped(old: AppKey, new: AppKey): List<AppKey> =
     if (new in this) filterNot { it == old } else map { if (it == old) new else it }

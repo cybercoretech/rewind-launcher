@@ -1,6 +1,10 @@
 package net.cybercoretech.rewind.catalog
 
 import net.cybercoretech.rewind.model.AppItem
+import net.cybercoretech.rewind.model.AppModuleRow
+import net.cybercoretech.rewind.model.ModuleCategory
+import net.cybercoretech.rewind.model.ModuleFolder
+import net.cybercoretech.rewind.model.ModulesConfig
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.Cell
 import net.cybercoretech.rewind.model.FolderItem
@@ -208,5 +212,74 @@ class ReconcileTest {
         val cfg = placedEverywhere(locked)
         val out = cfg.pruneUninstalled(CatalogState(unavailableUsers = setOf(10L))) { _, _ -> false }
         assertEquals(cfg, out)
+    }
+
+    // ---- Modules ----
+
+    private fun keysIn(rows: List<net.cybercoretech.rewind.model.ModuleRow>) = rows.map { (it as AppModuleRow).key }
+
+    /** Two categories: "a" holds [aKeys] (plus a folder "f" holding [folderKeys]), "b" holds [bKeys]. */
+    private fun modulesWith(aKeys: List<AppKey>, bKeys: List<AppKey> = emptyList(), folderKeys: List<AppKey> = emptyList()) = RewindConfig(
+        pages = listOf(Page("l", ListContent(emptyList()))),
+        homePageId = "l",
+        modules = ModulesConfig(
+            setUp = true,
+            categories = listOf(
+                ModuleCategory(
+                    "a", "A",
+                    rows = aKeys.mapIndexed { i, k -> AppModuleRow("a$i", k) },
+                    folders = listOf(ModuleFolder("f", "F", rows = folderKeys.mapIndexed { i, k -> AppModuleRow("f$i", k) })),
+                ),
+                ModuleCategory("b", "B", rows = bKeys.mapIndexed { i, k -> AppModuleRow("b$i", k) }),
+            ),
+        ),
+    )
+
+    @Test fun uninstallDropsTheAppFromEveryCategory() {
+        val gone = AppKey("p", "A", 0)
+        val keep = AppKey("q", "Q", 0)
+        val cfg = modulesWith(listOf(gone, keep), listOf(gone), listOf(gone))
+        assertEquals(setOf(gone, keep), cfg.allAppKeys())
+        val out = cfg.reconcile(CatalogEvent.PackageRemoved(0, "p"), CatalogState())
+        val (a, b) = out.modules.categories
+        assertEquals(listOf(keep), keysIn(a.rows))
+        assertEquals(emptyList<AppKey>(), keysIn(a.folders.single().rows))
+        assertEquals(emptyList<AppKey>(), keysIn(b.rows))
+        assertEquals(2, out.modules.categories.size) // empty categories stay
+        assertNull(out.validationError())
+    }
+
+    @Test fun workTwinSurvivesPersonalUninstall() {
+        val personal = AppKey("p", "A", 0)
+        val work = AppKey("p", "A", 10)
+        val out = modulesWith(listOf(personal, work)).reconcile(CatalogEvent.PackageRemoved(0, "p"), CatalogState())
+        assertEquals(listOf(work), keysIn(out.modules.categories[0].rows))
+    }
+
+    @Test fun unavailableProfileKeepsItsRows() {
+        val cfg = modulesWith(listOf(AppKey("w", "W", 10)))
+        val state = CatalogState().reduce(CatalogEvent.ProfileAvailability(10, false))
+        assertEquals(cfg, cfg.reconcile(CatalogEvent.PackageRemoved(10, "w"), state))
+    }
+
+    @Test fun remapFollowsARenamedActivityInModules() {
+        val state = CatalogState().reduce(snapshot(0, ProfileKind.PERSONAL, entry("p", "New", "P")))
+        val out = modulesWith(listOf(AppKey("p", "Old", 0)), folderKeys = listOf(AppKey("p", "Old", 0))).resolveStale(state)
+        assertEquals(listOf(AppKey("p", "New", 0)), keysIn(out.modules.categories[0].rows))
+        assertEquals(listOf(AppKey("p", "New", 0)), keysIn(out.modules.categories[0].folders.single().rows))
+        assertEquals("a0", out.modules.categories[0].rows.single().id) // the row keeps its id (and custom name)
+    }
+
+    @Test fun remapNeverRepeatsARowInOneContainer() {
+        val state = CatalogState().reduce(snapshot(0, ProfileKind.PERSONAL, entry("p", "New", "P")))
+        val out = modulesWith(listOf(AppKey("p", "Old", 0), AppKey("p", "New", 0))).resolveStale(state)
+        assertEquals(listOf(AppKey("p", "New", 0)), keysIn(out.modules.categories[0].rows))
+        assertNull(out.validationError())
+    }
+
+    @Test fun pruneUninstalledCoversModuleRows() {
+        val gone = AppKey("p", "A", 0)
+        val out = modulesWith(listOf(gone)).pruneUninstalled(CatalogState()) { _, _ -> false }
+        assertEquals(emptyList<AppKey>(), keysIn(out.modules.categories[0].rows))
     }
 }
