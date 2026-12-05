@@ -55,6 +55,22 @@
     <string name="pack_selected">Selected</string>
     <string name="overlay_close">Close</string>
     <string name="settings_favourites_limit">Favourites limit</string>
+    <string name="settings_layout">Layout</string>
+    <string name="settings_desktop_grid">Desktop grid</string>
+    <string name="settings_grid_custom">%1$s (Custom)</string>
+    <string name="settings_grid_hint">Smaller grids move apps that no longer fit; nothing is removed.</string>
+    <string name="settings_columns">Columns</string>
+    <string name="settings_rows">Rows</string>
+    <string name="settings_drawer_columns">Drawer columns</string>
+    <string name="settings_dock_apps">Dock apps</string>
+    <string name="settings_fewer_columns">Fewer columns</string>
+    <string name="settings_more_columns">More columns</string>
+    <string name="settings_fewer_rows">Fewer rows</string>
+    <string name="settings_more_rows">More rows</string>
+    <string name="settings_fewer_dock">Fewer dock apps</string>
+    <string name="settings_more_dock">More dock apps</string>
+    <string name="settings_fewer_drawer">Fewer drawer columns</string>
+    <string name="settings_more_drawer">More drawer columns</string>
     <string name="settings_limit_less">Fewer favourites</string>
     <string name="settings_limit_more">More favourites</string>
 

@@ -4,7 +4,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,7 +43,14 @@ import net.cybercoretech.rewind.R
 import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.model.DrawerStyle
 import net.cybercoretech.rewind.model.IconChoice
+import net.cybercoretech.rewind.model.DOCK_SIZE_RANGE
+import net.cybercoretech.rewind.model.DRAWER_COLUMNS_RANGE
 import net.cybercoretech.rewind.model.FAVOURITES_RANGE
+import net.cybercoretech.rewind.model.GRID_COLUMNS_RANGE
+import net.cybercoretech.rewind.model.GRID_ROWS_RANGE
+import net.cybercoretech.rewind.model.withDockSize
+import net.cybercoretech.rewind.model.withDrawerColumns
+import net.cybercoretech.rewind.model.withGridSize
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.Side
 import net.cybercoretech.rewind.onboarding.rememberOnResume
@@ -138,6 +147,77 @@ fun SettingsScreen(
                 onApply { it.copy(favouritesLimit = (it.favouritesLimit + 1).coerceIn(FAVOURITES_RANGE)) }
             }
         }
+        LayoutSection(config, onApply)
+    }
+}
+
+/** The Layout quick picks, columns x rows, in two rows of three. */
+private val GRID_PICKS = listOf(4 to 4, 4 to 5, 5 to 5, 5 to 6, 6 to 6, 6 to 7)
+
+/** Settings → Layout: the desktop grid (every Grid page), the Grid drawer's columns and the dock's app count. */
+@Composable
+private fun LayoutSection(config: RewindConfig, onApply: ((RewindConfig) -> RewindConfig) -> Unit) {
+    val cols = config.gridColumns
+    val rows = config.gridRows
+    Section(R.string.settings_layout)
+    val size = "$cols × $rows"
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.settings_desktop_grid), Modifier.weight(1f), color = surfaceText, fontSize = 16.sp)
+        Text(
+            if (cols to rows in GRID_PICKS) size else stringResource(R.string.settings_grid_custom, size),
+            Modifier.testTag("settings-grid-value"), color = surfaceText.copy(alpha = 0.75f), fontSize = 16.sp,
+        )
+    }
+    for (line in GRID_PICKS.chunked(3)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((c, r) in line) {
+                val selected = c == cols && r == rows
+                Text(
+                    "$c × $r",
+                    Modifier.weight(1f).heightIn(min = 48.dp).testTag("settings-grid-${c}x$r")
+                        .border(if (selected) 2.dp else 1.dp, surfaceText.copy(alpha = if (selected) 1f else 0.4f), RoundedCornerShape(8.dp))
+                        .selectable(selected = selected, role = Role.RadioButton) { onApply { it.withGridSize(c, r) } }
+                        .padding(vertical = 12.dp),
+                    color = surfaceText, fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
+        }
+    }
+    StepperRow(
+        R.string.settings_columns, "settings-grid-cols", cols, GRID_COLUMNS_RANGE,
+        R.string.settings_fewer_columns, R.string.settings_more_columns,
+    ) { n -> onApply { it.withGridSize(n, it.gridRows) } }
+    StepperRow(
+        R.string.settings_rows, "settings-grid-rows", rows, GRID_ROWS_RANGE,
+        R.string.settings_fewer_rows, R.string.settings_more_rows,
+    ) { n -> onApply { it.withGridSize(it.gridColumns, n) } }
+    Text(
+        stringResource(R.string.settings_grid_hint),
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        color = surfaceText.copy(alpha = 0.75f), fontSize = 14.sp,
+    )
+    StepperRow(
+        R.string.settings_drawer_columns, "settings-drawer-cols", config.drawerColumns, DRAWER_COLUMNS_RANGE,
+        R.string.settings_fewer_drawer, R.string.settings_more_drawer,
+    ) { n -> onApply { it.withDrawerColumns(n) } }
+    StepperRow(
+        R.string.settings_dock_apps, "settings-dock", config.dockSize, DOCK_SIZE_RANGE,
+        R.string.settings_fewer_dock, R.string.settings_more_dock,
+    ) { n -> onApply { it.withDockSize(n) } }
+}
+
+/** A labelled − value + row; each step applies [onSet] with the new value, and each end disables its button. */
+@Composable
+private fun StepperRow(label: Int, tag: String, value: Int, range: IntRange, less: Int, more: Int, onSet: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(label), Modifier.weight(1f), color = surfaceText, fontSize = 16.sp)
+        Stepper("$tag-minus", "−", stringResource(less), value > range.first) { onSet(value - 1) }
+        Text(
+            value.toString(),
+            Modifier.widthIn(min = 40.dp).testTag("$tag-value"),
+            color = surfaceText, fontSize = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        Stepper("$tag-plus", "+", stringResource(more), value < range.last) { onSet(value + 1) }
     }
 }
 

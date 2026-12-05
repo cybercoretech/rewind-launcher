@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -163,5 +164,46 @@ class SettingsScreenTest {
         show()
         rule.onNodeWithTag("settings-previews").performClick()
         assertEquals(1, previewSettingsOpened)
+    }
+
+    // ---- Layout ----
+
+    @Test fun layoutQuickPickResizesThroughApply() {
+        show()
+        rule.onNodeWithTag("settings-grid-4x4").performScrollTo().performClick()
+        val out = ops.single()(base)
+        assertEquals(4 to 4, out.gridColumns to out.gridRows)
+    }
+
+    @Test fun currentGridSizeIsSelectedAndShown() {
+        show()
+        rule.onNodeWithTag("settings-grid-5x6").performScrollTo().assertIsSelected()
+        rule.onNodeWithTag("settings-grid-4x4").assertIsNotSelected()
+        rule.onNodeWithTag("settings-grid-value").assertTextEquals("5 × 6")
+    }
+
+    @Test fun customSizeSaysCustom() {
+        show(base.copy(gridColumns = 6, gridRows = 8))
+        rule.onNodeWithTag("settings-grid-value").assertTextEquals("6 × 8 (Custom)")
+        for (tag in listOf("4x4", "4x5", "5x5", "5x6", "6x6", "6x7")) rule.onNodeWithTag("settings-grid-$tag").assertIsNotSelected()
+    }
+
+    @Test fun gridSteppersStopAtTheirEnds() {
+        val c = base.copy(gridColumns = 8, gridRows = 3)
+        show(c)
+        rule.onNodeWithTag("settings-grid-cols-plus").assertIsNotEnabled()
+        rule.onNodeWithTag("settings-grid-rows-minus").assertIsNotEnabled()
+        rule.onNodeWithTag("settings-grid-rows-plus").performScrollTo().performClick()
+        assertEquals(4, ops.single()(c).gridRows)
+    }
+
+    @Test fun drawerAndDockSteppersApply() {
+        show()
+        rule.onNodeWithTag("settings-drawer-cols-minus").performScrollTo().performClick()
+        assertEquals(4, ops.last()(base).drawerColumns)
+        rule.onNodeWithTag("settings-dock-plus").performScrollTo().performClick()
+        assertEquals(6, ops.last()(base).dockSize)
+        rule.onNodeWithTag("settings-drawer-cols-value").assertTextEquals("5")
+        rule.onNodeWithTag("settings-dock-value").assertTextEquals("5")
     }
 }
