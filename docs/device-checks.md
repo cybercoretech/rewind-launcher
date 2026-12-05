@@ -116,3 +116,13 @@ Each item: `[S25] [Ultra]`. Long-press a folder on a Grid page → Folder option
 - [ ] [ ] Cover mode with the first app hidden opens the next app; with every app hidden it acts as a plain folder.
 - [ ] [ ] TalkBack on a cover folder: "Open <app>" on double tap, "Open folder" in actions.
 - [ ] [ ] After a restart, every option is kept.
+
+## Icon chooser previews
+
+Each item: `[S25] [Ultra]`. Settings → Icons.
+
+- [ ] [ ] Every row (Rewind, System, each installed pack) shows the same apps: dock first, then the home page, at most five.
+- [ ] [ ] A pack's row shows that pack's icons; apps the pack lacks show in the Rewind way, framed.
+- [ ] [ ] The System row shows the apps' own icons without the frame.
+- [ ] [ ] While browsing, the home screen's icons don't change; tapping a row switches them.
+- [ ] [ ] TalkBack reads each row as its name and selection only.
