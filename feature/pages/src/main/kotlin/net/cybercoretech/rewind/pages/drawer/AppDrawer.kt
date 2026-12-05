@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import net.cybercoretech.rewind.theme.ui.RewindTheme
+import net.cybercoretech.rewind.theme.ui.drawerSurface
 import net.cybercoretech.rewind.theme.ui.scrollerStyle
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -56,6 +57,7 @@ import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.DrawerStyle
 import net.cybercoretech.rewind.model.Side
 import net.cybercoretech.rewind.pages.AppIcon
+import net.cybercoretech.rewind.pages.AppRow
 import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.pages.R
 import net.cybercoretech.rewind.pages.list.WaveScroller
@@ -127,7 +129,8 @@ fun AppDrawer(
     val leftHanded = scrollerSide == Side.LEFT
 
     Column(
-        modifier.fillMaxSize().testTag("app-drawer").background(RewindTheme.current.tokens.surface)
+        // The pack surface at 85 %: the wallpaper shows a little (more opaque only if a pack's colours need it).
+        modifier.fillMaxSize().testTag("app-drawer").background(RewindTheme.current.tokens.drawerSurface())
             .statusBarsPadding().navigationBarsPadding(),
     ) {
         SearchField(
@@ -146,7 +149,7 @@ fun AppDrawer(
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 32.dp).testTag("drawer-empty"),
                 )
                 style == DrawerStyle.GRID -> DrawerGrid(shown, icons, launch, onLongPress)
-                else -> DrawerList(shown, alphabetical = !searching, leftHanded = leftHanded, launch = launch, onLongPress = onLongPress, locale = locale)
+                else -> DrawerList(shown, alphabetical = !searching, leftHanded = leftHanded, icons = icons, launch = launch, onLongPress = onLongPress, locale = locale)
             }
         }
     }
@@ -178,6 +181,7 @@ private fun DrawerList(
     apps: List<AppEntry>,
     alphabetical: Boolean,
     leftHanded: Boolean,
+    icons: IconLoader,
     launch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppKey) -> Unit,
     locale: Locale,
@@ -205,7 +209,7 @@ private fun DrawerList(
                             .padding(start = if (leftHanded) edge else 24.dp, end = if (leftHanded) 24.dp else edge, top = 12.dp)
                             .semantics { heading() },
                     )
-                    is DrawerLine.Row -> DrawerRow(line.app, leftHanded, edge, launch, onLongPress)
+                    is DrawerLine.Row -> DrawerRow(line.app, leftHanded, edge, icons, launch, onLongPress)
                 }
             }
         }
@@ -229,12 +233,13 @@ private fun DrawerRow(
     app: AppEntry,
     leftHanded: Boolean,
     edge: androidx.compose.ui.unit.Dp,
+    icons: IconLoader,
     launch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppKey) -> Unit,
 ) {
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    Text(
-        app.label, color = RewindTheme.current.tokens.surfaceText, fontSize = 24.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    AppRow(
+        app.key, app.label, icons,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(app.key.drawerRowTag())
             .onGloballyPositioned { coords[0] = it }
             .semantics { role = Role.Button }
@@ -242,6 +247,6 @@ private fun DrawerRow(
                 val b = coords[0]?.takeIf { it.isAttached }?.boundsInWindow()
                 launch(app.key, b?.let { Rect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) })
             }
-            .padding(start = if (leftHanded) edge else 24.dp, end = if (leftHanded) 24.dp else edge, top = 10.dp, bottom = 10.dp),
+            .padding(start = if (leftHanded) edge else 24.dp, end = if (leftHanded) 24.dp else edge, top = 6.dp, bottom = 6.dp),
     )
 }
