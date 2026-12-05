@@ -75,7 +75,6 @@ import net.cybercoretech.rewind.pages.list.ScrollerWidth
 import net.cybercoretech.rewind.search.AlphabetIndex
 import net.cybercoretech.rewind.search.AppSearch
 
-private const val GRID_COLUMNS = 5
 
 internal fun AppKey.drawerRowTag(): String = "drawer-row-$packageName/$className/$userSerial"
 
@@ -87,7 +86,7 @@ private sealed interface DrawerLine {
 
 /**
  * The app drawer: a search field on top and every app of [visible] (already sorted by label) below, as an
- * alphabetical list with section letters and the wave scroller ([style] LIST) or a 5-column grid ([style] GRID).
+ * alphabetical list with section letters and the wave scroller ([style] LIST) or a [gridColumns]-column grid ([style] GRID).
  *
  * Typing filters with [AppSearch.rank]; the search action launches the first result. A launch also calls
  * [onClose], as does Back. [onLongPress] reports a long-pressed app (the caller shows its menu). [focusSearch]
@@ -107,6 +106,7 @@ fun AppDrawer(
     focusSearch: Boolean = false,
     modules: ModulesConfig = ModulesConfig(),
     onModulesEdit: (ModulesEdit) -> Unit = {},
+    gridColumns: Int = 5,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -173,7 +173,7 @@ fun AppDrawer(
                     color = RewindTheme.current.tokens.surfaceText.copy(alpha = 0.75f), fontSize = 18.sp,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 32.dp).testTag("drawer-empty"),
                 )
-                style == DrawerStyle.GRID -> DrawerGrid(shown, icons, launch, onLongPress)
+                style == DrawerStyle.GRID -> DrawerGrid(shown, icons, launch, onLongPress, gridColumns)
                 else -> DrawerList(shown, alphabetical = !searching, leftHanded = leftHanded, icons = icons, launch = launch, onLongPress = onLongPress, locale = locale)
             }
         }
@@ -186,8 +186,9 @@ private fun DrawerGrid(
     icons: IconLoader,
     launch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppKey) -> Unit,
+    columns: Int,
 ) {
-    LazyVerticalGrid(GridCells.Fixed(GRID_COLUMNS), Modifier.fillMaxSize().testTag("drawer-grid")) {
+    LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize().testTag("drawer-grid")) {
         items(apps, key = { it.key.drawerRowTag() }) { app ->
             AppIcon(
                 key = app.key, label = app.label, iconSize = 48.dp, showLabel = true, available = true, icons = icons,

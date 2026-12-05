@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.Page
 import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.model.shownDock
 import net.cybercoretech.rewind.theme.PageTransition
 import net.cybercoretech.rewind.theme.ui.PackPanel
 import net.cybercoretech.rewind.theme.ui.RewindTheme
@@ -107,7 +108,7 @@ fun PageHost(
                 PageIndicator(count = config.pages.size, current = pagerState.currentPage, style = RewindTheme.current.pack.indicator)
             }
             if (config.pages.getOrNull(pagerState.currentPage)?.showDock == true) {
-                Dock(config.dock, state.apps, icons, onLaunch, onMove = onMoveDock, onOptions = onDockOptions)
+                Dock(config.shownDock, state.apps, icons, onLaunch, onMove = onMoveDock, onOptions = onDockOptions)
             }
         }
     }

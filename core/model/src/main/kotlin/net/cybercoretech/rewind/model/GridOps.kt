@@ -97,6 +97,48 @@ fun RewindConfig.moveInFolder(pageId: String, folderId: String, key: AppKey, toI
     if (apps == folder.apps) null else grid.replacing(folder, folder.copy(apps = apps))
 }
 
+/**
+ * Sets the Layout grid size (clamped into [GRID_COLUMNS_RANGE] x [GRID_ROWS_RANGE]) and re-lays every Grid page:
+ * items keep their spot when it still fits; the rest move, in reading order, to the first free spot; what has
+ * no room goes onto new Grid pages added right after. Nothing is removed. Unchanged sizes return this.
+ */
+fun RewindConfig.withGridSize(columns: Int, rows: Int): RewindConfig {
+    val c = columns.coerceIn(GRID_COLUMNS_RANGE)
+    val r = rows.coerceIn(GRID_ROWS_RANGE)
+    val pagesMatch = pages.all { p -> (p.content as? GridContent)?.let { it.columns == c && it.rows == r } ?: true }
+    if (c == gridColumns && r == gridRows && pagesMatch) return this
+    val out = pages.flatMap { page ->
+        val grid = page.content as? GridContent ?: return@flatMap listOf(page)
+        relaid(grid, c, r).mapIndexed { i, content -> if (i == 0) page.copy(content = content) else Page(ItemIds.new(), content) }
+    }
+    return copy(pages = out, gridColumns = c, gridRows = r)
+}
+
+/** [grid] at [columns] x [rows]: the first page, then as many overflow pages as needed. */
+private fun relaid(grid: GridContent, columns: Int, rows: Int): List<GridContent> {
+    val order = grid.items.withIndex().associate { (i, it) -> it.id to i }
+    val ordered = grid.items.sortedWith(compareBy({ it.cell.y }, { it.cell.x }))
+        // An item wider or taller than the new grid shrinks to fit it.
+        .map { it.withCell(it.cell.copy(w = minOf(it.cell.w, columns * 2), h = minOf(it.cell.h, rows * 2))) }
+    var first = GridContent(columns, rows, emptyList())
+    val left = mutableListOf<GridItem>()
+    for (item in ordered) if (first.fits(item.cell, ignoring = null)) first = first.copy(items = first.items + item) else left += item
+    val result = mutableListOf<GridContent>()
+    var current = first
+    while (true) {
+        val stillLeft = mutableListOf<GridItem>()
+        for (item in left) {
+            val cell = firstFreeCell(current, item.cell.w, item.cell.h)
+            if (cell == null) stillLeft += item else current = current.copy(items = current.items + item.withCell(cell))
+        }
+        result += current
+        // Keep the stored order, so a page whose items all stay put is unchanged.
+        if (stillLeft.isEmpty()) return result.map { g -> g.copy(items = g.items.sortedBy { order.getValue(it.id) }) }
+        left.clear(); left += stillLeft
+        current = GridContent(columns, rows, emptyList())
+    }
+}
+
 /** Applies [edit] to the grid page [pageId]; a null result or a missing / non-grid page leaves the config unchanged. */
 internal fun RewindConfig.editGrid(pageId: String, edit: (GridContent) -> GridContent?): RewindConfig {
     val page = pages.firstOrNull { it.id == pageId } ?: return this

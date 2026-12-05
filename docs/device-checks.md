@@ -79,3 +79,15 @@ Each item: `[S25] [Ultra]`. On a Grid page.
 - [ ] [ ] TalkBack: an app in a folder offers Move left, Move right and Remove from folder under Actions.
 - [ ] [ ] With Reduce motion on, the other apps jump instead of sliding while dragging.
 
+## Layout
+
+Each item: `[S25] [Ultra]`. In Settings → Layout.
+
+- [ ] [ ] Each quick pick (4×4 … 6×7) resizes every Grid page and shows as selected; icons scale to the new cells.
+- [ ] [ ] Columns/rows steppers set a size that isn't a quick pick; it shows as "(Custom)" and no pick is selected.
+- [ ] [ ] Shrinking a full page moves the overflow onto a new page right after it; no app is missing.
+- [ ] [ ] Growing the grid leaves every item where it was.
+- [ ] [ ] Add page → Grid uses the Layout size.
+- [ ] [ ] Drawer columns 3 and 7 in the Grid drawer style.
+- [ ] [ ] Dock apps 3 hides the extra dock apps; 7 lets the dock hold 7; going back up brings hidden apps back.
+- [ ] [ ] After a restart, all the Layout values are kept.
