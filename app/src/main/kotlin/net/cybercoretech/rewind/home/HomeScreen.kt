@@ -332,6 +332,7 @@ private fun HomeContent(
                         focusSearch = drawerSearch,
                         modules = config.modules,
                         onModulesEdit = { edit -> actions.apply { it.applyModules(edit) } },
+                        gridColumns = config.drawerColumns,
                     )
                 }
             }

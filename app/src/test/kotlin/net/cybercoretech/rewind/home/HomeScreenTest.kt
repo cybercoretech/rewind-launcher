@@ -46,6 +46,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
+import androidx.compose.ui.test.hasAnyAncestor
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -668,5 +669,24 @@ class HomeScreenTest {
         assertEquals(listOf("g1", "l", "g2"), ui.config.pages.map { it.id })
         assertEquals("l", ui.config.homePageId)
         selectedDot(1)
+    }
+
+    @Test fun dockShowsOnlyItsSize() {
+        show(RewindConfig(pages = listOf(listPage), homePageId = "l", dock = entries.map { it.key }, dockSize = 3))
+        val inDock = entries.map { it.key }.count { k ->
+            rule.onAllNodes(hasAnyAncestor(hasTestTag("dock")) and hasTestTag(k.tileTag())).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(3, inDock)
+        rule.onAllNodes(hasAnyAncestor(hasTestTag("dock")) and hasTestTag(key("camera").tileTag())).assertCountEquals(0)
+    }
+
+    @Test fun drawerColumnsComeFromSettings() {
+        val many = (1..4).map { AppEntry(key("app$it"), "App $it", ProfileKind.PERSONAL) }
+        show(RewindConfig(pages = listOf(listPage), homePageId = "l", drawerStyle = DrawerStyle.GRID, drawerColumns = 3), list = many)
+        swipeUpOnPage()
+        rule.waitForIdle()
+        fun bounds(i: Int) = rule.onNodeWithTag(key("app$i").tileTag()).fetchSemanticsNode().boundsInRoot
+        assertEquals(bounds(1).top, bounds(3).top, 0.5f)
+        assertTrue(bounds(4).top > bounds(1).top)
     }
 }

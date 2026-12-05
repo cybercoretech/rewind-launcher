@@ -273,4 +273,15 @@ class AppDrawerTest {
         inRow("Messages", "badge").assertExists()
         rule.onAllNodes(hasTestTag("badge") and hasAnyAncestor(hasTestTag(rowTag("Phone"))), useUnmergedTree = true).assertCountEquals(0)
     }
+
+    @Test fun gridDrawerUsesTheGivenColumns() {
+        val list = (1..4).map { AppEntry(key("app$it"), "App $it", ProfileKind.PERSONAL) }
+        rule.setContent {
+            AppDrawer(visible = list, style = DrawerStyle.GRID, onLaunch = { _, _ -> }, onLongPress = {}, gridColumns = 3)
+        }
+        fun bounds(i: Int) = rule.onNodeWithTag(key("app$i").tileTag()).fetchSemanticsNode().boundsInRoot
+        assertEquals(bounds(1).top, bounds(3).top, 0.5f)
+        assertTrue(bounds(4).top > bounds(1).top)
+        assertEquals(bounds(1).left, bounds(4).left, 0.5f)
+    }
 }
