@@ -418,6 +418,108 @@ class GridPageTest {
         assertEquals(emptyList<Int>(), radii)
     }
 
+
+    // ---- Per-folder options ----
+
+    private class RecordingIcons : net.cybercoretech.rewind.pages.IconLoader {
+        val keys = java.util.concurrent.ConcurrentLinkedQueue<AppKey>()
+        override fun load(key: AppKey, sizePx: Int): androidx.compose.ui.graphics.ImageBitmap? { keys += key; return null }
+    }
+
+    private val fruit = listOf(AppKey("com.banana", "Main", 0), AppKey("com.apple", "Main", 0), AppKey("com.cherry", "Main", 0))
+    private val fruitApps = listOf("banana", "Apple", "cherry").mapIndexed { i, l -> AppEntry(fruit[i], l, ProfileKind.PERSONAL) }.associateBy { it.key }
+
+    private fun showOptions(
+        c: GridContent,
+        shown: Map<AppKey, AppEntry> = manyApps,
+        look: FolderLook = FolderLook(),
+        icons: net.cybercoretech.rewind.pages.IconLoader = net.cybercoretech.rewind.pages.IconLoader.None,
+        launched: MutableList<AppKey> = mutableListOf(),
+    ) = rule.setContent {
+        CompositionLocalProvider(LocalFolderLook provides look) {
+            GridPage(c, shown, false, { k, _ -> launched += k }, {}, {}, gridSize, icons = icons)
+        }
+    }
+
+    private fun folderOf(apps: List<AppKey>, opts: net.cybercoretech.rewind.model.FolderOptions, id: String = "f", title: String = "Four", cell: Cell = Cell(0, 0)) =
+        FolderItem(id, cell, title, apps, opts)
+
+    @Test fun folderShapeOverrideWins() {
+        showOptions(content(folderOf(many.take(4), net.cybercoretech.rewind.model.FolderOptions(shape = net.cybercoretech.rewind.model.FolderShape.CIRCLE))))
+        val icons = previews().fetchSemanticsNodes().map { it.boundsInRoot }
+        val width = icons.maxOf { it.right } - icons.minOf { it.left }
+        val tile = rule.onNodeWithTag("folder-f").fetchSemanticsNode().boundsInRoot
+        val d = minOf(tile.width, tile.height) * 0.6f
+        val inner = d / kotlin.math.sqrt(2f)
+        assertTrue("preview $width wide, inner square $inner", width <= inner + 1f)
+    }
+
+    @Test fun hideLabelHidesOnlyThatFolder() {
+        showOptions(content(
+            folderOf(many.take(2), net.cybercoretech.rewind.model.FolderOptions(hideLabel = true), id = "h", title = "Hidden"),
+            folderOf(many.drop(2).take(2), net.cybercoretech.rewind.model.FolderOptions(), id = "s", title = "Shown", cell = Cell(2, 0)),
+        ))
+        rule.onNodeWithText("Hidden").assertDoesNotExist()
+        rule.onNodeWithText("Shown").assertExists()
+        rule.onNodeWithTag("folder-h").assert(hasContentDescription("Hidden", substring = true))
+    }
+
+    @Test fun sortIgnoresCase() {
+        showOptions(content(folderOf(fruit, net.cybercoretech.rewind.model.FolderOptions(sortAz = true))), shown = fruitApps)
+        rule.onNodeWithTag("folder-f").performClick()
+        fun left(label: String) = rule.onNode(hasText(label) and hasAnyAncestor(hasTestTag("folder-sheet")), useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot.center.let { it.y to it.x }
+        // Reading order: row first, then column (the sheet wraps to 2 columns on the test screen).
+        val at = listOf("Apple", "banana", "cherry").map(::left)
+        assertEquals("positions $at", at.sortedWith(compareBy({ it.first }, { it.second })), at)
+        assertEquals("positions $at", 3, at.distinct().size)
+    }
+
+    @Test fun sortedPreviewUsesSortedOrder() {
+        val rec = RecordingIcons()
+        showOptions(
+            content(folderOf(fruit, net.cybercoretech.rewind.model.FolderOptions(sortAz = true))), shown = fruitApps,
+            look = FolderLook(preview = FolderPreview.FIRST), icons = rec,
+        )
+        rule.waitUntil(5_000) { rec.keys.isNotEmpty() }
+        rule.waitForIdle()
+        assertEquals(setOf(AppKey("com.apple", "Main", 0)), rec.keys.toSet())
+    }
+
+    @Test fun coverTapLaunchesFirstApp() {
+        val launched = mutableListOf<AppKey>()
+        showOptions(content(folderOf(many.take(3), net.cybercoretech.rewind.model.FolderOptions(cover = true))), launched = launched)
+        rule.onNodeWithTag("folder-cover-mark", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("folder-f").performClick()
+        assertEquals(listOf(many[0]), launched)
+        rule.onNodeWithTag("folder-sheet").assertDoesNotExist()
+    }
+
+    @Test fun coverFirstAppSkipsHidden() {
+        val launched = mutableListOf<AppKey>()
+        showOptions(content(folderOf(many.take(3), net.cybercoretech.rewind.model.FolderOptions(cover = true))), shown = manyApps - many[0], launched = launched)
+        rule.onNodeWithTag("folder-f").performClick()
+        assertEquals(listOf(many[1]), launched)
+    }
+
+    @Test fun coverWithEveryAppHiddenActsAsAFolder() {
+        val launched = mutableListOf<AppKey>()
+        showOptions(content(folderOf(many.take(2), net.cybercoretech.rewind.model.FolderOptions(cover = true))), shown = manyApps - many[0] - many[1], launched = launched)
+        rule.onNodeWithTag("folder-cover-mark", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("folder-f").performClick()
+        rule.onNodeWithTag("folder-sheet").assertExists()
+        assertTrue(launched.isEmpty())
+    }
+
+    @Test fun coverSpeaksAsAFolder() {
+        showOptions(content(folderOf(many.take(3), net.cybercoretech.rewind.model.FolderOptions(cover = true))))
+        val node = rule.onNodeWithTag("folder-f").fetchSemanticsNode()
+        assertTrue(node.config[SemanticsProperties.ContentDescription].joinToString().contains("Four"))
+        assertEquals("Open App 1", node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].label)
+        val open = node.config[androidx.compose.ui.semantics.SemanticsActions.CustomActions].first { it.label == "Open folder" }
+        rule.runOnIdle { open.action() }
+        rule.onNodeWithTag("folder-sheet").assertExists()
+    }
 }
 
 private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTagCount(tag: String, n: Int) =

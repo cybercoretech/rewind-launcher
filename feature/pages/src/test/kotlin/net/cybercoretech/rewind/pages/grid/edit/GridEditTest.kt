@@ -24,6 +24,8 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.cancel
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipe
+import net.cybercoretech.rewind.pages.drawerSwipe
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -647,5 +649,87 @@ class GridEditTest {
         assertEquals(withFolder.renameFolder("g", "f", "AI"), GridEditEvent.RenameFolder("f", "AI").toOp("g")!!(withFolder))
         assertEquals(withFolder.moveInFolder("g", "f", phone, 0), GridEditEvent.MoveInFolder("f", phone, 0).toOp("g")!!(withFolder))
         assertTrue(GridEditEvent.AddApps(listOf(mail)).toOp("g")!!(config).items().size == 3)
+    }
+
+    // ---- Per-folder options: cover gestures, menu, sorted moves ----
+
+    private val cover = net.cybercoretech.rewind.model.FolderOptions(cover = true)
+
+    private fun showInDrawerSwipe(c: GridContent, onUp: () -> Unit) {
+        rule.setContent {
+            androidx.compose.foundation.layout.Box(gridSize.drawerSwipe(onSwipeUp = onUp, onSwipeDown = {})) {
+                GridPage(c, apps, false, { _, _ -> }, {}, { events += it }, gridSize)
+            }
+        }
+    }
+
+    /** Swipes up 200 px from the middle of the folder at the bottom left (y 240..300). */
+    private fun swipeUpFromFolder() {
+        rule.onNodeWithTag("folder-f").performTouchInput {
+            swipe(center, Offset(center.x, center.y - 200f), durationMillis = 200)
+        }
+        rule.waitForIdle()
+    }
+
+    @Test fun swipeUpOnCoverOpensTheFolder() {
+        var drawer = 0
+        showInDrawerSwipe(content(FolderItem("f", Cell(0, 8), "Tools", listOf(phone, maps), cover))) { drawer++ }
+        swipeUpFromFolder()
+        assertEquals(0, drawer)
+        rule.onNodeWithTag("folder-sheet").assertExists()
+    }
+
+    @Test fun swipeUpOnPlainFolderStillReachesTheDrawer() {
+        var drawer = 0
+        showInDrawerSwipe(content(FolderItem("f", Cell(0, 8), "Tools", listOf(phone, maps)))) { drawer++ }
+        swipeUpFromFolder()
+        assertEquals(1, drawer)
+        rule.onAllNodes(hasTestTag("folder-sheet")).assertCountEquals(0)
+    }
+
+    @Test fun openFolderMenuEntryOnlyForCover() {
+        show(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps), cover)))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onNodeWithTag("menu-open-folder").performClick()
+        rule.onNodeWithTag("folder-sheet").assertExists()
+    }
+
+    @Test fun plainFolderMenuHasNoOpenFolder() {
+        show(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onAllNodes(hasTestTag("menu-open-folder")).assertCountEquals(0)
+        rule.onNodeWithTag("menu-folder-options").assertExists()
+    }
+
+    @Test fun folderOptionsMenuSendsEvent() {
+        show(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onNodeWithTag("menu-folder-options").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.OpenFolderOptions("f")), events)
+        rule.onAllNodes(hasTestTag("item-menu")).assertCountEquals(0)
+    }
+
+    @Test fun dragInSortedFolderSavesSortedOrderAndTurnsSortOff() {
+        val hidden = AppKey("com.hidden", "Main", 0)
+        // Saved Phone, hidden, Maps, Mail; sorted on show: Mail, Maps, Phone.
+        val folder = FolderItem("f", Cell(0, 0), "Tools", listOf(phone, hidden, maps, mail), net.cybercoretech.rewind.model.FolderOptions(sortAz = true))
+        show(content(folder))
+        rule.onNodeWithContentDescription("Folder Tools, 3 apps").performClick()
+        val node = rule.onNode(hasTestTag(phone.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet")))
+        val moveLeft = node.fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == "Move left" }
+        rule.runOnIdle { moveLeft.action() }
+        val expected = GridEditEvent.ReorderFolder("f", listOf(mail, phone, maps, hidden))
+        assertEquals(listOf<GridEditEvent>(expected), events)
+        val cfg = config.copy(pages = listOf(Page("g", content(folder))))
+        val saved = expected.toOp("g")!!(cfg).items().single() as FolderItem
+        assertEquals(listOf(mail, phone, maps, hidden), saved.apps)
+        assertTrue(!saved.options.sortAz)
+    }
+
+    @Test fun holdingACoverFolderThenDraggingUpMovesIt() {
+        show(content(FolderItem("f", Cell(0, 8), "Tools", listOf(phone, maps), cover)))
+        holdAndDrag(from = Offset(30f, 270f), to = Offset(30f, 150f))
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.Move("f", Cell(0, 4, 2, 2))), events)
+        rule.onAllNodes(hasTestTag("folder-sheet")).assertCountEquals(0)
     }
 }

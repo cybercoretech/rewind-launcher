@@ -12,6 +12,7 @@ import net.cybercoretech.rewind.model.placeApp
 import net.cybercoretech.rewind.model.removeFromFolder
 import net.cybercoretech.rewind.model.removeItem
 import net.cybercoretech.rewind.model.renameFolder
+import net.cybercoretech.rewind.model.setFolderOrder
 
 /** What the grid page asks its owner to change or do. Most map to one `GridOps` call, see [toOp]. */
 sealed interface GridEditEvent {
@@ -39,6 +40,12 @@ sealed interface GridEditEvent {
 
     /** [key] moves to position [toIndex] in the folder's full app order (hidden apps included). */
     data class MoveInFolder(val folderId: String, val key: AppKey, val toIndex: Int) : GridEditEvent
+
+    /** The item menu's "Folder options": the caller opens the options sheet for [folderId]. */
+    data class OpenFolderOptions(val folderId: String) : GridEditEvent
+
+    /** A move inside an A–Z folder: [apps] is the whole new order (hidden apps included); sorting turns off. */
+    data class ReorderFolder(val folderId: String, val apps: List<AppKey>) : GridEditEvent
 }
 
 /** The config change for this event on grid page [pageId], or null for events that change nothing ([LongPressEmpty], [AppInfo]). */
@@ -52,5 +59,6 @@ fun GridEditEvent.toOp(pageId: String): ((RewindConfig) -> RewindConfig)? = when
     is GridEditEvent.AddFolder -> { c -> c.addFolder(pageId, title, keys) }
     is GridEditEvent.RenameFolder -> { c -> c.renameFolder(pageId, folderId, title) }
     is GridEditEvent.MoveInFolder -> { c -> c.moveInFolder(pageId, folderId, key, toIndex) }
-    GridEditEvent.LongPressEmpty, is GridEditEvent.AppInfo -> null
+    is GridEditEvent.ReorderFolder -> { c -> c.setFolderOrder(pageId, folderId, apps) }
+    GridEditEvent.LongPressEmpty, is GridEditEvent.AppInfo, is GridEditEvent.OpenFolderOptions -> null
 }

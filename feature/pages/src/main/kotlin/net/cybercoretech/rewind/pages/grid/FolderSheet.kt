@@ -18,9 +18,13 @@ import androidx.compose.ui.platform.LocalContext
 import net.cybercoretech.rewind.model.FolderOpen
 import net.cybercoretech.rewind.model.FolderPreview
 import net.cybercoretech.rewind.model.FolderShape
+import net.cybercoretech.rewind.model.FolderOptions
+import net.cybercoretech.rewind.model.withOptions
+import androidx.compose.foundation.border
 import net.cybercoretech.rewind.theme.ui.folders.LocalFolderLook
 import net.cybercoretech.rewind.theme.ui.folders.folderBackground
 import net.cybercoretech.rewind.theme.ui.folders.resolveFolderStyle
+import net.cybercoretech.rewind.theme.ui.folders.toShape
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -46,6 +50,12 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import kotlin.math.abs
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +63,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -95,8 +106,14 @@ internal fun FolderTile(
     icons: IconLoader,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Cover mode: the tap opens this app (the first on show) instead of the folder. */
+    onLaunchFirst: (AppKey) -> Unit = {},
 ) {
     val description = stringResource(R.string.grid_folder_description, folder.title, pluralStringResource(R.plurals.grid_apps, visible.size, visible.size))
+    val options = folder.options
+    // A cover folder with nothing on show acts as a plain folder.
+    val first = visible.firstOrNull()?.takeIf { options.cover }
+    val coverLabel = first?.let { stringResource(R.string.grid_cover_open, it.label) }
     val badges = LocalBadges.current
     // The folder's badge is the total of its apps', capped like one app's.
     val count = if (badges.settings.enabled) visible.sumOf { badges.countOf(it.key).toLong() }.coerceAtMost(999L).toInt() else 0
@@ -107,14 +124,15 @@ internal fun FolderTile(
                 contentDescription = description
                 if (count > 0) stateDescription = badgeState(count, badges.settings.content)
             }
-            .clickable(onClick = onTap),
+            .then(if (first != null) Modifier.coverSwipeUp(onTap) else Modifier)
+            .clickable(onClickLabel = coverLabel) { if (first != null) onLaunchFirst(first.key) else onTap() },
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             BadgeFrame(count, iconSize) {
-                FolderFace(visible, iconSize, icons)
+                FolderFace(visible, iconSize, icons, options)
             }
-            if (showLabel) {
+            if (showLabel && !options.hideLabel) {
                 Text(
                     folder.title,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
@@ -129,14 +147,72 @@ internal fun FolderTile(
 
 /** The folder icon itself: its background in the folder look, and the look's preview of [visible]. */
 @Composable
-internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader) {
-    val look = LocalFolderLook.current
+internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader, options: FolderOptions = FolderOptions()) {
+    val look = LocalFolderLook.current.withOptions(options)
     val tokens = RewindTheme.current.tokens
     val style = resolveFolderStyle(look, tokens.text, tokens.accent, tokens.glow)
+    val cover = visible.firstOrNull()?.takeIf { options.cover }
+    if (cover != null) {
+        // Cover mode: the first app at full size, with a small folder mark at the bottom left (the badge keeps the top right).
+        Box(Modifier.size(iconSize)) {
+            AppImage(cover.key, iconSize, icons)
+            val mark = iconSize * 0.34f
+            Box(
+                Modifier.align(Alignment.BottomStart).size(mark).testTag("folder-cover-mark")
+                    .background(tokens.surface.copy(alpha = 0.92f), look.shape.toShape(mark))
+                    .border(1.dp, style.outlineColor.copy(alpha = 0.9f), look.shape.toShape(mark)),
+                contentAlignment = Alignment.Center,
+            ) { MarkDots(mark * 0.5f, style.outlineColor) }
+        }
+        return
+    }
     // A circle only holds a centred square of side d / sqrt 2: the preview is laid out in that square.
     val area = if (look.shape == FolderShape.CIRCLE) iconSize * 0.7f else iconSize
     Box(Modifier.size(iconSize).folderBackground(style, iconSize), contentAlignment = Alignment.Center) {
         Box(Modifier.size(area), contentAlignment = Alignment.Center) { FolderPreviewIcons(look.preview, visible, area, icons) }
+    }
+}
+
+/**
+ * Cover mode's swipe up: an upward drag past the touch slop calls [onOpen] and consumes the rest of the gesture,
+ * so the drawer swipe (which only reads unconsumed movement) does not fire. A sideways drag is left to the pager.
+ */
+private fun Modifier.coverSwipeUp(onOpen: () -> Unit): Modifier = composed {
+    val open by rememberUpdatedState(onOpen)
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var total = Offset.Zero
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed || change.isConsumed) break
+                total += change.positionChange()
+                if (abs(total.x) > viewConfiguration.touchSlop && abs(total.x) >= abs(total.y)) break
+                if (-total.y > viewConfiguration.touchSlop && -total.y > abs(total.x)) {
+                    change.consume()
+                    open()
+                    // Swallow the rest of this gesture.
+                    while (true) {
+                        val rest = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        rest.consume()
+                        if (!rest.pressed) break
+                    }
+                    break
+                }
+            }
+        }
+    }
+}
+
+/** Four dots in a square: the folder mark's glyph. */
+@Composable
+private fun MarkDots(size: Dp, color: androidx.compose.ui.graphics.Color) {
+    Column(Modifier.size(size), verticalArrangement = Arrangement.SpaceEvenly) {
+        repeat(2) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                repeat(2) { Box(Modifier.size(size * 0.3f).background(color, RoundedCornerShape(50))) }
+            }
+        }
     }
 }
 
@@ -184,6 +260,24 @@ fun FolderLookPreview(apps: List<AppEntry>, icons: IconLoader, modifier: Modifie
             style = homeLabelStyle(color = RewindTheme.current.tokens.surfaceText, density = LocalDensity.current.density),
             fontFamily = RewindTheme.current.body,
         )
+    }
+}
+
+/** One folder as its options draw it, for the Folder options sheet: 64 dp, its own label unless hidden, not tappable. */
+@Composable
+fun FolderOptionsPreview(folder: net.cybercoretech.rewind.model.FolderItem, apps: List<AppEntry>, icons: IconLoader, modifier: Modifier = Modifier) {
+    val byKey = apps.associateBy { it.key }
+    val visible = folder.apps.mapNotNull { byKey[it] }.inFolderOrder(folder.options.sortAz)
+    Column(modifier.testTag("folder-options-preview"), horizontalAlignment = Alignment.CenterHorizontally) {
+        FolderFace(visible, 64.dp, icons, folder.options)
+        if (!folder.options.hideLabel) {
+            Text(
+                folder.title,
+                Modifier.padding(top = 4.dp),
+                style = homeLabelStyle(color = RewindTheme.current.tokens.surfaceText, density = LocalDensity.current.density),
+                fontFamily = RewindTheme.current.body,
+            )
+        }
     }
 }
 

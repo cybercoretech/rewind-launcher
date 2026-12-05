@@ -71,6 +71,15 @@ Hold a folder for **Rename** or **Remove folder**. In an open folder, hold an ap
 
 ![Eight folder looks in the Neon Grid theme](docs/screenshots/folders/folder-looks.png)
 
+**Per-folder options:** long-press a folder → **Folder options** to set one folder apart:
+
+- 🔷 **Its own shape and colour**, or the same as all folders.
+- 🎴 **Cover mode:** a tap opens the first app, a swipe up opens the folder (the drawer swipe works everywhere else).
+- 🔤 **Sort A–Z:** stays sorted as apps are added; dragging an app inside turns it off and keeps your order.
+- 🏷️ **Hide label.**
+
+![Per-folder options: plain, own look, cover, A–Z and a hidden label](docs/screenshots/folders/folder-options.png)
+
 ## 📐 Layout
 
 **Settings → Layout** sizes things the way you like, Nova-style:

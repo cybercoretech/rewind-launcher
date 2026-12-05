@@ -97,6 +97,20 @@ fun RewindConfig.moveInFolder(pageId: String, folderId: String, key: AppKey, toI
     if (apps == folder.apps) null else grid.replacing(folder, folder.copy(apps = apps))
 }
 
+/** Replaces the folder's options; the same options change nothing. */
+fun RewindConfig.setFolderOptions(pageId: String, folderId: String, options: FolderOptions): RewindConfig = editGrid(pageId) { grid ->
+    val folder = grid.items.firstOrNull { it.id == folderId } as? FolderItem ?: return@editGrid null
+    if (folder.options == options) null else grid.replacing(folder, folder.copy(options = options))
+}
+
+/** Saves [apps] as the folder's order and turns A–Z off; [apps] must hold exactly the folder's apps. */
+fun RewindConfig.setFolderOrder(pageId: String, folderId: String, apps: List<AppKey>): RewindConfig = editGrid(pageId) { grid ->
+    val folder = grid.items.firstOrNull { it.id == folderId } as? FolderItem ?: return@editGrid null
+    if (apps.size != folder.apps.size || apps.toSet() != folder.apps.toSet()) return@editGrid null
+    val updated = folder.copy(apps = apps, options = folder.options.copy(sortAz = false))
+    if (updated == folder) null else grid.replacing(folder, updated)
+}
+
 /**
  * Sets the Layout grid size (clamped into [GRID_COLUMNS_RANGE] x [GRID_ROWS_RANGE]) and re-lays every Grid page:
  * items keep their spot when it still fits; the rest move, in reading order, to the first free spot; what has
