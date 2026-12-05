@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 enum class DrawerStyle {
     @SerialName("list") LIST,
     @SerialName("grid") GRID,
+    @SerialName("modules") MODULES,
 }
 
 /** Which screen edge the letter scroller sits on. */
@@ -35,6 +36,7 @@ data class RewindConfig(
     val reducedMotion: Boolean = false,
     val plainFont: Boolean = false,
     val badges: BadgeSettings = BadgeSettings(),
+    val modules: ModulesConfig = ModulesConfig(),
 )
 
 sealed interface IconChoice {
@@ -78,6 +80,7 @@ fun RewindConfig.validationError(): String? {
     ids.groupBy { it }.entries.firstOrNull { it.value.size > 1 }?.let { return "duplicate page id '${it.key}'" }
     if (IconChoice.parse(iconChoice) == null) return "iconChoice '$iconChoice' is not rewind, system or pack:<package>"
     if (!isHexColor(badges.customColor)) return "badges.customColor '${badges.customColor}' is not #rrggbb"
+    modules.modulesError()?.let { return it }
     if (homePageId !in ids) return "homePageId '$homePageId' is not a page"
     for (page in pages) {
         val grid = page.content as? GridContent ?: continue
