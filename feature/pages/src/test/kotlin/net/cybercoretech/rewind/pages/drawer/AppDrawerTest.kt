@@ -8,6 +8,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import net.cybercoretech.rewind.model.BadgeSettings
+import net.cybercoretech.rewind.theme.ui.badges.BadgeEnv
+import net.cybercoretech.rewind.theme.ui.badges.LocalBadges
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -65,8 +74,12 @@ class AppDrawerTest {
         side: Side = Side.RIGHT,
         focusSearch: Boolean = false,
         list: List<AppEntry> = apps,
+        badges: Map<AppKey, Int> = emptyMap(),
     ) = rule.setContent {
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalSoftwareKeyboardController provides keyboard) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalSoftwareKeyboardController provides keyboard,
+            LocalBadges provides BadgeEnv(BadgeSettings(enabled = badges.isNotEmpty())) { badges[it] ?: 0 },
+        ) {
         AppDrawer(
             visible = list.sortedBy { it.label },
             style = style,
@@ -230,5 +243,34 @@ class AppDrawerTest {
         assertTrue("scrolled away: $first -> $away", away == null || away > first + 50f)
         touchLetter('C')
         assertEquals(first, headerTop('C')!!, 1f)
+    }
+
+    private fun inRow(label: String, tag: String) =
+        rule.onNode(hasTestTag(tag) and hasAnyAncestor(hasTestTag(rowTag(label))), useUnmergedTree = true)
+
+    @Test fun listRowsShowTheIconBeforeTheName() {
+        show()
+        val icon = inRow("Calendar", "badge-host").fetchSemanticsNode().boundsInRoot
+        val name = rule.onNode(hasText("Calendar") and hasAnyAncestor(hasTestTag(rowTag("Calendar"))), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("icon ${icon.right} before name ${name.left}", icon.right <= name.left)
+        val rowHeight = rule.onNodeWithTag(rowTag("Calendar")).fetchSemanticsNode().boundsInRoot.height
+        val density = rule.density.density
+        assertTrue("row ${rowHeight / density} dp, want at least 48", rowHeight >= 48f * density - 0.5f)
+    }
+
+    @Test fun listRowNamesAreSmallerAndNotBold() {
+        show()
+        val node = rule.onNode(hasText("Phone") and hasAnyAncestor(hasTestTag(rowTag("Phone"))), useUnmergedTree = true).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+        val style = layouts.single().layoutInput.style
+        assertEquals(18.sp, style.fontSize)
+        assertTrue("weight ${style.fontWeight}", (style.fontWeight ?: FontWeight.Normal) == FontWeight.Normal)
+    }
+
+    @Test fun aListRowShowsItsBadge() {
+        show(badges = mapOf(key("messages") to 3))
+        inRow("Messages", "badge").assertExists()
+        rule.onAllNodes(hasTestTag("badge") and hasAnyAncestor(hasTestTag(rowTag("Phone"))), useUnmergedTree = true).assertCountEquals(0)
     }
 }

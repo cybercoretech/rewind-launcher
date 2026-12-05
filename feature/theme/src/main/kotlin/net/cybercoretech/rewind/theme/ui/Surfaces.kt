@@ -5,6 +5,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.toArgb
+import net.cybercoretech.rewind.theme.Contrast
 import net.cybercoretech.rewind.theme.SurfaceEffect
 
 private const val SCANLINE_PERIOD_DP = 3f
@@ -12,6 +14,9 @@ private const val GRID_FRACTION = 0.35f
 private const val GRID_ROWS = 8
 private const val GRID_COLUMNS = 11
 private const val GRID_GAP_RATIO = 1.35f
+
+/** The drawer's see-through: the pack surface at this opacity lets the wallpaper show a little. */
+const val DRAWER_SURFACE_ALPHA = 0.85f
 
 /** Draws the pack scrim, then its static backdrop effect. Nothing here animates. */
 fun Modifier.packBackdrop(state: RewindThemeState): Modifier = drawBehind {
@@ -55,3 +60,15 @@ private fun DrawScope.drawHorizonGrid(color: Color) {
         drawLine(color, centre, Offset(x, size.height), strokeWidth = stroke)
     }
 }
+
+/**
+ * Opacity for the drawer's [surface]: [DRAWER_SURFACE_ALPHA], or more when [text] would fall under 4.5:1 over a pure
+ * white or pure black wallpaper (a third-party pack with weak colours). Fully opaque if even 95 % is not enough.
+ */
+fun drawerSurfaceAlpha(surface: Color, text: Color): Float {
+    val needed = Contrast.glassAlpha(text.toArgb() and 0xFFFFFF, surface.toArgb() and 0xFFFFFF) ?: 1f
+    return maxOf(DRAWER_SURFACE_ALPHA, needed)
+}
+
+/** The drawer background: the pack surface at [drawerSurfaceAlpha]. */
+fun RewindTokens.drawerSurface(): Color = surface.copy(alpha = drawerSurfaceAlpha(surface, surfaceText))

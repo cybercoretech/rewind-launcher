@@ -115,6 +115,19 @@ class HomeScreenTest {
         rule.onNodeWithTag("drawer-search").assertIsNotFocused()
     }
 
+    @Test fun theOpenDrawerHidesTheHomePageBehindIt() {
+        // The drawer is see-through: only the wallpaper may show, never the home page's clock and labels.
+        show(gridHome())
+        rule.onNodeWithTag("page-grid").assertExists()
+        swipeUpOnPage()
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-drawer").assertExists()
+        rule.onAllNodesWithTag("page-grid").assertCountEquals(0)
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("page-grid").assertExists()
+    }
+
     @Test fun swipeDownOpensTheDrawerWithSearchFocused() {
         show(gridHome())
         rule.onNodeWithTag("home-root").performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.7f) }
