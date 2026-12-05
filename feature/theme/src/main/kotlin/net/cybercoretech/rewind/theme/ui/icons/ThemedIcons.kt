@@ -135,7 +135,7 @@ class ThemedIcons(
         return true
     }
 
-    /** Pack indexes read for previews, by choice, so a chooser row reads its pack once; dropped when the theme pack changes. */
+    /** Pack indexes read for previews, by choice, so a chooser row reads its pack once; dropped by [endPreviews] or a theme pack change. */
     private val previewSelections = java.util.concurrent.ConcurrentHashMap<IconChoice, Selection>()
 
     /**
@@ -152,6 +152,9 @@ class ThemedIcons(
         val drawable = system(key, size) ?: return null
         return render(sel, key, drawable, size).asImageBitmap()
     }
+
+    /** Forgets the pack indexes [preview] read; the icon chooser calls it when it closes, so nothing is kept. */
+    fun endPreviews() = previewSelections.clear()
 
     /** The themed icon for [key] at [sizePx], or null when the app's own icon can't be resolved right now. */
     fun icon(key: AppKey, sizePx: Int): ImageBitmap? {

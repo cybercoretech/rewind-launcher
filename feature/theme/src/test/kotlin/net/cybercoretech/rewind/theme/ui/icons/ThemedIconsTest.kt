@@ -341,4 +341,20 @@ class ThemedIconsTest {
         val preview = t.preview(IconChoice.External("missing.pack"), pKey, 96)!!
         assertTrue(preview.asAndroidBitmap().sameAs(t.icon(pKey, 96)!!.asAndroidBitmap()))
     }
+
+    @Test
+    fun endPreviewsDropsPackIndexes() {
+        var loads = 0
+        val repo = object : IconPackRepository(ctx) {
+            override fun load(pack: String): Map<Pair<String, String>, String> { loads++; return mapOf(("p" to "p.Main") to "x") }
+            override fun drawable(pack: String, name: String): Drawable? = ColorDrawable(Color.MAGENTA)
+        }
+        val t = icons(external = repo).apply { select(neon, IconChoice.Rewind) }
+        t.preview(IconChoice.External("pack"), pKey, 32)
+        t.preview(IconChoice.External("pack"), qKey, 32)
+        assertEquals("a row reads its pack once", 1, loads)
+        t.endPreviews()
+        t.preview(IconChoice.External("pack"), pKey, 32)
+        assertEquals("nothing kept after the chooser closes", 2, loads)
+    }
 }

@@ -8,6 +8,8 @@ import androidx.compose.ui.test.performClick
 import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.model.IconChoice
 import org.junit.Assert.assertEquals
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -101,5 +103,21 @@ class IconChooserTest {
         val list = Page("l", ListContent(listOf(k("d1"), k("h"), k("l1"))))
         val visible = setOf("d1", "l1").map(::k).toSet()
         assertEquals(listOf("d1", "l1").map(::k), previewApps(cfg(list, listOf(k("d1"), k("h"))), visible))
+    }
+
+    @Test fun closingTheChooserEndsPreviews() {
+        var ended = 0
+        val loader = object : IconLoader {
+            override fun load(key: AppKey, sizePx: Int) = null
+            override fun endPreviews() { ended++ }
+        }
+        var open by androidx.compose.runtime.mutableStateOf(true)
+        rule.setContent {
+            if (open) IconChooser(installed = emptyList(), choice = IconChoice.Rewind, onPick = {}, onClose = {}, previewApps = listOf(k("a")), icons = loader)
+        }
+        assertEquals(0, ended)
+        open = false
+        rule.waitForIdle()
+        assertEquals(1, ended)
     }
 }

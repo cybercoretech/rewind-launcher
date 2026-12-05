@@ -71,6 +71,8 @@ class ThemedIconLoader(private val icons: ThemedIcons) : IconLoader {
     // System shows the app's own icon unframed on the M1 faint tile; Rewind and icon packs draw their own framed tile.
     override val drawsOwnTile: Boolean get() = choice != IconChoice.System
 
+    override fun endPreviews() = icons.endPreviews()
+
     override fun preview(choice: IconChoice): IconLoader = object : IconLoader {
         override fun load(key: AppKey, sizePx: Int): ImageBitmap? = icons.preview(choice, key, sizePx)
         override val generation: StateFlow<Int> get() = icons.generation

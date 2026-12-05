@@ -60,6 +60,7 @@ fun IconChooser(
     icons: IconLoader = IconLoader.None,
 ) {
     BackHandler(onBack = onClose)
+    androidx.compose.runtime.DisposableEffect(icons) { onDispose { icons.endPreviews() } }
     @Composable
     fun row(label: String, tag: String, option: IconChoice) =
         IconRow(label, tag, choice == option, previewApps, icons.preview(option)) { onPick(option) }
