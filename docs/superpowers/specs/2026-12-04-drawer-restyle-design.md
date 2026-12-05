@@ -20,6 +20,9 @@ The row also becomes the shared row for the coming Modules drawer
 - **See-through:** the drawer background, List and Grid both, is the pack surface at a fixed 85 %
   (`DRAWER_SURFACE_ALPHA`). If a pack's colours would drop the names under 4.5:1 over a pure white or pure black
   wallpaper, the drawer goes more opaque (`drawerSurfaceAlpha`). All four built-in packs pass at exactly 85 %.
+- **Home hidden behind the open drawer:** at 85 % the home page's clock and labels showed through on the phone.
+  Once the drawer is fully open the pages are hidden (and silent to TalkBack), staying composed so their state
+  survives; they show again as the drawer starts to close, so the slide looks the same. Approved by the owner.
 - **Unchanged:** search, letter headers, the wave scroller, the long-press menu, and the Grid layout.
 
 ## Approaches

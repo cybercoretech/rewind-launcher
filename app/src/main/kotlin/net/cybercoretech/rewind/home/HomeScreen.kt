@@ -2,6 +2,9 @@ package net.cybercoretech.rewind.home
 
 import android.graphics.Rect
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -173,6 +176,9 @@ private fun HomeContent(
     var dockMenu by remember { mutableStateOf<AppKey?>(null) }
     // Bumped on every open so a reopen during the exit animation gets a fresh drawer (empty query, own focus).
     var drawerGeneration by remember { mutableIntStateOf(0) }
+    // Follows the drawer's enter/exit animation: the pages hide only once the drawer is fully open.
+    val drawerShown = remember { MutableTransitionState(false) }
+    drawerShown.targetState = drawerOpen
     // Pages that show an overlay of their own (folder, item menu, picker, pinned list): the swipes pause meanwhile.
     var overlayPages by remember { mutableStateOf(emptySet<String>()) }
     fun pageOverlay(id: String, open: Boolean) { overlayPages = if (open) overlayPages + id else overlayPages - id }
@@ -244,6 +250,11 @@ private fun HomeContent(
             pagingEnabled = !overlayOpen,
             onMoveDock = { from, to -> actions.apply { it.moveInDock(from, to) } },
             onDockOptions = { dockMenu = it },
+            // The see-through drawer shows the wallpaper, not the pages: hidden (and silent to TalkBack) while it
+            // is fully open, kept composed so pager and widget state survive, shown again as it starts to close.
+            modifier = if (drawerShown.currentState && drawerShown.targetState) {
+                Modifier.alpha(0f).clearAndSetSemantics { }
+            } else Modifier,
         ) { page ->
             when (val content = page.content) {
                 is ListContent -> ListPage(
@@ -295,7 +306,7 @@ private fun HomeContent(
         }
 
         AnimatedVisibility(
-            visible = drawerOpen,
+            visibleState = drawerShown,
             enter = fadeIn() + slideInVertically { it / 8 },
             exit = fadeOut() + slideOutVertically { it / 8 },
         ) {
