@@ -263,6 +263,24 @@ fun FolderLookPreview(apps: List<AppEntry>, icons: IconLoader, modifier: Modifie
     }
 }
 
+/** One folder as its options draw it, for the Folder options sheet: 64 dp, its own label unless hidden, not tappable. */
+@Composable
+fun FolderOptionsPreview(folder: net.cybercoretech.rewind.model.FolderItem, apps: List<AppEntry>, icons: IconLoader, modifier: Modifier = Modifier) {
+    val byKey = apps.associateBy { it.key }
+    val visible = folder.apps.mapNotNull { byKey[it] }.inFolderOrder(folder.options.sortAz)
+    Column(modifier.testTag("folder-options-preview"), horizontalAlignment = Alignment.CenterHorizontally) {
+        FolderFace(visible, 64.dp, icons, folder.options)
+        if (!folder.options.hideLabel) {
+            Text(
+                folder.title,
+                Modifier.padding(top = 4.dp),
+                style = homeLabelStyle(color = RewindTheme.current.tokens.surfaceText, density = LocalDensity.current.density),
+                fontFamily = RewindTheme.current.body,
+            )
+        }
+    }
+}
+
 /** Sets the window's background blur radius; tests provide a recorder, the app leaves it null for the activity window. */
 /** Set on the page grid while it is blurred behind an open folder (tests read it; it changes nothing on screen). */
 internal val GridBlurred = androidx.compose.ui.semantics.SemanticsPropertyKey<Boolean>("GridBlurred")

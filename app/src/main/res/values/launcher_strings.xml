@@ -60,6 +60,14 @@
     <string name="settings_folders_summary">%1$s · %2$s · %3$d%%</string>
     <string name="settings_folders_blur_needs_12">Needs Android 12</string>
     <string name="folders_shape">Shape</string>
+    <string name="folder_options_title">Folder options</string>
+    <string name="folder_options_same">Same as all folders</string>
+    <string name="folder_options_behaviour">Behaviour</string>
+    <string name="folder_options_cover">Cover mode</string>
+    <string name="folder_options_cover_hint">Tap opens the first app, swipe up opens the folder</string>
+    <string name="folder_options_sort">Sort A–Z</string>
+    <string name="folder_options_sort_hint">Dragging an app turns this off</string>
+    <string name="folder_options_hide_label">Hide label</string>
     <string name="folders_shape_rounded">Rounded</string>
     <string name="folders_shape_circle">Circle</string>
     <string name="folders_shape_squircle">Squircle</string>

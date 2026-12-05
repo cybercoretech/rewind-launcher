@@ -696,4 +696,19 @@ class HomeScreenTest {
         show(RewindConfig(pages = listOf(page, listPage), homePageId = "g", folders = net.cybercoretech.rewind.model.FolderLook(preview = net.cybercoretech.rewind.model.FolderPreview.FIRST)))
         rule.onAllNodesWithTag("folder-preview-icon", useUnmergedTree = true).assertCountEquals(1)
     }
+
+    @Test fun folderOptionsOpenFromTheMenuAndSave() {
+        val folder = FolderItem("f", Cell(0, 0), "Tools", listOf(key("phone"), key("maps")))
+        show(RewindConfig(pages = listOf(Page("g", GridContent(items = listOf(folder))), listPage), homePageId = "g"))
+        rule.onNodeWithTag("folder-f").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("menu-folder-options").performClick()
+        rule.onNodeWithTag("folder-options").assertExists()
+        rule.onNodeWithTag("fo-hide-label").performScrollTo().performClick()
+        rule.waitForIdle()
+        val saved = (ui.config.pages.first { it.id == "g" }.content as GridContent).items.single() as FolderItem
+        assertTrue(saved.options.hideLabel)
+        rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.onNodeWithTag("folder-options").assertDoesNotExist()
+    }
 }
