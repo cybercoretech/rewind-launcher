@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performClick
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.ListContent
@@ -38,6 +39,7 @@ class PageEditSheetTest {
 
     private val ops = mutableListOf<(RewindConfig) -> RewindConfig>()
     private var addApp = 0
+    private var addFolder = 0
     private var wallpaper = 0
     private var settings = 0
     private var theme = 0
@@ -47,7 +49,7 @@ class PageEditSheetTest {
         PageEditSheet(
             config = config, pageId = pageId,
             onApply = { ops += it },
-            onAddApp = { addApp++ }, onWallpaper = { wallpaper++ }, onSettings = { settings++ }, onTheme = { theme++ }, onDismiss = { dismissed++ },
+            onAddApp = { addApp++ }, onAddFolder = { addFolder++ }, onWallpaper = { wallpaper++ }, onSettings = { settings++ }, onTheme = { theme++ }, onDismiss = { dismissed++ },
         )
     }
 
@@ -165,6 +167,18 @@ class PageEditSheetTest {
         rule.onNodeWithTag("sheet-add-app").performClick()
         assertEquals(1, addApp)
         assertEquals(1, dismissed)
+    }
+
+    @Test fun addFolderShowsOnGridPagesOnly() {
+        show(two, "g")
+        rule.onNodeWithTag("sheet-add-folder").assertTextContains("Add folder").performClick()
+        assertEquals(1, addFolder)
+        assertEquals(1, dismissed)
+    }
+
+    @Test fun listPagesHaveNoAddFolder() {
+        show(two, "l")
+        rule.onAllNodesWithTag("sheet-add-folder").assertCountEquals(0)
     }
 
     @Test fun listPagesHaveNoAddApp() {

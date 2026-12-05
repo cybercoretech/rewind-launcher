@@ -383,6 +383,90 @@ class GridEditTest {
         rule.onNodeWithText("This page is full").assertIsDisplayed()
     }
 
+    // ---- add folder ----
+
+    private val folderChanges = mutableListOf<Boolean>()
+
+    /** The page with Add folder open (as the home screen opens it from "This page"); closing it is reported. */
+    private fun showAddFolder(c: GridContent) {
+        rule.setContent {
+            var open by remember { mutableStateOf(true) }
+            GridPage(
+                c, apps, false, { _, _ -> }, {}, { events += it }, gridSize, pickerApps = entries,
+                folderAddOpen = open, onFolderAddOpenChange = { folderChanges += it; open = it },
+            )
+        }
+    }
+
+    private fun nameFolder(name: String) {
+        rule.onNodeWithTag("folder-name-field").performTextClearance()
+        rule.onNodeWithTag("folder-name-field").performTextInput(name)
+        rule.onNodeWithTag("folder-name-save").performClick()
+    }
+
+    @Test fun addFolderNamesThenPicksTwo() {
+        showAddFolder(content(a))
+        rule.onNodeWithTag("folder-name-field").assertTextContains("Folder")
+        nameFolder("Tools")
+        rule.onNodeWithText("Choose apps for Tools").assertIsDisplayed()
+        tick(maps)
+        rule.onNodeWithTag("picker-done").assertTextContains("Done (1)").assertIsNotEnabled()
+        tick(mail)
+        rule.onNodeWithTag("picker-done").assertTextContains("Done (2)").assertIsEnabled().performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddFolder("Tools", listOf(maps, mail))), events)
+        assertEquals(listOf(false), folderChanges)
+        rule.onAllNodes(hasTestTag("app-picker")).assertCountEquals(0)
+    }
+
+    @Test fun blankFolderNameCannotBeSaved() {
+        showAddFolder(content(a))
+        rule.onNodeWithTag("folder-name-field").performTextClearance()
+        rule.onNodeWithTag("folder-name-save").assertIsNotEnabled()
+    }
+
+    @Test fun cancelOrBackAddsNothing() {
+        showAddFolder(content(a))
+        rule.onNodeWithTag("folder-name-cancel").performClick()
+        assertTrue(events.isEmpty())
+        assertEquals(listOf(false), folderChanges)
+        rule.onAllNodes(hasTestTag("folder-name-field")).assertCountEquals(0)
+    }
+
+    @Test fun backAtThePickerStepAddsNothing() {
+        showAddFolder(content(a))
+        nameFolder("Tools")
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        assertTrue(events.isEmpty())
+        assertEquals(listOf(false), folderChanges)
+        rule.onAllNodes(hasTestTag("app-picker")).assertCountEquals(0)
+    }
+
+    @Test fun addFolderOnAFullPageSaysSoBeforeAskingForAName() {
+        showAddFolder(content(AppItem("a", Cell(1, 0), phone), columns = 2, rows = 1))
+        rule.onAllNodes(hasTestTag("folder-name-field")).assertCountEquals(0)
+        rule.onNodeWithText("This page is full").assertIsDisplayed()
+        assertEquals(listOf(false), folderChanges)
+    }
+
+    @Test fun doneOnAPageThatFilledUpSaysFull() {
+        var c by mutableStateOf(content(AppItem("a", Cell(2, 0), phone), columns = 2, rows = 1))
+        rule.setContent {
+            var open by remember { mutableStateOf(true) }
+            GridPage(
+                c, apps, false, { _, _ -> }, {}, { events += it }, gridSize, pickerApps = entries,
+                folderAddOpen = open, onFolderAddOpenChange = { folderChanges += it; open = it },
+            )
+        }
+        nameFolder("Tools")
+        tick(maps); tick(mail)
+        c = content(AppItem("a", Cell(2, 0), phone), AppItem("b", Cell(0, 0), maps), columns = 2, rows = 1)
+        rule.waitForIdle()
+        rule.onNodeWithTag("picker-done").performClick()
+        assertTrue("nothing is added: $events", events.isEmpty())
+        rule.onNodeWithText("This page is full").assertIsDisplayed()
+    }
+
     // ---- folder sheet ----
 
     private fun openFolderAndLongPress(c: GridContent, key: AppKey) {

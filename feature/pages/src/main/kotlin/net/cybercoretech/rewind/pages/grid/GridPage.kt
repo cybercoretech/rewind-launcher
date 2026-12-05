@@ -66,6 +66,7 @@ import net.cybercoretech.rewind.pages.grid.edit.DragLayer
 import net.cybercoretech.rewind.pages.grid.edit.DropResult
 import net.cybercoretech.rewind.pages.grid.edit.EditCallbacks
 import net.cybercoretech.rewind.pages.grid.edit.ItemMenu
+import net.cybercoretech.rewind.pages.grid.edit.FolderNameSheet
 import net.cybercoretech.rewind.pages.grid.edit.MenuAction
 import net.cybercoretech.rewind.pages.grid.edit.atLeast
 import net.cybercoretech.rewind.pages.grid.edit.editGestures
@@ -113,6 +114,9 @@ fun GridPage(
     /** Whether the app picker is showing. Owned by the caller; the page asks to close it through [onPickerOpenChange]. */
     pickerOpen: Boolean = false,
     onPickerOpenChange: (Boolean) -> Unit = {},
+    /** Whether "Add folder" (name box, then the app picker) is showing. Owned by the caller, like [pickerOpen]. */
+    folderAddOpen: Boolean = false,
+    onFolderAddOpenChange: (Boolean) -> Unit = {},
     /** True while this page shows an overlay of its own (open folder, item menu, app picker); the caller then pauses the drawer swipes. */
     onOverlayChange: (Boolean) -> Unit = {},
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
@@ -133,6 +137,7 @@ fun GridPage(
     }
     val currentOnEditEvent by rememberUpdatedState(onEditEvent)
     val currentOnPickerOpenChange by rememberUpdatedState(onPickerOpenChange)
+    val currentOnFolderAddOpenChange by rememberUpdatedState(onFolderAddOpenChange)
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val fullMessage = stringResource(R.string.grid_page_full)
@@ -147,7 +152,7 @@ fun GridPage(
     // An item removed from outside (e.g. its app was uninstalled) takes its menu with it.
     LaunchedEffect(menuItem == null) { if (menuItem == null) menuItemId = null }
     LaunchedEffect(openFolder == null) { if (openFolder == null) folderMenuKey = null }
-    val overlayOpen = openFolder != null || menuItem != null || pickerOpen
+    val overlayOpen = openFolder != null || menuItem != null || pickerOpen || folderAddOpen
     val currentOnOverlayChange by rememberUpdatedState(onOverlayChange)
     DisposableEffect(overlayOpen) {
         currentOnOverlayChange(overlayOpen)
@@ -336,6 +341,37 @@ fun GridPage(
                 },
                 onDismiss = { currentOnPickerOpenChange(false) },
             )
+        }
+        if (folderAddOpen) {
+            // Whether there was room when Add folder opened; with none, say so instead of asking for a name.
+            val roomAtOpen = remember { firstFreeCell(content) != null }
+            var folderName by remember { mutableStateOf<String?>(null) }
+            fun close() = currentOnFolderAddOpenChange(false)
+            LaunchedEffect(Unit) { if (!roomAtOpen) { showFull(); close() } }
+            val name = folderName
+            if (roomAtOpen && name == null) {
+                FolderNameSheet(
+                    title = stringResource(R.string.grid_new_folder_title),
+                    initial = stringResource(R.string.grid_folder_default_name),
+                    onSave = { folderName = it },
+                    onDismiss = ::close,
+                )
+            } else if (roomAtOpen && name != null) {
+                AppPickerSheet(
+                    apps = pickerApps,
+                    icons = icons,
+                    title = stringResource(R.string.picker_folder_title, name),
+                    doneLabel = { resources.getString(R.string.picker_done_n, it) },
+                    minimum = 2,
+                    onDone = { keys ->
+                        close()
+                        // The page may have filled while the picker was open.
+                        if (firstFreeCell(content) == null) showFull()
+                        else currentOnEditEvent(GridEditEvent.AddFolder(name, keys))
+                    },
+                    onDismiss = ::close,
+                )
+            }
         }
         SnackbarHost(snackbarHost, Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }

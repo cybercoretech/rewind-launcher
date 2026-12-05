@@ -168,6 +168,7 @@ private fun HomeContent(
     var drawerMenuKey by remember { mutableStateOf<AppKey?>(null) }
     var sheetPageId by remember { mutableStateOf<String?>(null) }
     var pickerPageId by remember { mutableStateOf<String?>(null) }
+    var folderAddPageId by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     var themeOpen by remember { mutableStateOf(false) }
     var iconsOpen by remember { mutableStateOf(false) }
@@ -185,7 +186,7 @@ private fun HomeContent(
     fun pageOverlay(id: String, open: Boolean) { overlayPages = if (open) overlayPages + id else overlayPages - id }
 
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
-    val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || drawerOpen || onboarding ||
+    val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || folderAddPageId != null || drawerOpen || onboarding ||
         sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen || badgesOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
@@ -194,11 +195,14 @@ private fun HomeContent(
     LaunchedEffect(pager.settledPage) {
         val id = pickerPageId
         if (id != null && latestConfig.pages.indexOfFirst { it.id == id } != pager.settledPage) pickerPageId = null
+        val folderId = folderAddPageId
+        if (folderId != null && latestConfig.pages.indexOfFirst { it.id == folderId } != pager.settledPage) folderAddPageId = null
     }
 
     // A page that went away (or is no longer a grid) takes its sheet and picker with it.
     LaunchedEffect(config) {
         if (pickerPageId?.let { id -> config.pages.firstOrNull { it.id == id }?.content !is GridContent } == true) pickerPageId = null
+        if (folderAddPageId?.let { id -> config.pages.firstOrNull { it.id == id }?.content !is GridContent } == true) folderAddPageId = null
         if (sheetPageId?.let { id -> config.pages.none { it.id == id } } == true) sheetPageId = null
     }
 
@@ -208,6 +212,7 @@ private fun HomeContent(
             drawerMenuKey = null
             sheetPageId = null
             pickerPageId = null
+            folderAddPageId = null
             settingsOpen = false
             themeOpen = false
             iconsOpen = false
@@ -300,6 +305,8 @@ private fun HomeContent(
                     pickerApps = ui.visible,
                     pickerOpen = pickerPageId == page.id,
                     onPickerOpenChange = { open -> pickerPageId = if (open) page.id else null },
+                    folderAddOpen = folderAddPageId == page.id,
+                    onFolderAddOpenChange = { open -> folderAddPageId = if (open) page.id else null },
                     onOverlayChange = { pageOverlay(page.id, it) },
                     snackbarHost = remember(page.id) { SnackbarHostState() },
                 )
@@ -416,6 +423,7 @@ private fun HomeContent(
                     }
                 },
                 onAddApp = { pickerPageId = id },
+                onAddFolder = { folderAddPageId = id },
                 onWallpaper = { if (!actions.openWallpaperChooser()) say(wallpaperFailed) },
                 onSettings = { settingsOpen = true },
                 onTheme = { themeOpen = true },
