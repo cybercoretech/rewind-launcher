@@ -3,6 +3,16 @@ package net.cybercoretech.rewind.pages.drawer
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.contentDescription
+import net.cybercoretech.rewind.model.ModulesConfig
+import net.cybercoretech.rewind.model.ModulesEdit
+import net.cybercoretech.rewind.pages.drawer.modules.ModulesBody
+import net.cybercoretech.rewind.pages.drawer.modules.ModulesOverlays
+import net.cybercoretech.rewind.pages.drawer.modules.modulesActions
+import net.cybercoretech.rewind.pages.drawer.modules.rememberModulesOverlayState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,6 +105,8 @@ fun AppDrawer(
     icons: IconLoader = IconLoader.None,
     scrollerSide: Side = Side.RIGHT,
     focusSearch: Boolean = false,
+    modules: ModulesConfig = ModulesConfig(),
+    onModulesEdit: (ModulesEdit) -> Unit = {},
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -133,16 +145,29 @@ fun AppDrawer(
         modifier.fillMaxSize().testTag("app-drawer").background(RewindTheme.current.tokens.drawerSurface())
             .statusBarsPadding().navigationBarsPadding(),
     ) {
-        SearchField(
-            query = query,
-            onQueryChange = { query = it },
-            onSearch = { results.firstOrNull()?.let { launch(it.key, null) } },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            focusRequester = focus,
-        )
+        val modulesStyle = style == DrawerStyle.MODULES
+        val overlays = rememberModulesOverlayState()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SearchField(
+                query = query,
+                onQueryChange = { query = it },
+                onSearch = { results.firstOrNull()?.let { launch(it.key, null) } },
+                modifier = Modifier.weight(1f).padding(start = 16.dp, end = if (modulesStyle && modules.setUp) 0.dp else 16.dp, top = 12.dp, bottom = 12.dp),
+                focusRequester = focus,
+            )
+            if (modulesStyle && modules.setUp) ModulesOptionsButton(onClick = { dismissInput(); overlays.showOptions() })
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val shown = if (searching) results else visible
             when {
+                modulesStyle -> {
+                    ModulesBody(
+                        visible = visible, modules = modules, query = query, icons = icons, launch = launch,
+                        onEdit = onModulesEdit, onMenu = overlays::show,
+                        actions = modulesActions(overlays, modules, onModulesEdit),
+                    )
+                    ModulesOverlays(overlays, visible, modules, icons, onModulesEdit)
+                }
                 searching && results.isEmpty() -> Text(
                     stringResource(R.string.drawer_no_results),
                     color = RewindTheme.current.tokens.surfaceText.copy(alpha = 0.75f), fontSize = 18.sp,
@@ -249,4 +274,18 @@ private fun DrawerRow(
             }
             .padding(start = if (leftHanded) edge else 24.dp, end = if (leftHanded) 24.dp else edge, top = 6.dp, bottom = 6.dp),
     )
+}
+
+/** The ⋮ button beside the search field in the Modules style: opens Add apps, Add category and Edit categories. */
+@Composable
+private fun ModulesOptionsButton(onClick: () -> Unit) {
+    val label = stringResource(R.string.modules_options)
+    Box(
+        Modifier.padding(end = 4.dp).size(48.dp).testTag("modules-options")
+            .semantics { role = Role.Button; contentDescription = label }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("⋮", color = RewindTheme.current.tokens.surfaceText, fontSize = 26.sp)
+    }
 }

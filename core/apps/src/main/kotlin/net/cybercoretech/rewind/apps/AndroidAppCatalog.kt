@@ -1,6 +1,9 @@
 // Vendored from Ghostdeck 34bb178:app/src/main/kotlin/net/cybercoretech/ghostdeck/platform/AndroidAppCatalog.kt
 package net.cybercoretech.rewind.apps
 
+import net.cybercoretech.rewind.catalog.AppCategory
+import android.content.pm.ApplicationInfo
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -123,7 +126,7 @@ class AndroidAppCatalog(
     }
 
     private fun LauncherActivityInfo.toEntry(serial: Long, kind: ProfileKind) =
-        AppEntry(AppKey(componentName.packageName, componentName.className, serial), label.toString(), kind)
+        AppEntry(AppKey(componentName.packageName, componentName.className, serial), label.toString(), kind, appCategoryOf(applicationInfo.category))
 
     @Suppress("DEPRECATION") // typed getParcelableExtra needs API 33; minSdk is 30
     private fun Intent.userHandle(): UserHandle? =
@@ -136,4 +139,19 @@ class AndroidAppCatalog(
         const val ACTION_PROFILE_UNAVAILABLE = "android.intent.action.PROFILE_UNAVAILABLE"
         const val ACTION_PROFILE_ACCESSIBLE = "android.intent.action.PROFILE_ACCESSIBLE"
     }
+}
+
+/** Android's app category tag as Rewind's [AppCategory]; anything unknown or unset is UNDEFINED. */
+@SuppressLint("InlinedApi") // CATEGORY_ACCESSIBILITY (API 31) is a plain int; older systems simply never report it
+internal fun appCategoryOf(category: Int): AppCategory = when (category) {
+    ApplicationInfo.CATEGORY_SOCIAL -> AppCategory.SOCIAL
+    ApplicationInfo.CATEGORY_AUDIO -> AppCategory.AUDIO
+    ApplicationInfo.CATEGORY_VIDEO -> AppCategory.VIDEO
+    ApplicationInfo.CATEGORY_IMAGE -> AppCategory.IMAGE
+    ApplicationInfo.CATEGORY_PRODUCTIVITY -> AppCategory.PRODUCTIVITY
+    ApplicationInfo.CATEGORY_MAPS -> AppCategory.MAPS
+    ApplicationInfo.CATEGORY_NEWS -> AppCategory.NEWS
+    ApplicationInfo.CATEGORY_GAME -> AppCategory.GAME
+    ApplicationInfo.CATEGORY_ACCESSIBILITY -> AppCategory.ACCESSIBILITY
+    else -> AppCategory.UNDEFINED
 }

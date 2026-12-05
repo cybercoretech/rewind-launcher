@@ -70,6 +70,7 @@ import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.pages.PageHost
 import net.cybercoretech.rewind.pages.animateToHome
 import net.cybercoretech.rewind.pages.drawer.AppDrawer
+import net.cybercoretech.rewind.model.applyModules
 import net.cybercoretech.rewind.pages.grid.GridEditEvent
 import net.cybercoretech.rewind.pages.grid.GridPage
 import net.cybercoretech.rewind.pages.grid.edit.ItemMenu
@@ -322,6 +323,8 @@ private fun HomeContent(
                         icons = icons,
                         scrollerSide = config.scrollerSide,
                         focusSearch = drawerSearch,
+                        modules = config.modules,
+                        onModulesEdit = { edit -> actions.apply { it.applyModules(edit) } },
                     )
                 }
             }

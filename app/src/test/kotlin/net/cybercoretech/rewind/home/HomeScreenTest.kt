@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.swipeDown
@@ -325,7 +326,7 @@ class HomeScreenTest {
         rule.onNodeWithTag("settings-drawer-grid").performClick()
         rule.onNodeWithTag("settings-side-left").performClick()
         rule.onNodeWithTag("settings-labels").performClick()
-        rule.onNodeWithTag("settings-limit-plus").performClick()
+        rule.onNodeWithTag("settings-limit-plus").performScrollTo().performClick()
         assertEquals(DrawerStyle.GRID, ui.config.drawerStyle)
         assertEquals(net.cybercoretech.rewind.model.Side.LEFT, ui.config.scrollerSide)
         assertEquals(false, ui.config.showGridLabels)

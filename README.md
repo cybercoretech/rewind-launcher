@@ -2,7 +2,7 @@
 
 > A home screen that feels like your favourite old machine, with the control of a modern power launcher.
 
-**Status:** 🎨 M2 implemented: four theme packs, framed icons, icon packs, dock and page editing, on top of the M1 List and Grid pages, drawer with search, onboarding and settings.
+**Status:** 🗂️ Modules drawer (part 1), notification badges and the restyled see-through drawer, on top of M2 (four theme packs, framed icons, icon packs, dock and page editing) and M1 (List and Grid pages, drawer with search, onboarding and settings).
 
 ## ✨ What it will do
 
@@ -35,6 +35,50 @@ Grid pages for each pack are in `docs/screenshots/m2/` (API 36 emulator).
 
 Settings also has **Plain font** (system font in any pack) and **Reduce motion** (no cursor blink or other motion). The goldens for every pack and page type are in `app/src/test/screenshots/` and are checked by `PackScreenshotTest`.
 
+## 🗄️ Drawer
+
+Swipe up on any page (or down, to start typing a search). The drawer is the pack's panel colour at 85 %, so the wallpaper shows through a little; a pack whose colours would make names hard to read over a bright or dark wallpaper is drawn more solid instead. The home page hides while the drawer is open.
+
+Settings, Drawer style picks one of three:
+
+- **List:** every app A to Z, each row its icon then its name, with the wave scroller on the side you choose.
+- **Grid:** five columns of icons.
+- **Modules:** your own directory of categories (see below).
+
+| Plain | Phosphor | Neon Grid | Beveled |
+|---|---|---|---|
+| ![Plain list drawer](docs/screenshots/m3/plain-drawer.png) | ![Phosphor list drawer](docs/screenshots/m3/phosphor-drawer.png) | ![Neon Grid list drawer](docs/screenshots/m3/neon-grid-drawer.png) | ![Beveled list drawer](docs/screenshots/m3/beveled-drawer.png) |
+
+## 🗂️ Modules drawer
+
+A drawer that works as your own directory of quick-access categories: AI, Music, Video, Development, GitHub and anything else.
+
+- 🌳 **A tree:** categories, each with optional sub-folders (one level), holding apps. Tap a category to open it under its name; tap an app to open the app. An app can sit in more than one category.
+- 🧭 **First run asks:** **Sort my apps for me** builds starter categories from each app's own Android category tag, worked out on the phone with no network; **Start empty** lets you build your own.
+- 📥 **Other** at the bottom always holds every app you haven't placed, so nothing is ever lost. Deleting a category sends its apps back there.
+- ⋮ **Menu:** Add apps (tick several at once), Add category, Edit categories.
+- ✋ **Hold menus:** a category offers Rename, Add sub-folder, Add apps, Move up, Move down and Delete; an app row offers Rename, Move to… and Remove. TalkBack offers the same items as actions, so nothing needs a long press.
+- 🔎 **Search** covers the whole tree, including renamed rows. Closed categories show their apps' badge total.
+- 🔤 A big faint letter of the category you opened last sits behind the list, kept faint enough that names stay readable in every pack.
+
+| Plain | Phosphor | Neon Grid | Beveled |
+|---|---|---|---|
+| ![Plain Modules drawer](docs/screenshots/m3/plain-modules.png) | ![Phosphor Modules drawer](docs/screenshots/m3/phosphor-modules.png) | ![Neon Grid Modules drawer](docs/screenshots/m3/neon-grid-modules.png) | ![Beveled Modules drawer](docs/screenshots/m3/beveled-modules.png) |
+
+Coming in part 2: app shortcuts (such as an app's "New chat") and web links as rows, Change icon from Rewind's glyphs or an icon pack, and Advanced options (re-run auto-sort, hide Other, open or close all).
+
+## 🔴 Notification badges
+
+With notification access on, icons, folders and List rows show how many notifications are waiting. Settings, Badges sets:
+
+- **What it shows:** a dot, a number, or a dot that grows into a number.
+- **Look:** the theme pack's own style, **Heat up** (blue, purple, then a hot pink pulse at 50+), **My colour and shape**, or a retro style (LED digits, Terminal `[7]`, 8-bit).
+- **Type, size and corner:** a corner bubble, a ring, a ribbon or an under-bar; small, medium or large; any corner.
+
+TalkBack reads "Messages, 7 notifications". Badges never need the internet: counts come from the notifications already on the phone.
+
+![Badge settings preview in Neon Grid](docs/screenshots/m3/badges-neon-grid.png)
+
 ## 🧩 Icons
 
 Settings, Icons picks one of three sources:
@@ -55,11 +99,15 @@ Re-record the goldens after a look change with `./gradlew :app:recordRoborazziDe
 |---|---|---|---|
 | ![Drawer](docs/screenshots/m1/drawer.png) | ![Search](docs/screenshots/m1/search.png) | ![Edit sheet](docs/screenshots/m1/edit-sheet.png) | ![Onboarding](docs/screenshots/m1/onboarding.png) |
 
+The M1 shots above show the original drawer; the current look is in the Drawer section.
+
 Phone checks for the owner: [`docs/device-checks.md`](docs/device-checks.md).
 
 ## 📚 Docs
 
 - Design spec: [`docs/superpowers/specs/2026-12-02-rewind-launcher-design.md`](docs/superpowers/specs/2026-12-02-rewind-launcher-design.md)
+- Modules design: [`docs/superpowers/specs/2026-12-04-modules-drawer-design.md`](docs/superpowers/specs/2026-12-04-modules-drawer-design.md)
+- Badges design: [`docs/superpowers/specs/2026-12-04-notification-badges-design.md`](docs/superpowers/specs/2026-12-04-notification-badges-design.md)
 - Site (coming): https://rewind-launcher.pages.dev
 
 ## 🧱 Built with

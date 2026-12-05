@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performScrollTo
 import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.model.DrawerStyle
@@ -101,6 +102,12 @@ class SettingsScreenTest {
         show()
         rule.onNodeWithTag("settings-drawer-grid").performClick()
         assertEquals(DrawerStyle.GRID, ops.single()(base).drawerStyle)
+    }
+
+    @Test fun drawerStyleOffersModules() {
+        show()
+        rule.onNodeWithTag("settings-drawer-modules").performScrollTo().assertTextContains("Modules").performClick()
+        assertEquals(DrawerStyle.MODULES, ops.single()(base).drawerStyle)
     }
 
     @Test fun scrollerSideChanges() {

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="modules_other">Other</string>
+    <plurals name="modules_app_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <plurals name="modules_category_desc">
+        <item quantity="one">%1$s, category, %2$d app</item>
+        <item quantity="other">%1$s, category, %2$d apps</item>
+    </plurals>
+    <plurals name="modules_folder_desc">
+        <item quantity="one">%1$s, sub-folder, %2$d app</item>
+        <item quantity="other">%1$s, sub-folder, %2$d apps</item>
+    </plurals>
+    <string name="modules_expanded">expanded</string>
+    <string name="modules_collapsed">collapsed</string>
+    <string name="modules_state_with_badge">%1$s, %2$s</string>
+    <string name="modules_first_title">How should Modules start?</string>
+    <string name="modules_first_sort">Sort my apps for me</string>
+    <string name="modules_first_sort_hint">Starter categories from each app\'s own category, worked out on your phone</string>
+    <string name="modules_first_empty">Start empty</string>
+    <string name="modules_first_empty_hint">Every app starts in Other, and you build your own categories</string>
+    <string name="modules_options">Modules options</string>
+    <string name="modules_add_apps">Add apps</string>
+    <string name="modules_add_category">Add category</string>
+    <string name="modules_edit_categories">Edit categories</string>
+    <string name="modules_rename">Rename</string>
+    <string name="modules_add_folder">Add sub-folder</string>
+    <string name="modules_move_up">Move up</string>
+    <string name="modules_move_down">Move down</string>
+    <string name="modules_delete">Delete</string>
+    <string name="modules_move_to">Move to…</string>
+    <string name="modules_remove">Remove</string>
+    <string name="modules_delete_confirm">Delete %1$s? Its apps go back to Other.</string>
+    <string name="modules_name_label">Name</string>
+    <string name="modules_save">Save</string>
+    <string name="modules_cancel">Cancel</string>
+    <string name="modules_done">Done (%1$d)</string>
+    <string name="modules_pick_target">Choose a category</string>
+    <string name="modules_close">Close</string>
+</resources>
