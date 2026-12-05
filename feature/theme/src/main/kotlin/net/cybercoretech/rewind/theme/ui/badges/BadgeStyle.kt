@@ -115,7 +115,11 @@ fun badgeHeight(iconSize: Dp, size: BadgeSize): Dp = iconSize * when (size) {
 
 /** What a screen reader says about [count] waiting: "7 notifications", or "new notifications" when the badge is a dot. */
 fun badgeState(count: Int, content: BadgeContent): String =
-    if (badgeText(count, content) == null) "new notifications" else "$count notifications"
+    when {
+        badgeText(count, content) == null -> "new notifications"
+        count == 1 -> "1 notification"
+        else -> "$count notifications"
+    }
 
 /** What a screen reader says for an icon labelled [label] with [count] waiting. */
 fun badgeDescription(label: String, count: Int, content: BadgeContent): String = "$label, ${badgeState(count, content)}"

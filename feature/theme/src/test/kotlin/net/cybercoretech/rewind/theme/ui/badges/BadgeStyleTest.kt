@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import java.io.File
 import net.cybercoretech.rewind.model.BADGE_COLORS
+import net.cybercoretech.rewind.model.BadgeContent
 import net.cybercoretech.rewind.model.BadgeLook
 import net.cybercoretech.rewind.model.BadgeSettings
 import net.cybercoretech.rewind.model.RetroLook
@@ -77,5 +78,10 @@ class BadgeStyleTest {
     @Test fun descriptionsForScreenReaders() {
         assertEquals("Messages, 7 notifications", badgeDescription("Messages", 7, BadgeSettings().content))
         assertEquals("Messages, new notifications", badgeDescription("Messages", 1, BadgeSettings().content))
+    }
+
+    @Test fun oneNotificationIsSingular() {
+        assertEquals("1 notification", badgeState(1, BadgeContent.NUMBER))
+        assertEquals("Messages, 1 notification", badgeDescription("Messages", 1, BadgeContent.NUMBER))
     }
 }
