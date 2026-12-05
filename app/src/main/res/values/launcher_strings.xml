@@ -181,4 +181,10 @@
     <string name="badges_corner_top_right">Top right</string>
     <string name="badges_corner_bottom_left">Bottom left</string>
     <string name="badges_corner_bottom_right">Bottom right</string>
+    <string name="change_icon_title">Change icon</string>
+    <string name="change_icon_own">Own icon</string>
+    <string name="change_icon_search">Search icons</string>
+    <string name="change_icon_suggested">Suggested</string>
+    <string name="change_icon_reset">Reset icon</string>
+    <string name="change_icon_none">No icons match</string>
 </resources>
