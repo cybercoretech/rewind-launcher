@@ -104,3 +104,15 @@ Each item: `[S25] [Ultra]`. In Settings → Folders, with a Grid page that has f
 - [ ] [ ] Open as Full screen fills the screen with 4 apps per row; Popup is unchanged.
 - [ ] [ ] Blur on: the page (and the wallpaper, where the phone allows) blurs behind an open folder and clears on Back, on launching an app and on Home.
 - [ ] [ ] After a restart, every folder setting is kept.
+
+## Folder options
+
+Each item: `[S25] [Ultra]`. Long-press a folder on a Grid page → Folder options.
+
+- [ ] [ ] Shape and colour change only that folder; "Same as all folders" follows Settings → Folders again.
+- [ ] [ ] Hide label hides only that folder's name; TalkBack still reads it.
+- [ ] [ ] Sort A–Z: the folder, its preview and an app added later are A–Z; dragging an app inside turns Sort A–Z off and keeps the new order.
+- [ ] [ ] Cover mode: the first app shows with a folder mark; a tap opens that app; a swipe up on the folder opens it; a swipe up elsewhere opens the drawer; the menu offers Open folder.
+- [ ] [ ] Cover mode with the first app hidden opens the next app; with every app hidden it acts as a plain folder.
+- [ ] [ ] TalkBack on a cover folder: "Open <app>" on double tap, "Open folder" in actions.
+- [ ] [ ] After a restart, every option is kept.
