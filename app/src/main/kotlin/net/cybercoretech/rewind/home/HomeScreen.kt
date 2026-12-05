@@ -86,6 +86,7 @@ import net.cybercoretech.rewind.pages.list.SwipeDir
 import net.cybercoretech.rewind.pages.rememberPageHostState
 import net.cybercoretech.rewind.settings.BadgeSettingsScreen
 import net.cybercoretech.rewind.settings.IconChooser
+import net.cybercoretech.rewind.settings.previewApps
 import net.cybercoretech.rewind.settings.SettingsScreen
 import net.cybercoretech.rewind.settings.ThemePicker
 import net.cybercoretech.rewind.theme.BuiltInPacks
@@ -467,6 +468,8 @@ private fun HomeContent(
             choice = IconChoice.parse(config.iconChoice) ?: IconChoice.Rewind,
             onPick = { choice -> actions.apply { it.copy(iconChoice = choice.encode()) } },
             onClose = { iconsOpen = false },
+            previewApps = previewApps(config, ui.apps.keys),
+            icons = icons,
         )
 
         if (badgesOpen) BadgeSettingsScreen(

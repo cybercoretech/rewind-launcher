@@ -128,6 +128,8 @@ Settings, Icons picks one of three sources:
 - **System:** each app's own icon, with no pack frame, only a faint tile behind it.
 - **Icon pack:** any installed ADW/Nova-style icon pack. Anything the pack lacks falls back to the Rewind rule.
 
+Each choice shows up to five of your own apps (dock first, then the home page) drawn the way it would draw them, so you can compare before you pick. Nothing changes on the home screen until you tap a row.
+
 Re-record the goldens after a look change with `./gradlew :app:recordRoborazziDebug`; `./gradlew :app:testDebugUnitTest` compares them with a 1 % threshold.
 
 ## 📸 Screenshots (M1, API 36 emulator)

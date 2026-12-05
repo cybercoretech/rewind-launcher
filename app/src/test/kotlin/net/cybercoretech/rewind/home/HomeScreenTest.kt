@@ -711,4 +711,19 @@ class HomeScreenTest {
         rule.runOnIdle { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.onNodeWithTag("folder-options").assertDoesNotExist()
     }
+
+    @Test fun iconChooserShowsPreviews() {
+        show(RewindConfig(pages = listOf(gridPage, listPage), homePageId = "g", dock = listOf(key("maps"), key("mail"))))
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-icons").performScrollTo().performClick()
+        rule.waitForIdle()
+        // Dock (Maps, Mail), then the home grid's Phone.
+        rule.onAllNodes(
+            androidx.compose.ui.test.hasTestTag("icon-preview") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag("icons-rewind-preview")),
+            useUnmergedTree = true,
+        ).assertCountEquals(3)
+    }
 }

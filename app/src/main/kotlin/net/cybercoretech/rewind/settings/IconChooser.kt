@@ -33,11 +33,21 @@ import androidx.compose.ui.unit.sp
 import net.cybercoretech.rewind.R
 import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.model.IconChoice
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.FolderItem
+import net.cybercoretech.rewind.model.AppItem
+import net.cybercoretech.rewind.model.GridContent
+import net.cybercoretech.rewind.model.ListContent
+import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.pages.AppImage
+import net.cybercoretech.rewind.pages.IconLoader
+import androidx.compose.foundation.layout.Box
 import net.cybercoretech.rewind.theme.ui.RewindTheme
 
 /**
- * The icon chooser: "Rewind", "System", then each installed icon pack by label. Stateless: [onPick] reports the
- * choice, [onClose] (or Back) leaves.
+ * The icon chooser: "Rewind", "System", then each installed icon pack by label, each with [previewApps] drawn in that
+ * option underneath (through [IconLoader.preview], so nothing switches until a row is picked). Stateless: [onPick]
+ * reports the choice, [onClose] (or Back) leaves.
  */
 @Composable
 fun IconChooser(
@@ -46,8 +56,14 @@ fun IconChooser(
     onPick: (IconChoice) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    previewApps: List<AppKey> = emptyList(),
+    icons: IconLoader = IconLoader.None,
 ) {
     BackHandler(onBack = onClose)
+    androidx.compose.runtime.DisposableEffect(icons) { onDispose { icons.endPreviews() } }
+    @Composable
+    fun row(label: String, tag: String, option: IconChoice) =
+        IconRow(label, tag, choice == option, previewApps, icons.preview(option)) { onPick(option) }
     val text = RewindTheme.current.tokens.surfaceText
     Column(
         modifier.fillMaxSize().testTag("icon-chooser").background(RewindTheme.current.tokens.surface)
@@ -68,26 +84,44 @@ fun IconChooser(
                 color = text, fontSize = 16.sp,
             )
         }
-        IconRow(stringResource(R.string.icons_rewind), "icons-rewind", choice == IconChoice.Rewind) { onPick(IconChoice.Rewind) }
-        IconRow(stringResource(R.string.icons_system), "icons-system", choice == IconChoice.System) { onPick(IconChoice.System) }
-        for (pack in installed) {
-            IconRow(pack.label, "icons-pack-${pack.packageName}", (choice as? IconChoice.External)?.packageName == pack.packageName) {
-                onPick(IconChoice.External(pack.packageName))
+        row(stringResource(R.string.icons_rewind), "icons-rewind", IconChoice.Rewind)
+        row(stringResource(R.string.icons_system), "icons-system", IconChoice.System)
+        for (pack in installed) row(pack.label, "icons-pack-${pack.packageName}", IconChoice.External(pack.packageName))
+    }
+}
+
+@Composable
+private fun IconRow(label: String, tag: String, selected: Boolean, apps: List<AppKey>, icons: IconLoader, onSelect: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            RadioButton(selected = selected, onClick = null)
+            Text(label, color = RewindTheme.current.tokens.surfaceText, fontSize = 16.sp)
+        }
+        if (apps.isNotEmpty()) {
+            // The same apps in every row, drawn the way this option would draw them on the home screen.
+            Row(
+                Modifier.padding(start = 52.dp, top = 6.dp, bottom = 4.dp).testTag("$tag-preview"),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                apps.forEach { key -> Box(Modifier.testTag("icon-preview")) { AppImage(key, PREVIEW_ICON, icons) } }
             }
         }
     }
 }
 
-@Composable
-private fun IconRow(label: String, tag: String, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(label, color = RewindTheme.current.tokens.surfaceText, fontSize = 16.sp)
+private val PREVIEW_ICON = 40.dp
+
+/** The apps the chooser previews: the dock, then the home page (List favourites; Grid apps, then folder apps), visible only, no repeats. */
+internal fun previewApps(config: RewindConfig, visible: Set<AppKey>, max: Int = 5): List<AppKey> {
+    val home = config.pages.firstOrNull { it.id == config.homePageId }?.content
+    val fromHome = when (home) {
+        is ListContent -> home.favourites
+        is GridContent -> home.items.filterIsInstance<AppItem>().map { it.key } + home.items.filterIsInstance<FolderItem>().flatMap { it.apps }
+        else -> emptyList()
     }
+    return (config.dock + fromHome).filter { it in visible }.distinct().take(max)
 }

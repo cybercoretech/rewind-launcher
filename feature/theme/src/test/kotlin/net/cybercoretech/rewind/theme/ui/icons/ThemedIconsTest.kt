@@ -304,4 +304,57 @@ class ThemedIconsTest {
         t.icon(pKey, 32)
         assertEquals("the straddling render was not kept, so it is drawn again", 2, systemCalls)
     }
+
+    // ---- previews (icon chooser) ----
+
+    @Test
+    fun previewRendersTheGivenChoice() {
+        val packIcon = ColorDrawable(Color.MAGENTA)
+        val repo = object : IconPackRepository(ctx) {
+            override fun load(pack: String) = mapOf(("p" to "p.Main") to "pack_phone")
+            override fun drawable(pack: String, name: String): Drawable? = packIcon.takeIf { name == "pack_phone" }
+        }
+        val t = icons(external = repo).apply { select(neon, IconChoice.Rewind) }
+        val preview = t.preview(IconChoice.External("pack"), pKey, 96)!!
+        assertEquals(Color.MAGENTA, preview.px(48, 48))
+        val system = t.preview(IconChoice.System, pKey, 96)!!
+        t.select(neon, IconChoice.System)
+        assertTrue(system.asAndroidBitmap().sameAs(t.icon(pKey, 96)!!.asAndroidBitmap()))
+    }
+
+    @Test
+    fun previewLeavesCacheAndSelectionAlone() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        val first = t.icon(pKey, 96)
+        val generation = t.generation.value
+        t.preview(IconChoice.System, pKey, 96)
+        assertEquals(generation, t.generation.value)
+        assertTrue("the cached home icon is still served", first === t.icon(pKey, 96))
+    }
+
+    @Test
+    fun previewOfABrokenPackFallsBack() {
+        val broken = object : IconPackRepository(ctx) {
+            override fun load(pack: String): Map<Pair<String, String>, String> = throw IllegalStateException("no such pack")
+        }
+        val t = icons(external = broken).apply { select(neon, IconChoice.Rewind) }
+        val preview = t.preview(IconChoice.External("missing.pack"), pKey, 96)!!
+        assertTrue(preview.asAndroidBitmap().sameAs(t.icon(pKey, 96)!!.asAndroidBitmap()))
+    }
+
+    @Test
+    fun endPreviewsDropsPackIndexes() {
+        var loads = 0
+        val repo = object : IconPackRepository(ctx) {
+            override fun load(pack: String): Map<Pair<String, String>, String> { loads++; return mapOf(("p" to "p.Main") to "x") }
+            override fun drawable(pack: String, name: String): Drawable? = ColorDrawable(Color.MAGENTA)
+        }
+        val t = icons(external = repo).apply { select(neon, IconChoice.Rewind) }
+        t.preview(IconChoice.External("pack"), pKey, 32)
+        t.preview(IconChoice.External("pack"), qKey, 32)
+        assertEquals("a row reads its pack once", 1, loads)
+        t.endPreviews()
+        t.preview(IconChoice.External("pack"), pKey, 32)
+        assertEquals("nothing kept after the chooser closes", 2, loads)
+    }
 }
