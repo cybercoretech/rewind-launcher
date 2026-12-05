@@ -21,6 +21,9 @@ fun interface IconLoader {
     /** True when the loaded bitmaps carry their own tile (a pack frame), so [AppImage] must not draw its faint one behind them. */
     val drawsOwnTile: Boolean get() = false
 
+    /** A loader that draws icons in [choice] without switching to it (the icon chooser's previews); none by default. */
+    fun preview(choice: net.cybercoretech.rewind.model.IconChoice): IconLoader = None
+
     companion object {
         /** Draws nothing: the tile shows its empty rounded background. */
         val None = IconLoader { _, _ -> null }
