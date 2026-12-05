@@ -226,13 +226,16 @@ private fun NodeRow(
     ) {
         BadgeFrame(total, AppRowIconSize) { GlyphTile(name, glyph, AppRowIconSize) }
         Spacer(Modifier.width(16.dp))
-        Text(
-            name, color = tokens.surfaceText, fontFamily = theme.body, fontSize = 18.sp, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(countText, color = tokens.surfaceText.copy(alpha = 0.75f), fontFamily = theme.body, fontSize = 14.sp, maxLines = 1)
-        Spacer(Modifier.weight(1f))
+        // Name and count share the middle; the chevron always sits at the row's end, so chevrons line up.
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                name, color = tokens.surfaceText, fontFamily = theme.body, fontSize = 18.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(countText, color = tokens.surfaceText.copy(alpha = 0.75f), fontFamily = theme.body, fontSize = 14.sp, maxLines = 1)
+        }
+        Spacer(Modifier.width(8.dp))
         Text(
             "›", color = tokens.accent, fontFamily = theme.body, fontSize = 22.sp,
             modifier = Modifier.rotate(if (expanded) 90f else 0f),
