@@ -125,9 +125,9 @@ class MainActivity : ComponentActivity() {
             }
             state?.let { ui ->
                 // Selected during the first composition (and on every later change), so no icon is drawn in a stale pack or choice.
-                remember(ui.pack, ui.config.iconChoice) {
+                remember(ui.pack, ui.config.iconChoice, ui.config.iconOverrides) {
                     val choice = IconChoice.parse(ui.config.iconChoice) ?: IconChoice.Rewind
-                    icons.select(ui.pack, choice)
+                    icons.select(ui.pack, choice, ui.config.iconOverrides.associateBy { it.app })
                     choice
                 }
                 HomeScreen(

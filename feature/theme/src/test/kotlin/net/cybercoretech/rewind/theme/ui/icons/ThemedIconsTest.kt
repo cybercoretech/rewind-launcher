@@ -8,6 +8,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.test.core.app.ApplicationProvider
 import net.cybercoretech.rewind.apps.icons.IconPackRepository
+import net.cybercoretech.rewind.model.ICON_OWN
+import net.cybercoretech.rewind.model.ICON_REWIND
+import net.cybercoretech.rewind.model.IconOverride
 import net.cybercoretech.rewind.catalog.CatalogEvent
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.IconChoice
@@ -356,5 +359,78 @@ class ThemedIconsTest {
         t.endPreviews()
         t.preview(IconChoice.External("pack"), pKey, 32)
         assertEquals("nothing kept after the chooser closes", 2, loads)
+    }
+
+    // ---- custom icons (Change icon) ----
+
+    private fun magentaPack(name: String = "x") = object : IconPackRepository(ctx) {
+        override fun load(pack: String) = emptyMap<Pair<String, String>, String>()
+        override fun drawable(pack: String, name: String): Drawable? = ColorDrawable(Color.MAGENTA).takeIf { pack == "com.pack" && name == "x" }
+    }
+
+    @Test
+    fun overrideFromAPackIsDrawn() {
+        val t = icons(external = magentaPack())
+        t.select(neon, IconChoice.Rewind, mapOf(pKey to IconOverride(pKey, "com.pack", "x")))
+        assertEquals(Color.MAGENTA, t.icon(pKey, 96)!!.px(48, 48))
+        assertTrue("other apps are untouched", t.icon(qKey, 96)!!.px(48, 48) != Color.MAGENTA)
+    }
+
+    @Test
+    fun overrideOutlastsASourceChange() {
+        val t = icons(external = magentaPack())
+        val o = mapOf(pKey to IconOverride(pKey, "com.pack", "x"))
+        t.select(neon, IconChoice.System, o)
+        val bmp = t.icon(pKey, 96)!!
+        assertEquals(Color.MAGENTA, bmp.px(48, 48))
+        assertEquals("unframed under System: the icon fills the square", Color.MAGENTA, bmp.px(2, 48))
+    }
+
+    @Test
+    fun ownOverrideShowsTheAppsIconUnderAPack() {
+        val packIcon = ColorDrawable(Color.MAGENTA)
+        val repo = object : IconPackRepository(ctx) {
+            override fun load(pack: String) = mapOf(("p" to "p.Main") to "pack_phone")
+            override fun drawable(pack: String, name: String): Drawable? = packIcon
+        }
+        val t = icons(external = repo)
+        t.select(neon, IconChoice.External("com.pack"), mapOf(pKey to IconOverride(pKey, ICON_OWN)))
+        assertEquals(SENTINEL, t.icon(pKey, 96)!!.px(48, 48))
+    }
+
+    @Test
+    fun glyphOverrideUsesThatGlyph() {
+        val asked = mutableListOf<String>()
+        val t = ThemedIcons({ _, _ -> ColorDrawable(SENTINEL) }, { asked += it; ColorDrawable(Color.WHITE) }, emptyMap(), { emptyMap() }, null)
+        t.select(neon, IconChoice.Rewind, mapOf(qKey to IconOverride(qKey, ICON_REWIND, "camera")))
+        t.icon(qKey, 96)
+        assertEquals(listOf("camera"), asked)
+    }
+
+    @Test
+    fun overrideFromAMissingPackFallsBack() {
+        val t = icons(external = magentaPack())
+        t.select(neon, IconChoice.Rewind)
+        val plain = t.icon(pKey, 96)!!
+        t.select(neon, IconChoice.Rewind, mapOf(pKey to IconOverride(pKey, "com.gone", "x")))
+        assertTrue(plain.asAndroidBitmap().sameAs(t.icon(pKey, 96)!!.asAndroidBitmap()))
+    }
+
+    @Test
+    fun changingOverridesRedrawsTheApp() {
+        val t = icons(external = magentaPack()).apply { select(neon, IconChoice.Rewind) }
+        t.icon(pKey, 96)
+        val before = t.generation.value
+        t.select(neon, IconChoice.Rewind, mapOf(pKey to IconOverride(pKey, "com.pack", "x")))
+        assertTrue(t.generation.value > before)
+        assertEquals(Color.MAGENTA, t.icon(pKey, 96)!!.px(48, 48))
+    }
+
+    @Test
+    fun customDrawsACandidateWithoutSaving() {
+        val t = icons(external = magentaPack()).apply { select(neon, IconChoice.Rewind) }
+        val cached = t.icon(pKey, 96)
+        assertEquals(Color.MAGENTA, t.custom(IconOverride(pKey, "com.pack", "x"), pKey, 96)!!.px(48, 48))
+        assertTrue(cached === t.icon(pKey, 96))
     }
 }

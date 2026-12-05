@@ -11,6 +11,7 @@ import net.cybercoretech.rewind.apps.icons.AppFilterParser
 import net.cybercoretech.rewind.apps.icons.IconPackRepository
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.IconChoice
+import net.cybercoretech.rewind.model.IconOverride
 import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.theme.ThemePack
 import net.cybercoretech.rewind.theme.ui.R as ThemeR
@@ -61,9 +62,9 @@ private fun glyph(context: Context, name: String): Drawable? {
 class ThemedIconLoader(private val icons: ThemedIcons) : IconLoader {
     @Volatile private var choice: IconChoice = IconChoice.Rewind
 
-    fun select(pack: ThemePack, choice: IconChoice) {
+    fun select(pack: ThemePack, choice: IconChoice, overrides: Map<AppKey, IconOverride> = emptyMap()) {
         this.choice = choice
-        icons.select(pack, choice)
+        icons.select(pack, choice, overrides)
     }
 
     override fun load(key: AppKey, sizePx: Int): ImageBitmap? = icons.icon(key, sizePx)
@@ -72,6 +73,12 @@ class ThemedIconLoader(private val icons: ThemedIcons) : IconLoader {
     override val drawsOwnTile: Boolean get() = choice != IconChoice.System
 
     override fun endPreviews() = icons.endPreviews()
+
+    override fun withOverride(o: IconOverride): IconLoader = object : IconLoader {
+        override fun load(key: AppKey, sizePx: Int): ImageBitmap? = icons.custom(o, key, sizePx)
+        override val generation: StateFlow<Int> get() = icons.generation
+        override val drawsOwnTile: Boolean get() = choice != IconChoice.System
+    }
 
     override fun preview(choice: IconChoice): IconLoader = object : IconLoader {
         override fun load(key: AppKey, sizePx: Int): ImageBitmap? = icons.preview(choice, key, sizePx)
