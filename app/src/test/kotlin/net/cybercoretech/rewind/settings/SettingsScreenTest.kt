@@ -162,7 +162,7 @@ class SettingsScreenTest {
 
     @Test fun notificationPreviewsRowOpensListenerSettings() {
         show()
-        rule.onNodeWithTag("settings-previews").performClick()
+        rule.onNodeWithTag("settings-previews").performScrollTo().performClick()
         assertEquals(1, previewSettingsOpened)
     }
 
@@ -205,5 +205,14 @@ class SettingsScreenTest {
         assertEquals(6, ops.last()(base).dockSize)
         rule.onNodeWithTag("settings-drawer-cols-value").assertTextEquals("5")
         rule.onNodeWithTag("settings-dock-value").assertTextEquals("5")
+    }
+
+    @Test fun foldersRowShowsSummaryAndOpens() {
+        var opened = 0
+        rule.setContent { SettingsScreen(config = base, onApply = { ops += it }, onClose = {}, onOpenFolders = { opened++ }) }
+        rule.onNodeWithTag("settings-folders").performScrollTo()
+        rule.onNodeWithTag("settings-folders-value", useUnmergedTree = true).assertTextEquals("Rounded · Theme · 12%")
+        rule.onNodeWithTag("settings-folders").performScrollTo().performClick()
+        assertEquals(1, opened)
     }
 }
