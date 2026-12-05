@@ -44,6 +44,10 @@ import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.GridItem
 import net.cybercoretech.rewind.model.Page
 import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.model.addFolder
+import net.cybercoretech.rewind.model.moveInFolder
+import net.cybercoretech.rewind.model.placeApps
+import net.cybercoretech.rewind.model.renameFolder
 import net.cybercoretech.rewind.pages.grid.GridEditEvent
 import net.cybercoretech.rewind.pages.grid.GridPage
 import net.cybercoretech.rewind.pages.grid.toOp
@@ -380,5 +384,17 @@ class GridEditTest {
         assertEquals(Cell(2, 0, 2, 2), GridEditEvent.AddApp(mail, Cell(2, 0)).toOp("g")!!(config).items().last().cell)
         assertNull(GridEditEvent.LongPressEmpty.toOp("g"))
         assertNull(GridEditEvent.AppInfo(phone).toOp("g"))
+    }
+
+    /** Items without their ids (new items get fresh random ids), for comparing two configs. */
+    private fun RewindConfig.shape() = items().map { when (it) { is AppItem -> it.copy(id = ""); is FolderItem -> it.copy(id = "") } }
+
+    @Test fun newEventsMapToTheirOps() {
+        val withFolder = config.copy(pages = listOf(Page("g", content(a, FolderItem("f", Cell(4, 4), "Tools", listOf(maps, mail, phone))))))
+        assertEquals(config.placeApps("g", listOf(mail, maps)).shape(), GridEditEvent.AddApps(listOf(mail, maps)).toOp("g")!!(config).shape())
+        assertEquals(config.addFolder("g", "AI", listOf(mail, maps)).shape(), GridEditEvent.AddFolder("AI", listOf(mail, maps)).toOp("g")!!(config).shape())
+        assertEquals(withFolder.renameFolder("g", "f", "AI"), GridEditEvent.RenameFolder("f", "AI").toOp("g")!!(withFolder))
+        assertEquals(withFolder.moveInFolder("g", "f", phone, 0), GridEditEvent.MoveInFolder("f", phone, 0).toOp("g")!!(withFolder))
+        assertTrue(GridEditEvent.AddApps(listOf(mail)).toOp("g")!!(config).items().size == 3)
     }
 }
