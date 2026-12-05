@@ -16,6 +16,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.cancel
@@ -31,6 +35,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -284,9 +289,10 @@ class GridEditTest {
         holdAndDrag(from = Offset(250f, 300f))
         assertEquals(listOf<GridEditEvent>(GridEditEvent.LongPressEmpty), events)
         rule.onNodeWithTag("app-picker").assertIsDisplayed()
-        val tops = listOf("Mail", "Maps", "Phone").map { rule.onNodeWithTag("picker-" + entries.first { e -> e.label == it }.key.tileTag()).getBoundsInRoot().top.value }
-        assertEquals("rows are sorted by label", tops.sorted(), tops)
-        assertEquals(3, tops.toSet().size)
+        // Only the first rows fit on the 360 dp test page; the full order comes from pickerRows.
+        val tops = listOf(mail, maps).map { rule.onNodeWithTag("picker-" + it.tileTag()).getBoundsInRoot().top.value }
+        assertTrue("Mail above Maps", tops[0] < tops[1])
+        assertEquals(listOf("Mail", "Maps", "Phone"), pickerRows(entries, "").map { it.label })
     }
 
     @Test fun longPressOnEmptyDoesNotOpenThePickerByItself() {
@@ -298,20 +304,6 @@ class GridEditTest {
         rule.onAllNodes(hasTestTag("app-picker")).assertCountEquals(0)
     }
 
-    @Test fun pickerOpenParameterShowsAndDismissReports() {
-        val changes = mutableListOf<Boolean>()
-        rule.setContent {
-            GridPage(
-                content(a), apps, false, { _, _ -> }, {}, { events += it }, gridSize,
-                pickerApps = entries, pickerOpen = true, onPickerOpenChange = { changes += it },
-            )
-        }
-        rule.onNodeWithTag("app-picker").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Add Maps").performClick()
-        assertEquals(listOf(false), changes)
-        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApp(maps, Cell(2, 0, 2, 2))), events)
-    }
-
     @Test fun pickerFilterIsAPlainCaseInsensitiveContains() {
         show(content())
         holdAndDrag(from = Offset(250f, 300f))
@@ -321,13 +313,62 @@ class GridEditTest {
         rule.onAllNodes(hasTestTag("picker-" + mail.tileTag())).assertCountEquals(0)
     }
 
-    @Test fun addFromPickerUsesFirstFreeCell() {
+    /** Ticks [key]'s row, scrolling to it first: the 360 dp test page shows only a couple of rows. */
+    private fun tick(key: AppKey) {
+        rule.onNodeWithTag("picker-list").performScrollToNode(hasTestTag("picker-" + key.tileTag()))
+        rule.onNodeWithTag("picker-" + key.tileTag()).performClick()
+    }
+
+    @Test fun tickingTwoAppsAndPressingAddAddsBoth() {
+        val changes = mutableListOf<Boolean>()
+        rule.setContent {
+            GridPage(
+                content(a), apps, false, { _, _ -> }, {}, { events += it }, gridSize,
+                pickerApps = entries, pickerOpen = true, onPickerOpenChange = { changes += it },
+            )
+        }
+        rule.onNodeWithTag("app-picker").assertIsDisplayed()
+        tick(maps)
+        tick(mail)
+        rule.onNodeWithTag("picker-done").assertTextContains("Add (2)")
+        rule.onNodeWithTag("picker-done").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApps(listOf(maps, mail))), events)
+        assertEquals(listOf(false), changes)
+    }
+
+    @Test fun addIsDisabledUntilSomethingIsTicked() {
+        show(content(a))
+        holdAndDrag(from = Offset(250f, 300f))
+        rule.onNodeWithTag("picker-done").assertIsNotEnabled()
+        tick(maps)
+        rule.onNodeWithTag("picker-done").assertIsEnabled()
+        tick(maps)
+        rule.onNodeWithTag("picker-done").assertIsNotEnabled()
+    }
+
+    @Test fun ticksSurviveFilteringAndKeepTickOrder() {
         show(content(a))
         holdAndDrag(from = Offset(250f, 300f))
         events.clear()
-        rule.onNodeWithContentDescription("Add Maps").performClick()
-        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApp(maps, Cell(2, 0, 2, 2))), events)
-        rule.onAllNodes(hasTestTag("app-picker")).assertCountEquals(0)
+        tick(phone)
+        rule.onNodeWithTag("picker-filter").performTextInput("MAP")
+        tick(maps)
+        rule.onNodeWithTag("picker-filter").performTextClearance()
+        rule.onNodeWithTag("picker-list").performScrollToNode(hasTestTag("picker-" + phone.tileTag()))
+        rule.onNodeWithTag("picker-" + phone.tileTag()).assertIsOn()
+        rule.onNodeWithTag("picker-done").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApps(listOf(phone, maps))), events)
+    }
+
+    @Test fun addingMoreThanFitsSaysHowManyDidNot() {
+        // 2 x 1 grid = 4 x 2 half-cells; the item on the right leaves one 2 x 2 spot.
+        show(content(AppItem("a", Cell(2, 0), phone), columns = 2, rows = 1))
+        holdAndDrag(from = Offset(20f, 100f))
+        events.clear()
+        tick(phone); tick(maps); tick(mail)
+        rule.onNodeWithTag("picker-done").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.AddApps(listOf(phone, maps, mail))), events)
+        rule.onNodeWithText("2 apps didn't fit: this page is full").assertIsDisplayed()
     }
 
     @Test fun pickerSaysFullWhenNoRoom() {
@@ -336,7 +377,8 @@ class GridEditTest {
         holdAndDrag(from = Offset(20f, 100f))
         rule.onNodeWithTag("app-picker").assertIsDisplayed()
         events.clear()
-        rule.onNodeWithContentDescription("Add Maps").performClick()
+        tick(maps)
+        rule.onNodeWithTag("picker-done").performClick()
         assertTrue("nothing is placed: $events", events.isEmpty())
         rule.onNodeWithText("This page is full").assertIsDisplayed()
     }

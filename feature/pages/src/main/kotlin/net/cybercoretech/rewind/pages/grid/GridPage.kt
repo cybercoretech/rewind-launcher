@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -52,6 +53,7 @@ import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.model.AppItem
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.FolderItem
+import net.cybercoretech.rewind.model.withAppsPlaced
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.pages.AppIcon
 import net.cybercoretech.rewind.model.GridItem
@@ -151,7 +153,10 @@ fun GridPage(
         currentOnOverlayChange(overlayOpen)
         onDispose { currentOnOverlayChange(false) }
     }
-    fun showFull() { scope.launch { snackbarHost.showSnackbar(fullMessage) } }
+    fun showMessage(text: String) { scope.launch { snackbarHost.showSnackbar(text) } }
+    fun showFull() = showMessage(fullMessage)
+    val resources = LocalContext.current.resources
+    fun notFitting(n: Int) = resources.getQuantityString(R.plurals.grid_some_did_not_fit, n, n)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val pageSize = IntSize(constraints.maxWidth, constraints.maxHeight)
         // One half-cell in px; a Cell(x, y, w, h) covers x*subW, y*subH, w*subW, h*subH.
@@ -316,10 +321,18 @@ fun GridPage(
             AppPickerSheet(
                 apps = pickerApps,
                 icons = icons,
-                onPick = { key ->
+                title = stringResource(R.string.picker_title),
+                doneLabel = { resources.getString(R.string.picker_add_n, it) },
+                minimum = 1,
+                onDone = { keys ->
                     currentOnPickerOpenChange(false)
-                    val cell = firstFreeCell(content)
-                    if (cell == null) showFull() else currentOnEditEvent(GridEditEvent.AddApp(key, cell))
+                    // The op stops at the first app with no room; say how many were left out.
+                    val fits = content.withAppsPlaced(keys).items.size - content.items.size
+                    if (fits == 0) showFull()
+                    else {
+                        currentOnEditEvent(GridEditEvent.AddApps(keys))
+                        if (fits < keys.size) showMessage(notFitting(keys.size - fits))
+                    }
                 },
                 onDismiss = { currentOnPickerOpenChange(false) },
             )

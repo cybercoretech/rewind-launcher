@@ -14,8 +14,12 @@
     <string name="grid_menu_edit">Edit</string>
     <string name="grid_menu_close">Close menu</string>
     <string name="grid_page_full">This page is full</string>
-    <string name="picker_title">Add an app</string>
+    <string name="picker_title">Add apps</string>
     <string name="picker_filter_hint">Filter apps</string>
-    <string name="picker_add">Add %1$s</string>
+    <string name="picker_add_n">Add (%1$d)</string>
+    <plurals name="grid_some_did_not_fit">
+        <item quantity="one">%d app didn\'t fit: this page is full</item>
+        <item quantity="other">%d apps didn\'t fit: this page is full</item>
+    </plurals>
     <string name="picker_close">Close app picker</string>
 </resources>
