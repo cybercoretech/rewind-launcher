@@ -27,7 +27,7 @@
 | Blur behind | Off / On — Android 12+ only; below 12 the row is shown greyed with "Needs Android 12". |
 
 - Shape, colour, opacity, outline, effect and preview dress the folder **on the grid**. Open as and Blur change the **open folder**; the open panel keeps the pack's panel style.
-- **Blur:** the home screen content behind the open folder is blurred (Compose `Modifier.blur`, API 31+); the wallpaper is blurred too where the system allows cross-window blur (`Window.setBackgroundBlurRadius`), otherwise only the dim shows. Blur is skipped while Reduce motion is on? **No** — blur is static; Reduce motion only drops animations.
+- **Blur:** the home screen content behind the open folder is blurred (Compose `Modifier.blur`, API 31+); the wallpaper is blurred too where the system allows cross-window blur (`Window.setBackgroundBlurRadius`), otherwise only the dim shows. Blur stays on with Reduce motion: it's static, and Reduce motion only drops animations.
 - Old config files load with today's look (new block has defaults; unknown keys stay refused, so pre-PR builds can't read new files — same note as #14).
 - TalkBack: every choice is a radio button in a group; the preview folder reads its current look.
 
