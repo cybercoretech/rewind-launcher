@@ -281,7 +281,15 @@ fun GridPage(
             val shown = folder.apps.mapNotNull { apps[it] }.inFolderOrder(folder.options.sortAz)
             // Moves are between the apps on show; the position is in the folder's full order, hidden apps included.
             fun move(key: AppKey, target: AppKey) {
-                if (key != target) currentOnEditEvent(GridEditEvent.MoveInFolder(folder.id, key, folder.apps.indexOf(target)))
+                if (key == target) return
+                if (folder.options.sortAz) {
+                    // The order on show becomes the saved order, with this move applied and hidden apps kept at the end.
+                    val keys = shown.map { it.key }
+                    val moved = (keys - key).toMutableList().apply { add(keys.indexOf(target).coerceIn(0, size), key) }
+                    currentOnEditEvent(GridEditEvent.ReorderFolder(folder.id, moved + folder.apps.filterNot { it in keys }))
+                } else {
+                    currentOnEditEvent(GridEditEvent.MoveInFolder(folder.id, key, folder.apps.indexOf(target)))
+                }
             }
             fun removeOut(key: AppKey) {
                 // removeFromFolder does nothing on a full grid, so say so instead of staying silent.
@@ -335,10 +343,22 @@ fun GridPage(
                         currentOnEditEvent(GridEditEvent.AppInfo(item.key))
                     },
                 )
-                is FolderItem -> listOf(
+                is FolderItem -> listOfNotNull(
+                    // A cover folder's tap opens its first app, so the menu offers the folder itself first.
+                    if (item.options.cover && item.apps.any { it in apps }) {
+                        MenuAction(openFolderLabel, "menu-open-folder") {
+                            menuItemId = null
+                            openFolderId = item.id
+                            onOpenFolder(item.id)
+                        }
+                    } else null,
                     MenuAction(stringResource(R.string.grid_menu_rename), "menu-rename") {
                         menuItemId = null
                         renameFolderId = item.id
+                    },
+                    MenuAction(stringResource(R.string.grid_menu_folder_options), "menu-folder-options") {
+                        menuItemId = null
+                        currentOnEditEvent(GridEditEvent.OpenFolderOptions(item.id))
                     },
                     MenuAction(
                         stringResource(R.string.grid_menu_remove_folder), "menu-remove",

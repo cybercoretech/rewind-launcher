@@ -50,6 +50,12 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import kotlin.math.abs
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +63,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -117,6 +124,7 @@ internal fun FolderTile(
                 contentDescription = description
                 if (count > 0) stateDescription = badgeState(count, badges.settings.content)
             }
+            .then(if (first != null) Modifier.coverSwipeUp(onTap) else Modifier)
             .clickable(onClickLabel = coverLabel) { if (first != null) onLaunchFirst(first.key) else onTap() },
         contentAlignment = Alignment.Center,
     ) {
@@ -162,6 +170,37 @@ internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader
     val area = if (look.shape == FolderShape.CIRCLE) iconSize * 0.7f else iconSize
     Box(Modifier.size(iconSize).folderBackground(style, iconSize), contentAlignment = Alignment.Center) {
         Box(Modifier.size(area), contentAlignment = Alignment.Center) { FolderPreviewIcons(look.preview, visible, area, icons) }
+    }
+}
+
+/**
+ * Cover mode's swipe up: an upward drag past the touch slop calls [onOpen] and consumes the rest of the gesture,
+ * so the drawer swipe (which only reads unconsumed movement) does not fire. A sideways drag is left to the pager.
+ */
+private fun Modifier.coverSwipeUp(onOpen: () -> Unit): Modifier = composed {
+    val open by rememberUpdatedState(onOpen)
+    pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var total = Offset.Zero
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed || change.isConsumed) break
+                total += change.positionChange()
+                if (abs(total.x) > viewConfiguration.touchSlop && abs(total.x) >= abs(total.y)) break
+                if (-total.y > viewConfiguration.touchSlop && -total.y > abs(total.x)) {
+                    change.consume()
+                    open()
+                    // Swallow the rest of this gesture.
+                    while (true) {
+                        val rest = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        rest.consume()
+                        if (!rest.pressed) break
+                    }
+                    break
+                }
+            }
+        }
     }
 }
 
