@@ -49,6 +49,15 @@ Settings, Drawer style picks one of three:
 |---|---|---|---|
 | ![Plain list drawer](docs/screenshots/m3/plain-drawer.png) | ![Phosphor list drawer](docs/screenshots/m3/phosphor-drawer.png) | ![Neon Grid list drawer](docs/screenshots/m3/neon-grid-drawer.png) | ![Beveled list drawer](docs/screenshots/m3/beveled-drawer.png) |
 
+## 📁 Grid pages and folders
+
+Hold an empty spot on a Grid page for **This page**:
+
+- ➕ **Add app:** tick as many apps as you like, then press **Add (n)**. They fill the free spots in the order you ticked them; if the page runs out of room, the ones that fit go in and Rewind says how many didn't.
+- 📁 **Add folder:** name it (it starts as "Folder", up to 40 characters), tick at least 2 apps and press **Done**. Dragging one app onto another still makes a folder too.
+
+Hold a folder for **Rename** or **Remove folder**. In an open folder, hold an app and drag it to rearrange; hold and let go for **Move left**, **Move right** or **Remove from folder**. TalkBack offers the same moves as actions.
+
 ## 🗂️ Modules drawer
 
 A drawer that works as your own directory of quick-access categories: AI, Music, Video, Development, GitHub and anything else.
