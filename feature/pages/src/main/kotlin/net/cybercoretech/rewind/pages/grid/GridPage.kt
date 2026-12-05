@@ -145,6 +145,7 @@ fun GridPage(
     // Which sheet is open lives here, not in the view model.
     var menuItemId by remember { mutableStateOf<String?>(null) }
     var folderMenuKey by remember { mutableStateOf<AppKey?>(null) }
+    var renameFolderId by remember { mutableStateOf<String?>(null) }
     var heldId by remember { mutableStateOf<String?>(null) }
     var dragId by remember { mutableStateOf<String?>(null) }
     var pointer by remember { mutableStateOf(Offset.Zero) }
@@ -152,7 +153,7 @@ fun GridPage(
     // An item removed from outside (e.g. its app was uninstalled) takes its menu with it.
     LaunchedEffect(menuItem == null) { if (menuItem == null) menuItemId = null }
     LaunchedEffect(openFolder == null) { if (openFolder == null) folderMenuKey = null }
-    val overlayOpen = openFolder != null || menuItem != null || pickerOpen || folderAddOpen
+    val overlayOpen = openFolder != null || menuItem != null || pickerOpen || folderAddOpen || renameFolderId != null
     val currentOnOverlayChange by rememberUpdatedState(onOverlayChange)
     DisposableEffect(overlayOpen) {
         currentOnOverlayChange(overlayOpen)
@@ -268,9 +269,19 @@ fun GridPage(
             }
         }
         openFolder?.let { folder ->
+            val shown = folder.apps.mapNotNull { apps[it] }
+            // Moves are between the apps on show; the position is in the folder's full order, hidden apps included.
+            fun move(key: AppKey, target: AppKey) {
+                if (key != target) currentOnEditEvent(GridEditEvent.MoveInFolder(folder.id, key, folder.apps.indexOf(target)))
+            }
+            fun removeOut(key: AppKey) {
+                // removeFromFolder does nothing on a full grid, so say so instead of staying silent.
+                if (firstFreeCell(content) == null) showFull()
+                else currentOnEditEvent(GridEditEvent.RemoveFromFolder(folder.id, key))
+            }
             FolderSheet(
                 title = folder.title,
-                apps = folder.apps.mapNotNull { apps[it] },
+                apps = shown,
                 icons = icons,
                 onLaunch = { key, bounds ->
                     openFolderId = null
@@ -278,18 +289,27 @@ fun GridPage(
                 },
                 onDismiss = { openFolderId = null },
                 onAppLongPress = { folderMenuKey = it },
+                onMove = ::move,
+                onRemove = ::removeOut,
             )
             folderMenuKey?.let { key ->
                 ItemMenu(
                     title = apps[key]?.label ?: "",
-                    actions = listOf(
-                        MenuAction(stringResource(R.string.grid_menu_remove_from_folder), "menu-remove-from-folder") {
+                    actions = buildList {
+                        val i = shown.indexOfFirst { it.key == key }
+                        if (i > 0) add(MenuAction(stringResource(R.string.grid_menu_move_left), "menu-move-left") {
                             folderMenuKey = null
-                            // removeFromFolder does nothing on a full grid, so say so instead of staying silent.
-                            if (firstFreeCell(content) == null) showFull()
-                            else currentOnEditEvent(GridEditEvent.RemoveFromFolder(folder.id, key))
-                        },
-                    ),
+                            move(key, shown[i - 1].key)
+                        })
+                        if (i in 0 until shown.lastIndex) add(MenuAction(stringResource(R.string.grid_menu_move_right), "menu-move-right") {
+                            folderMenuKey = null
+                            move(key, shown[i + 1].key)
+                        })
+                        add(MenuAction(stringResource(R.string.grid_menu_remove_from_folder), "menu-remove-from-folder") {
+                            folderMenuKey = null
+                            removeOut(key)
+                        })
+                    },
                     onDismiss = { folderMenuKey = null },
                 )
             }
@@ -307,6 +327,10 @@ fun GridPage(
                     },
                 )
                 is FolderItem -> listOf(
+                    MenuAction(stringResource(R.string.grid_menu_rename), "menu-rename") {
+                        menuItemId = null
+                        renameFolderId = item.id
+                    },
                     MenuAction(
                         stringResource(R.string.grid_menu_remove_folder), "menu-remove",
                         hint = stringResource(R.string.grid_menu_remove_folder_hint),
@@ -340,6 +364,17 @@ fun GridPage(
                     }
                 },
                 onDismiss = { currentOnPickerOpenChange(false) },
+            )
+        }
+        content.items.filterIsInstance<FolderItem>().firstOrNull { it.id == renameFolderId }?.let { folder ->
+            FolderNameSheet(
+                title = stringResource(R.string.grid_rename_title),
+                initial = folder.title,
+                onSave = { name ->
+                    renameFolderId = null
+                    currentOnEditEvent(GridEditEvent.RenameFolder(folder.id, name))
+                },
+                onDismiss = { renameFolderId = null },
             )
         }
         if (folderAddOpen) {

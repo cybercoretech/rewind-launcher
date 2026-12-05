@@ -241,14 +241,26 @@ class GridEditTest {
         assertEquals(listOf<GridEditEvent>(GridEditEvent.AppInfo(phone)), events)
     }
 
-    @Test fun folderMenuOnlyOffersRemoveFolderAndSaysWhatItDoes() {
+    @Test fun folderMenuOffersRenameAndRemoveFolder() {
         show(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))))
         holdAndDrag(from = Offset(30f, 30f))
         rule.onAllNodes(hasTestTag("menu-app-info")).assertCountEquals(0)
+        rule.onNodeWithTag("menu-rename").assertTextContains("Rename", substring = true)
         rule.onNodeWithTag("menu-remove").assertTextContains("Remove folder", substring = true)
         rule.onNodeWithTag("menu-remove").assertTextContains("stay on your phone", substring = true)
         rule.onNodeWithTag("menu-remove").performClick()
         assertEquals(listOf<GridEditEvent>(GridEditEvent.Remove("f")), events)
+    }
+
+    @Test fun renameIsPrefilledAndSaved() {
+        show(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onNodeWithTag("menu-rename").performClick()
+        rule.onNodeWithTag("folder-name-field").assertTextContains("Tools")
+        rule.onNodeWithText("Rename folder").assertIsDisplayed()
+        nameFolder("AI")
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.RenameFolder("f", "AI")), events)
+        rule.onAllNodes(hasTestTag("folder-name-field")).assertCountEquals(0)
     }
 
     @Test fun menuClosesOnScrimAndEmitsNothing() {
@@ -476,6 +488,54 @@ class GridEditTest {
         rule.mainClock.advanceTimeBy(800)
         rule.onNode(hasTestTag(key.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { up() }
         rule.waitForIdle()
+    }
+
+    private val three = FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps, mail))
+
+    /** Opens the folder ([visibleCount] apps showing) and holds [key] in the sheet until its menu opens. */
+    private fun holdInFolder(c: GridContent, key: AppKey, visibleCount: Int) {
+        show(c)
+        rule.onNodeWithContentDescription("Folder Tools, $visibleCount apps").performClick()
+        rule.onNode(hasTestTag(key.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(800)
+        rule.onNode(hasTestTag(key.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { up() }
+        rule.waitForIdle()
+    }
+
+    @Test fun folderAppMenuOffersMovesExceptAtTheEnds() {
+        holdInFolder(content(three), phone, 3)
+        rule.onAllNodes(hasTestTag("menu-move-left")).assertCountEquals(0)
+        rule.onNodeWithTag("menu-move-right").assertIsDisplayed()
+        rule.onNodeWithTag("menu-remove-from-folder").assertIsDisplayed()
+    }
+
+    @Test fun lastAppHasNoMoveRight() {
+        holdInFolder(content(three), mail, 3)
+        rule.onNodeWithTag("menu-move-left").assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("menu-move-right")).assertCountEquals(0)
+    }
+
+    @Test fun moveLeftEmitsTheNewPosition() {
+        holdInFolder(content(three), maps, 3)
+        rule.onNodeWithTag("menu-move-left").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.MoveInFolder("f", maps, 0)), events)
+    }
+
+    @Test fun moveRightSkipsAHiddenApp() {
+        val hidden = AppKey("com.hidden", "Main", 0)
+        holdInFolder(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, hidden, maps))), phone, 2)
+        rule.onNodeWithTag("menu-move-right").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.MoveInFolder("f", phone, 2)), events)
+    }
+
+    @Test fun folderAppsOfferMoveAndRemoveToTalkBack() {
+        show(content(three))
+        rule.onNodeWithContentDescription("Folder Tools, 3 apps").performClick()
+        val node = rule.onNode(hasTestTag(maps.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet")))
+        val actions = node.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Move left", "Move right", "Remove from folder"), actions.map { it.label })
+        rule.runOnIdle { actions.first { it.label == "Move left" }.action() }
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.MoveInFolder("f", maps, 0)), events)
     }
 
     @Test fun folderSheetLongPressOffersRemoveFromFolder() {

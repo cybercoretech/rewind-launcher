@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +30,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -122,9 +124,16 @@ internal fun FolderSheet(
     onLaunch: (AppKey, Rect?) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    /** A long press on an app (it does not also launch it); the page offers "Remove from folder". */
+    /** A long press on an app (it does not also launch it); the page offers moves and "Remove from folder". */
     onAppLongPress: (AppKey) -> Unit = {},
+    /** Put the first app where the second one is (a move left, right, or a drag). */
+    onMove: (AppKey, AppKey) -> Unit = { _, _ -> },
+    /** TalkBack's "Remove from folder". */
+    onRemove: (AppKey) -> Unit = {},
 ) {
+    val moveLeft = stringResource(R.string.grid_menu_move_left)
+    val moveRight = stringResource(R.string.grid_menu_move_right)
+    val removeLabel = stringResource(R.string.grid_menu_remove_from_folder)
     BackHandler(onBack = onDismiss)
     val closeLabel = stringResource(R.string.grid_close_folder)
     val tokens = RewindTheme.current.tokens
@@ -143,7 +152,12 @@ internal fun FolderSheet(
                     modifier = Modifier.padding(top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(apps, key = { it.key.toString() }) { app ->
+                    itemsIndexed(apps, key = { _, it -> it.key.toString() }) { i, app ->
+                        val actions = buildList {
+                            if (i > 0) add(CustomAccessibilityAction(moveLeft) { onMove(app.key, apps[i - 1].key); true })
+                            if (i < apps.lastIndex) add(CustomAccessibilityAction(moveRight) { onMove(app.key, apps[i + 1].key); true })
+                            add(CustomAccessibilityAction(removeLabel) { onRemove(app.key); true })
+                        }
                         AppIcon(
                             key = app.key, label = app.label, iconSize = 48.dp, showLabel = true, available = true,
                             icons = icons, onTap = { onLaunch(app.key, it) },
@@ -151,7 +165,7 @@ internal fun FolderSheet(
                             onPanel = true,
                             modifier = Modifier.size(width = 88.dp, height = 80.dp)
                                 .consumingLongPress { onAppLongPress(app.key) }
-                                .semantics { role = Role.Button; contentDescription = app.label },
+                                .semantics { role = Role.Button; contentDescription = app.label; customActions = actions },
                         )
                     }
                 }
