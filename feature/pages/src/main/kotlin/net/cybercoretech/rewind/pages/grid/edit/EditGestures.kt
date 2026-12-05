@@ -101,9 +101,48 @@ internal fun Modifier.consumingLongPress(onLongPress: () -> Unit): Modifier {
 }
 
 /** Returns when the pointer lifts, moves past the touch slop, or something else claimed it. */
-private suspend fun AwaitPointerEventScope.endedOrMoved(down: PointerInputChange, slop: Float): Boolean {
+internal suspend fun AwaitPointerEventScope.endedOrMoved(down: PointerInputChange, slop: Float): Boolean {
     while (true) {
         val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: return true
         if (!change.pressed || change.isConsumed || (change.position - down.position).getDistance() > slop) return true
     }
 }
+
+/**
+ * For the apps in an open folder: a long press that swallows its gesture (no tap, no pager drag). Moving past the
+ * touch slop after it becomes a drag: [onDragStart] and [onDrag] get the finger in the tile's own coordinates and
+ * [onDrop] fires on release. Letting go without moving calls [onHold] instead.
+ */
+@Composable
+internal fun Modifier.holdOrDrag(
+    onHold: () -> Unit,
+    onDragStart: (Offset) -> Unit,
+    onDrag: (Offset) -> Unit,
+    onDrop: () -> Unit,
+): Modifier {
+    val hold by rememberUpdatedState(onHold)
+    val start by rememberUpdatedState(onDragStart)
+    val drag by rememberUpdatedState(onDrag)
+    val drop by rememberUpdatedState(onDrop)
+    return pointerInput(Unit) { awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val early = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            endedOrMoved(down, viewConfiguration.touchSlop)
+        }
+        if (early != null) return@awaitEachGesture
+        var dragging = false
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            event.changes.forEach { it.consume() }
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            if (!dragging && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                dragging = true
+                start(down.position)
+            }
+            if (dragging) drag(change.position)
+        }
+        if (dragging) drop() else hold()
+    } }
+}
+

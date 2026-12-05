@@ -538,6 +538,71 @@ class GridEditTest {
         assertEquals(listOf<GridEditEvent>(GridEditEvent.MoveInFolder("f", maps, 0)), events)
     }
 
+    // ---- drag inside a folder ----
+
+    private val launchedKeys = mutableListOf<AppKey>()
+
+    private fun showLaunching(c: GridContent) {
+        rule.setContent {
+            GridPage(c, apps, false, { k, _ -> launchedKeys += k }, {}, { events += it }, gridSize, pickerApps = entries)
+        }
+        rule.onNodeWithContentDescription("Folder Tools, 3 apps").performClick()
+    }
+
+    private fun inSheet(key: AppKey) = rule.onNode(hasTestTag(key.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet")))
+
+    /** Centre of [key]'s tile in the folder sheet's own coordinates. */
+    private fun centreInSheet(key: AppKey): Offset {
+        val sheet = rule.onNodeWithTag("folder-sheet").getBoundsInRoot()
+        val b = inSheet(key).getBoundsInRoot()
+        return Offset(((b.left + b.right) / 2 - sheet.left).value, ((b.top + b.bottom) / 2 - sheet.top).value)
+    }
+
+    /** Holds [from]'s tile, drags through the midpoint to each of [path] (sheet coordinates), and lifts. */
+    private fun dragInSheet(from: AppKey, path: List<Offset> = emptyList()) {
+        val start = centreInSheet(from)
+        val sheet = rule.onNodeWithTag("folder-sheet")
+        sheet.performTouchInput { down(start) }
+        rule.mainClock.advanceTimeBy(800)
+        var last = start
+        for (to in path) {
+            sheet.performTouchInput { moveTo((last + to) / 2f) }
+            sheet.performTouchInput { moveTo(to) }
+            last = to
+        }
+        sheet.performTouchInput { up() }
+        rule.waitForIdle()
+    }
+
+    @Test fun dragInFolderReordersApps() {
+        showLaunching(content(three))
+        dragInSheet(phone, listOf(centreInSheet(mail)))
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.MoveInFolder("f", phone, 2)), events)
+        assertTrue("a drag does not launch", launchedKeys.isEmpty())
+        rule.onAllNodes(hasTestTag("menu-remove-from-folder")).assertCountEquals(0)
+    }
+
+    @Test fun holdWithoutMovingStillOpensTheMenu() {
+        showLaunching(content(three))
+        dragInSheet(maps)
+        rule.onNodeWithTag("menu-remove-from-folder").assertIsDisplayed()
+        assertTrue(events.isEmpty())
+        assertTrue(launchedKeys.isEmpty())
+    }
+
+    @Test fun tapInFolderStillLaunches() {
+        showLaunching(content(three))
+        inSheet(maps).performClick()
+        assertEquals(listOf(maps), launchedKeys)
+    }
+
+    @Test fun dragBackToItsOwnSlotChangesNothing() {
+        showLaunching(content(three))
+        val home = centreInSheet(maps)
+        dragInSheet(maps, listOf(centreInSheet(mail), home))
+        assertTrue("no move: $events", events.isEmpty())
+    }
+
     @Test fun folderSheetLongPressOffersRemoveFromFolder() {
         openFolderAndLongPress(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))), maps)
         assertTrue("the long press did not launch", events.isEmpty())
