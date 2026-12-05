@@ -1,6 +1,7 @@
 package net.cybercoretech.rewind.pages.grid
 
 import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.resetIcon
 import net.cybercoretech.rewind.model.Cell
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.addFolder
@@ -46,6 +47,12 @@ sealed interface GridEditEvent {
 
     /** A move inside an A–Z folder: [apps] is the whole new order (hidden apps included); sorting turns off. */
     data class ReorderFolder(val folderId: String, val apps: List<AppKey>) : GridEditEvent
+
+    /** Long-press menu → Change icon: the caller opens the picker for [key]. */
+    data class ChangeIcon(val key: AppKey) : GridEditEvent
+
+    /** Long-press menu → Reset icon: [key] goes back to its normal icon. */
+    data class ResetIcon(val key: AppKey) : GridEditEvent
 }
 
 /** The config change for this event on grid page [pageId], or null for events that change nothing ([LongPressEmpty], [AppInfo]). */
@@ -60,5 +67,6 @@ fun GridEditEvent.toOp(pageId: String): ((RewindConfig) -> RewindConfig)? = when
     is GridEditEvent.RenameFolder -> { c -> c.renameFolder(pageId, folderId, title) }
     is GridEditEvent.MoveInFolder -> { c -> c.moveInFolder(pageId, folderId, key, toIndex) }
     is GridEditEvent.ReorderFolder -> { c -> c.setFolderOrder(pageId, folderId, apps) }
-    GridEditEvent.LongPressEmpty, is GridEditEvent.AppInfo, is GridEditEvent.OpenFolderOptions -> null
+    is GridEditEvent.ResetIcon -> { c -> c.resetIcon(key) }
+    GridEditEvent.LongPressEmpty, is GridEditEvent.AppInfo, is GridEditEvent.OpenFolderOptions, is GridEditEvent.ChangeIcon -> null
 }

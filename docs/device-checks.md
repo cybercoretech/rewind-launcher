@@ -126,3 +126,15 @@ Each item: `[S25] [Ultra]`. Settings → Icons.
 - [ ] [ ] The System row shows the apps' own icons without the frame.
 - [ ] [ ] While browsing, the home screen's icons don't change; tapping a row switches them.
 - [ ] [ ] TalkBack reads each row as its name and selection only.
+
+## Change icon
+
+Each item: `[S25] [Ultra]`. Long-press an app → Change icon.
+
+- [ ] [ ] Change icon is in the drawer, favourites, dock and Grid page menus; Reset icon shows only for apps with a custom icon.
+- [ ] [ ] Rewind glyph: the app shows it in the dock, the drawer, on pages and in folders.
+- [ ] [ ] A pack: Suggested shows the pack's own match; search narrows a big pack quickly; picking applies at once.
+- [ ] [ ] Own icon while a pack is on: the app's real icon, framed.
+- [ ] [ ] Switching Settings → Icons to System and back: the custom icon stays (unframed under System).
+- [ ] [ ] Uninstalling the pack: the app falls back to its normal icon; reinstalling brings the custom one back.
+- [ ] [ ] Reset icon restores the normal icon; after a restart every custom icon is kept.

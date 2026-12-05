@@ -8,6 +8,8 @@
     </plurals>
     <string name="grid_menu_remove">Remove</string>
     <string name="grid_menu_app_info">App info</string>
+    <string name="grid_menu_change_icon">Change icon</string>
+    <string name="grid_menu_reset_icon">Reset icon</string>
     <string name="grid_menu_remove_folder">Remove folder</string>
     <string name="grid_menu_remove_folder_hint">Takes the folder and its apps off this page. The apps stay on your phone.</string>
     <string name="grid_menu_remove_from_folder">Remove from folder</string>

@@ -46,6 +46,10 @@ data class RewindConfig(
     val dockSize: Int = DOCK_SIZE,
     /** How every folder looks (Settings → Folders). */
     val folders: FolderLook = FolderLook(),
+    /** Apps' custom icons (long-press → Change icon); left out of the saved file while empty. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val iconOverrides: List<IconOverride> = emptyList(),
 )
 
 sealed interface IconChoice {
@@ -100,6 +104,7 @@ fun RewindConfig.validationError(): String? {
     if (!isHexColor(badges.customColor)) return "badges.customColor '${badges.customColor}' is not #rrggbb"
     modules.modulesError()?.let { return it }
     folders.folderLookError()?.let { return it }
+    iconOverrides.iconOverridesError()?.let { return it }
     if (homePageId !in ids) return "homePageId '$homePageId' is not a page"
     for (page in pages) {
         val grid = page.content as? GridContent ?: continue

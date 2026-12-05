@@ -86,6 +86,10 @@ import net.cybercoretech.rewind.pages.list.SwipeDir
 import net.cybercoretech.rewind.pages.rememberPageHostState
 import net.cybercoretech.rewind.settings.BadgeSettingsScreen
 import net.cybercoretech.rewind.settings.IconChooser
+import net.cybercoretech.rewind.settings.ChangeIconSheet
+import net.cybercoretech.rewind.model.iconOverrideFor
+import net.cybercoretech.rewind.model.setIconOverride
+import net.cybercoretech.rewind.model.resetIcon
 import net.cybercoretech.rewind.settings.previewApps
 import net.cybercoretech.rewind.settings.SettingsScreen
 import net.cybercoretech.rewind.settings.ThemePicker
@@ -113,6 +117,10 @@ class HomeActions(
     val openWallpaperChooser: () -> Boolean,
     /** The installed icon packs; blocking, so the screen calls it off the main thread. */
     val installedIconPacks: () -> List<IconPack> = { emptyList() },
+    /** Every icon name of an icon pack (Change icon); blocking, called off the main thread. */
+    val iconPackIcons: (String) -> List<String> = { emptyList() },
+    /** The icon a pack gives an app, by name, or null (Change icon's Suggested); blocking, called off the main thread. */
+    val iconPackMatch: (String, AppKey) -> String? = { _, _ -> null },
     /** The packs the theme picker lists (Plain first); blocking, called off the main thread. */
     val themePacks: () -> List<ThemePack> = { listOf(BuiltInPacks.PLAIN) },
 )
@@ -182,6 +190,8 @@ private fun HomeContent(
     var foldersOpen by remember { mutableStateOf(false) }
     // Long-press a folder → Folder options: (page id, folder id) while its sheet is open.
     var folderOptions by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // Long-press an app → Change icon: the app whose picker is open.
+    var changeIconFor by remember { mutableStateOf<AppKey?>(null) }
     // Long-pressed favourite (page id to app): its Remove / App info menu.
     var favMenu by remember { mutableStateOf<Pair<String, AppKey>?>(null) }
     var dockMenu by remember { mutableStateOf<AppKey?>(null) }
@@ -197,7 +207,7 @@ private fun HomeContent(
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || folderAddPageId != null || drawerOpen || onboarding ||
         sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen || badgesOpen ||
-        folderOptions != null
+        folderOptions != null || changeIconFor != null
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
 
@@ -231,7 +241,7 @@ private fun HomeContent(
         }
     }
     // Read off the main thread each time Settings or the chooser opens, so a pack installed meanwhile shows up.
-    val iconPacksWanted = settingsOpen || iconsOpen
+    val iconPacksWanted = settingsOpen || iconsOpen || changeIconFor != null
     val installedIconPacks by produceState<List<IconPack>?>(null, iconPacksWanted) {
         if (iconPacksWanted) value = withContext(Dispatchers.IO) { runCatching { actions.installedIconPacks() }.getOrDefault(emptyList()) }
     }
@@ -305,11 +315,13 @@ private fun HomeContent(
                         when (event) {
                             is GridEditEvent.AppInfo -> actions.appInfo(event.key)
                             is GridEditEvent.OpenFolderOptions -> folderOptions = page.id to event.folderId
+                            is GridEditEvent.ChangeIcon -> changeIconFor = event.key
                             GridEditEvent.LongPressEmpty -> sheetPageId = page.id
                             else -> event.toOp(page.id)?.let(actions.apply)
                         }
                     },
                     showLabels = config.showGridLabels,
+                    customIcons = config.iconOverrides.mapTo(HashSet()) { it.app },
                     icons = icons,
                     active = pager.settledPage == config.pages.indexOfFirst { it.id == page.id },
                     closeFolderSignal = closeFolderSignal,
@@ -373,6 +385,14 @@ private fun HomeContent(
                     if (cell == null) say(pageFull) else actions.apply { it.placeApp(currentGrid.id, key, cell) }
                     closeAll()
                 })
+                add(MenuAction(stringResource(R.string.menu_change_icon), "drawer-menu-icon") {
+                    changeIconFor = key
+                    drawerMenuKey = null
+                })
+                if (config.iconOverrideFor(key) != null) add(MenuAction(stringResource(R.string.menu_reset_icon), "drawer-menu-reset-icon") {
+                    actions.apply { it.resetIcon(key) }
+                    drawerMenuKey = null
+                })
                 add(MenuAction(stringResource(R.string.menu_app_info), "drawer-menu-info") {
                     actions.appInfo(key)
                     closeAll()
@@ -388,11 +408,19 @@ private fun HomeContent(
         favMenu?.let { (pageId, key) ->
             ItemMenu(
                 title = ui.apps[key]?.label ?: "",
-                actions = listOf(
+                actions = listOfNotNull(
                     MenuAction(stringResource(R.string.menu_remove_favourite), "fav-menu-remove") {
                         actions.apply { it.removeFavourite(pageId, key) }
                         favMenu = null
                     },
+                    MenuAction(stringResource(R.string.menu_change_icon), "fav-menu-icon") {
+                        changeIconFor = key
+                        favMenu = null
+                    },
+                    if (config.iconOverrideFor(key) != null) MenuAction(stringResource(R.string.menu_reset_icon), "fav-menu-reset-icon") {
+                        actions.apply { it.resetIcon(key) }
+                        favMenu = null
+                    } else null,
                     MenuAction(stringResource(R.string.menu_app_info), "fav-menu-info") {
                         actions.appInfo(key)
                         favMenu = null
@@ -405,11 +433,19 @@ private fun HomeContent(
         dockMenu?.let { key ->
             ItemMenu(
                 title = ui.apps[key]?.label ?: "",
-                actions = listOf(
+                actions = listOfNotNull(
                     MenuAction(stringResource(R.string.menu_remove_dock), "dock-menu-remove") {
                         actions.apply { it.removeFromDock(key) }
                         dockMenu = null
                     },
+                    MenuAction(stringResource(R.string.menu_change_icon), "dock-menu-icon") {
+                        changeIconFor = key
+                        dockMenu = null
+                    },
+                    if (config.iconOverrideFor(key) != null) MenuAction(stringResource(R.string.menu_reset_icon), "dock-menu-reset-icon") {
+                        actions.apply { it.resetIcon(key) }
+                        dockMenu = null
+                    } else null,
                     MenuAction(stringResource(R.string.menu_app_info), "dock-menu-info") {
                         actions.appInfo(key)
                         dockMenu = null
@@ -478,6 +514,23 @@ private fun HomeContent(
             onClose = { badgesOpen = false },
             icons = icons,
         )
+
+        changeIconFor?.let { key ->
+            val app = ui.apps[key]
+            // The app was uninstalled (or its profile locked) while its picker was open.
+            LaunchedEffect(app == null) { if (app == null) changeIconFor = null }
+            if (app != null) ChangeIconSheet(
+                app = app,
+                current = config.iconOverrideFor(key),
+                packs = installedIconPacks.orEmpty(),
+                iconNames = actions.iconPackIcons,
+                suggested = { pack -> actions.iconPackMatch(pack, key) },
+                icons = icons,
+                onPick = { o -> actions.apply { it.setIconOverride(o) } },
+                onReset = { actions.apply { it.resetIcon(key) } },
+                onClose = { changeIconFor = null },
+            )
+        }
 
         folderOptions?.let { (pageId, folderId) ->
             val folder = (config.pages.firstOrNull { it.id == pageId }?.content as? GridContent)

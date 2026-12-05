@@ -732,4 +732,20 @@ class GridEditTest {
         assertEquals(listOf<GridEditEvent>(GridEditEvent.Move("f", Cell(0, 4, 2, 2))), events)
         rule.onAllNodes(hasTestTag("folder-sheet")).assertCountEquals(0)
     }
+
+    @Test fun gridMenuOffersChangeAndResetIcon() {
+        show(content(a))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onAllNodes(hasTestTag("menu-reset-icon")).assertCountEquals(0)
+        rule.onNodeWithTag("menu-change-icon").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.ChangeIcon(phone)), events)
+    }
+
+    @Test fun gridMenuResetsACustomIcon() {
+        rule.setContent { GridPage(content(a), apps, false, { _, _ -> }, {}, { events += it }, gridSize, customIcons = setOf(phone)) }
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onNodeWithTag("menu-reset-icon").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.ResetIcon(phone)), events)
+        assertEquals(net.cybercoretech.rewind.model.RewindConfig(pages = emptyList(), homePageId = "g"), GridEditEvent.ResetIcon(phone).toOp("g")!!(net.cybercoretech.rewind.model.RewindConfig(pages = emptyList(), homePageId = "g")))
+    }
 }

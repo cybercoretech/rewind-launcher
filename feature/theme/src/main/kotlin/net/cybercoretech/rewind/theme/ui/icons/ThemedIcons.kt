@@ -22,6 +22,9 @@ import net.cybercoretech.rewind.icons.matchDrawable
 import net.cybercoretech.rewind.icons.matchGlyph
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.IconChoice
+import net.cybercoretech.rewind.model.ICON_OWN
+import net.cybercoretech.rewind.model.ICON_REWIND
+import net.cybercoretech.rewind.model.IconOverride
 import net.cybercoretech.rewind.theme.BuiltInPacks
 import net.cybercoretech.rewind.theme.ThemePack
 
@@ -69,6 +72,7 @@ class ThemedIcons(
         val choice: IconChoice,
         val roles: Lazy<Map<String, String>>,
         val packFilter: Lazy<Map<Pair<String, String>, String>>,
+        val overrides: Map<AppKey, IconOverride> = emptyMap(),
     ) {
         val glyphColors: List<Int> by lazy { pack.icons.glyph.map(Color::parseColor) }
     }
@@ -89,7 +93,7 @@ class ThemedIcons(
 
     private fun resolveRoles(): Map<String, String> = runCatching { roles() }.getOrDefault(emptyMap())
 
-    private fun newSelection(pack: ThemePack, choice: IconChoice) = Selection(
+    private fun newSelection(pack: ThemePack, choice: IconChoice, overrides: Map<AppKey, IconOverride> = emptyMap()) = Selection(
         pack,
         choice,
         lazy { resolveRoles() },
@@ -98,14 +102,22 @@ class ThemedIcons(
             if (choice is IconChoice.External && repo != null) runCatching { repo.load(choice.packageName) }.getOrDefault(emptyMap())
             else emptyMap()
         },
+        overrides,
     )
 
-    /** Applies [pack] and [choice]. A change evicts every cached icon and bumps [generation]; repeating the current pair does nothing. */
-    fun select(pack: ThemePack, choice: IconChoice) {
+    /**
+     * Applies [pack], [choice] and the apps' custom icons ([overrides], drawn first under every choice). A change evicts
+     * every cached icon and bumps [generation]; repeating the current values does nothing.
+     */
+    fun select(pack: ThemePack, choice: IconChoice, overrides: Map<AppKey, IconOverride> = emptyMap()) {
         synchronized(cache) {
             val now = selection
-            if (selected && now.pack == pack && now.choice == choice) return
-            selection = newSelection(pack, choice)
+            if (selected && now.pack == pack && now.choice == choice && now.overrides == overrides) return
+            selection = if (selected && now.pack == pack && now.choice == choice) {
+                Selection(now.pack, now.choice, now.roles, now.packFilter, overrides) // keep the pack index already read
+            } else {
+                newSelection(pack, choice, overrides)
+            }
             selected = true
             cache.evictAll()
             version.incrementAndGet()
@@ -123,11 +135,11 @@ class ThemedIcons(
         synchronized(cache) {
             val now = selection
             if (!now.roles.isInitialized()) {
-                selection = Selection(now.pack, now.choice, lazyOf(fresh), now.packFilter)
+                selection = Selection(now.pack, now.choice, lazyOf(fresh), now.packFilter, now.overrides)
                 return false
             }
             if (now.roles.value == fresh) return false
-            selection = Selection(now.pack, now.choice, lazyOf(fresh), now.packFilter)
+            selection = Selection(now.pack, now.choice, lazyOf(fresh), now.packFilter, now.overrides)
             cache.evictAll()
             version.incrementAndGet()
         }
@@ -147,8 +159,18 @@ class ThemedIcons(
         val now = selection
         val sel = if (choice == now.choice) now else {
             val memo = previewSelections[choice]?.takeIf { it.pack == now.pack }
-            memo ?: Selection(now.pack, choice, now.roles, newSelection(now.pack, choice).packFilter).also { previewSelections[choice] = it }
+            val base = memo ?: Selection(now.pack, choice, now.roles, newSelection(now.pack, choice).packFilter).also { previewSelections[choice] = it }
+            Selection(base.pack, base.choice, base.roles, base.packFilter, now.overrides)
         }
+        val drawable = system(key, size) ?: return null
+        return render(sel, key, drawable, size).asImageBitmap()
+    }
+
+    /** [key] drawn with the custom icon [o] in the current pack and choice, for the Change icon picker; nothing is cached. */
+    fun custom(o: IconOverride, key: AppKey, sizePx: Int): ImageBitmap? {
+        val size = sizePx.coerceAtLeast(1)
+        val now = selection
+        val sel = Selection(now.pack, now.choice, now.roles, now.packFilter, now.overrides + (key to o))
         val drawable = system(key, size) ?: return null
         return render(sel, key, drawable, size).asImageBitmap()
     }
@@ -191,7 +213,35 @@ class ThemedIcons(
         }
     }
 
-    private fun render(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap = when (val choice = sel.choice) {
+    private fun render(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap {
+        sel.overrides[key]?.let { o -> renderOverride(sel, o, systemIcon, size)?.let { return it } }
+        return renderChoice(sel, key, systemIcon, size)
+    }
+
+    /** A custom icon: framed like pack icons, unframed under System; null (normal rule) when its glyph or pack drawable is gone. */
+    private fun renderOverride(sel: Selection, o: IconOverride, systemIcon: Drawable, size: Int): Bitmap? {
+        val unframed = sel.choice == IconChoice.System
+        return when (o.source) {
+            ICON_OWN -> if (unframed) drawn(systemIcon, size) else framed(sel, systemIcon, size)
+            ICON_REWIND -> {
+                val glyph = glyphDrawable(o.name) ?: return null
+                if (unframed) {
+                    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                    val inset = (size * (1 - GLYPH_INNER) / 2).toInt()
+                    drawGlyph(Canvas(bitmap), Rect(inset, inset, size - inset, size - inset), glyph, sel.glyphColors, sel.pack.icons.scanlines)
+                    bitmap
+                } else {
+                    renderFramed(sel.pack.icons, size, GLYPH_INNER) { canvas, rect -> drawGlyph(canvas, rect, glyph, sel.glyphColors, sel.pack.icons.scanlines) }
+                }
+            }
+            else -> {
+                val packed = external?.let { repo -> runCatching { repo.drawable(o.source, o.name) }.getOrNull() } ?: return null
+                if (unframed) drawn(packed, size) else framed(sel, packed, size)
+            }
+        }
+    }
+
+    private fun renderChoice(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap = when (val choice = sel.choice) {
         IconChoice.System -> drawn(systemIcon, size)
         is IconChoice.External -> renderExternal(sel, choice, key, size) ?: renderRewind(sel, key, systemIcon, size)
         IconChoice.Rewind -> renderRewind(sel, key, systemIcon, size)

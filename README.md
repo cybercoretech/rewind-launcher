@@ -130,6 +130,18 @@ Settings, Icons picks one of three sources:
 
 Each choice shows up to five of your own apps (dock first, then the home page) drawn the way it would draw them, so you can compare before you pick. Nothing changes on the home screen until you tap a row.
 
+### 🎭 Change icon
+
+Long-press any app (drawer, favourites, dock or a Grid page) → **Change icon** to give just that app a different icon:
+
+- **Own icon:** the app's real icon, even while a pack is on.
+- **Rewind:** one of the 20 glyphs.
+- **Any installed pack:** search its icons by name; the pack's own match for the app comes first as Suggested.
+
+A custom icon shows everywhere the app does and outlasts a change of icon source. **Reset icon**, in the same menu, takes it away. If its pack is uninstalled, the app shows its normal icon until the pack returns.
+
+![The Change icon picker on Rewind's glyphs](docs/screenshots/icons/change-icon.png)
+
 Re-record the goldens after a look change with `./gradlew :app:recordRoborazziDebug`; `./gradlew :app:testDebugUnitTest` compares them with a 1 % threshold.
 
 ## 📸 Screenshots (M1, API 36 emulator)

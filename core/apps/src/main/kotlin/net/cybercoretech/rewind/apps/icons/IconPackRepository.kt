@@ -31,6 +31,9 @@ open class IconPackRepository(private val context: Context) {
         if (id != 0) res.getXml(id).use { AppFilterParser.parse(it) } else fromAssets(res)
     }.getOrDefault(emptyMap())
 
+    /** Every icon name [pack] maps an app to, without repeats, sorted (the Change icon picker's list). */
+    open fun iconNames(pack: String): List<String> = load(pack).values.distinct().sorted()
+
     /** The pack's drawable called [name], or null if the pack is gone or has no such drawable. */
     @Suppress("DiscouragedApi") // pack drawables are looked up by name by design
     open fun drawable(pack: String, name: String): Drawable? = runCatching {

@@ -24,6 +24,9 @@ fun interface IconLoader {
     /** A loader that draws icons in [choice] without switching to it (the icon chooser's previews); none by default. */
     fun preview(choice: net.cybercoretech.rewind.model.IconChoice): IconLoader = None
 
+    /** A loader that draws an app with the custom icon [o] (the Change icon picker); this loader by default. */
+    fun withOverride(o: net.cybercoretech.rewind.model.IconOverride): IconLoader = this
+
     /** Lets go of whatever [preview] loaders kept; called when the icon chooser closes. */
     fun endPreviews() {}
 
