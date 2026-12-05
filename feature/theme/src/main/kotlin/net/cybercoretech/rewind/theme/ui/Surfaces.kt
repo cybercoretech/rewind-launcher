@@ -18,6 +18,9 @@ private const val GRID_GAP_RATIO = 1.35f
 /** The drawer's see-through: the pack surface at this opacity lets the wallpaper show a little. */
 const val DRAWER_SURFACE_ALPHA = 0.85f
 
+/** The Modules drawer's big faint letter: the pack accent at this opacity, low enough that names over it stay 4.5:1. */
+const val WATERMARK_ALPHA = 0.08f
+
 /** Draws the pack scrim, then its static backdrop effect. Nothing here animates. */
 fun Modifier.packBackdrop(state: RewindThemeState): Modifier = drawBehind {
     drawRect(state.tokens.background.copy(alpha = state.tokens.scrimAlpha))

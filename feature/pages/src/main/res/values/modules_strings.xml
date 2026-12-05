@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="modules_other">Other</string>
+    <plurals name="modules_app_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <plurals name="modules_category_desc">
+        <item quantity="one">%1$s, category, %2$d app</item>
+        <item quantity="other">%1$s, category, %2$d apps</item>
+    </plurals>
+    <plurals name="modules_folder_desc">
+        <item quantity="one">%1$s, sub-folder, %2$d app</item>
+        <item quantity="other">%1$s, sub-folder, %2$d apps</item>
+    </plurals>
+    <string name="modules_expanded">expanded</string>
+    <string name="modules_collapsed">collapsed</string>
+    <string name="modules_state_with_badge">%1$s, %2$s</string>
+    <string name="modules_first_title">How should Modules start?</string>
+    <string name="modules_first_sort">Sort my apps for me</string>
+    <string name="modules_first_sort_hint">Starter categories from each app\'s own category, worked out on your phone</string>
+    <string name="modules_first_empty">Start empty</string>
+    <string name="modules_first_empty_hint">Every app starts in Other, and you build your own categories</string>
+</resources>
