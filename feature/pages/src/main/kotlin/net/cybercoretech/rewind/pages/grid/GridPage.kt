@@ -143,6 +143,7 @@ fun GridPage(
     val scope = rememberCoroutineScope()
     val fullMessage = stringResource(R.string.grid_page_full)
     val editLabel = stringResource(R.string.grid_menu_edit)
+    val openFolderLabel = stringResource(R.string.grid_menu_open_folder)
     // Which sheet is open lives here, not in the view model.
     var menuItemId by remember { mutableStateOf<String?>(null) }
     var folderMenuKey by remember { mutableStateOf<AppKey?>(null) }
@@ -219,6 +220,10 @@ fun GridPage(
                     val h = with(density) { r.height.toDp() }
                     // Compose's pointer hit test already widens a clickable to a 48 dp minimum touch target
                     // (touchBoundsInRoot) without changing its drawn bounds, so no extra padding is needed.
+                    // A cover folder (one with an app on show) also offers "Open folder", since its tap opens the first app.
+                    val coverOpen = (item as? FolderItem)?.takeIf { f -> f.options.cover && f.apps.any { it in apps } }?.let {
+                        CustomAccessibilityAction(openFolderLabel) { openFolderId = it.id; onOpenFolder(it.id); true }
+                    }
                     val tile = Modifier
                         .offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
                         .size(w, h)
@@ -226,7 +231,7 @@ fun GridPage(
                         .semantics {
                             // Picked up (held or dragged) reads as selected to accessibility and to tests.
                             selected = item.id == dragId || item.id == heldId
-                            customActions = listOf(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true })
+                            customActions = listOfNotNull(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true }, coverOpen)
                         }
                     val iconSize = minOf(w * IconFraction, h * IconFraction, MaxIcon)
                     when (item) {
@@ -241,7 +246,7 @@ fun GridPage(
                             )
                         }
                         is FolderItem -> {
-                            val visible = item.apps.mapNotNull { apps[it] }
+                            val visible = item.apps.mapNotNull { apps[it] }.inFolderOrder(item.options.sortAz)
                             FolderTile(
                                 folder = item, visible = visible, iconSize = iconSize, showLabel = showLabels,
                                 icons = icons, modifier = tile,
@@ -249,6 +254,7 @@ fun GridPage(
                                     openFolderId = item.id
                                     onOpenFolder(item.id)
                                 },
+                                onLaunchFirst = { onLaunch(it, null) },
                             )
                         }
                     }
@@ -264,7 +270,7 @@ fun GridPage(
                     ghost = { size ->
                         when (dragged) {
                             is AppItem -> AppImage(dragged.key, size, icons)
-                            is FolderItem -> FolderFace(dragged.apps.mapNotNull { apps[it] }, size, icons)
+                            is FolderItem -> FolderFace(dragged.apps.mapNotNull { apps[it] }.inFolderOrder(dragged.options.sortAz), size, icons, dragged.options)
                         }
                     },
                     ownCell = dragged.cell,
@@ -272,7 +278,7 @@ fun GridPage(
             }
         }
         openFolder?.let { folder ->
-            val shown = folder.apps.mapNotNull { apps[it] }
+            val shown = folder.apps.mapNotNull { apps[it] }.inFolderOrder(folder.options.sortAz)
             // Moves are between the apps on show; the position is in the folder's full order, hidden apps included.
             fun move(key: AppKey, target: AppKey) {
                 if (key != target) currentOnEditEvent(GridEditEvent.MoveInFolder(folder.id, key, folder.apps.indexOf(target)))

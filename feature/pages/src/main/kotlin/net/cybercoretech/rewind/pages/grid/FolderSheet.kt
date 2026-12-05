@@ -18,9 +18,13 @@ import androidx.compose.ui.platform.LocalContext
 import net.cybercoretech.rewind.model.FolderOpen
 import net.cybercoretech.rewind.model.FolderPreview
 import net.cybercoretech.rewind.model.FolderShape
+import net.cybercoretech.rewind.model.FolderOptions
+import net.cybercoretech.rewind.model.withOptions
+import androidx.compose.foundation.border
 import net.cybercoretech.rewind.theme.ui.folders.LocalFolderLook
 import net.cybercoretech.rewind.theme.ui.folders.folderBackground
 import net.cybercoretech.rewind.theme.ui.folders.resolveFolderStyle
+import net.cybercoretech.rewind.theme.ui.folders.toShape
 import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -95,8 +99,14 @@ internal fun FolderTile(
     icons: IconLoader,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Cover mode: the tap opens this app (the first on show) instead of the folder. */
+    onLaunchFirst: (AppKey) -> Unit = {},
 ) {
     val description = stringResource(R.string.grid_folder_description, folder.title, pluralStringResource(R.plurals.grid_apps, visible.size, visible.size))
+    val options = folder.options
+    // A cover folder with nothing on show acts as a plain folder.
+    val first = visible.firstOrNull()?.takeIf { options.cover }
+    val coverLabel = first?.let { stringResource(R.string.grid_cover_open, it.label) }
     val badges = LocalBadges.current
     // The folder's badge is the total of its apps', capped like one app's.
     val count = if (badges.settings.enabled) visible.sumOf { badges.countOf(it.key).toLong() }.coerceAtMost(999L).toInt() else 0
@@ -107,14 +117,14 @@ internal fun FolderTile(
                 contentDescription = description
                 if (count > 0) stateDescription = badgeState(count, badges.settings.content)
             }
-            .clickable(onClick = onTap),
+            .clickable(onClickLabel = coverLabel) { if (first != null) onLaunchFirst(first.key) else onTap() },
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             BadgeFrame(count, iconSize) {
-                FolderFace(visible, iconSize, icons)
+                FolderFace(visible, iconSize, icons, options)
             }
-            if (showLabel) {
+            if (showLabel && !options.hideLabel) {
                 Text(
                     folder.title,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
@@ -129,14 +139,41 @@ internal fun FolderTile(
 
 /** The folder icon itself: its background in the folder look, and the look's preview of [visible]. */
 @Composable
-internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader) {
-    val look = LocalFolderLook.current
+internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader, options: FolderOptions = FolderOptions()) {
+    val look = LocalFolderLook.current.withOptions(options)
     val tokens = RewindTheme.current.tokens
     val style = resolveFolderStyle(look, tokens.text, tokens.accent, tokens.glow)
+    val cover = visible.firstOrNull()?.takeIf { options.cover }
+    if (cover != null) {
+        // Cover mode: the first app at full size, with a small folder mark at the bottom left (the badge keeps the top right).
+        Box(Modifier.size(iconSize)) {
+            AppImage(cover.key, iconSize, icons)
+            val mark = iconSize * 0.34f
+            Box(
+                Modifier.align(Alignment.BottomStart).size(mark).testTag("folder-cover-mark")
+                    .background(tokens.surface.copy(alpha = 0.92f), look.shape.toShape(mark))
+                    .border(1.dp, style.outlineColor.copy(alpha = 0.9f), look.shape.toShape(mark)),
+                contentAlignment = Alignment.Center,
+            ) { MarkDots(mark * 0.5f, style.outlineColor) }
+        }
+        return
+    }
     // A circle only holds a centred square of side d / sqrt 2: the preview is laid out in that square.
     val area = if (look.shape == FolderShape.CIRCLE) iconSize * 0.7f else iconSize
     Box(Modifier.size(iconSize).folderBackground(style, iconSize), contentAlignment = Alignment.Center) {
         Box(Modifier.size(area), contentAlignment = Alignment.Center) { FolderPreviewIcons(look.preview, visible, area, icons) }
+    }
+}
+
+/** Four dots in a square: the folder mark's glyph. */
+@Composable
+private fun MarkDots(size: Dp, color: androidx.compose.ui.graphics.Color) {
+    Column(Modifier.size(size), verticalArrangement = Arrangement.SpaceEvenly) {
+        repeat(2) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                repeat(2) { Box(Modifier.size(size * 0.3f).background(color, RoundedCornerShape(50))) }
+            }
+        }
     }
 }
 
