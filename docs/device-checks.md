@@ -138,3 +138,13 @@ Each item: `[S25] [Ultra]`. Long-press an app → Change icon.
 - [ ] [ ] Switching Settings → Icons to System and back: the custom icon stays (unframed under System).
 - [ ] [ ] Uninstalling the pack: the app falls back to its normal icon; reinstalling brings the custom one back.
 - [ ] [ ] Reset icon restores the normal icon; after a restart every custom icon is kept.
+
+## Retro 80s and 90s
+
+Each item: `[S25] [Ultra]`. Settings → Icons.
+
+- [ ] [ ] Retro 80s and Retro 90s rows show previews; picking one changes every icon at once.
+- [ ] [ ] Apps with a drawing (dialer, messages, browser, camera ...) show it; other apps show their own icon in the era's style.
+- [ ] [ ] Pixels have hard edges in the dock, drawer and pages, at every icon size.
+- [ ] [ ] Switching the theme pack doesn't change the retro icons' colours.
+- [ ] [ ] Change icon → Retro 80s / Retro 90s gives one app that drawing under any style.

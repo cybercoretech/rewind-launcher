@@ -228,6 +228,8 @@ private fun StepperRow(label: Int, tag: String, value: Int, range: IntRange, les
 private fun iconsLabel(encoded: String, installed: List<IconPack>?): String = if (installed == null) "" else when (val choice = IconChoice.parse(encoded)) {
     IconChoice.System -> stringResource(R.string.icons_system)
     is IconChoice.External -> installed.firstOrNull { it.packageName == choice.packageName }?.label ?: stringResource(R.string.icons_rewind)
+    IconChoice.Retro80 -> stringResource(R.string.icons_retro80)
+    IconChoice.Retro90 -> stringResource(R.string.icons_retro90)
     IconChoice.Rewind, null -> stringResource(R.string.icons_rewind)
 }
 

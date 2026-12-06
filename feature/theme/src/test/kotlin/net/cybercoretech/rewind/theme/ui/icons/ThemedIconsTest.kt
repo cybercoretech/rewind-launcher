@@ -433,4 +433,52 @@ class ThemedIconsTest {
         assertEquals(Color.MAGENTA, t.custom(IconOverride(pKey, "com.pack", "x"), pKey, 96)!!.px(48, 48))
         assertTrue(cached === t.icon(pKey, 96))
     }
+
+    // ---- retro packs ----
+
+    private fun solid(cells: Int, ch: Char) = List(cells) { ch.toString().repeat(cells) }.joinToString("\n")
+    private val retro = RetroIcons { path -> if (path == "retro/80s/phone.txt") solid(16, '4') else if (path == "retro/90s/phone.txt") solid(32, '9') else null }
+
+    private fun retroIcons(external: IconPackRepository? = null) = ThemedIcons(
+        system = { _, _ -> ColorDrawable(SENTINEL) },
+        glyphDrawable = { ColorDrawable(Color.WHITE) },
+        filter = emptyMap(),
+        roles = { mapOf("phone" to "p") },
+        external = external,
+        retro = retro,
+    )
+
+    @Test
+    fun retroChoiceDrawsArtForMatchedApps() {
+        val t = retroIcons().apply { select(neon, IconChoice.Retro80) }
+        val bmp = t.icon(pKey, 72)!!
+        assertEquals(RETRO80_PALETTE.getValue('4'), bmp.px(36, 36))
+        assertEquals(RETRO80_BORDER, bmp.px(0, 0))
+    }
+
+    @Test
+    fun retroChoiceTreatsOtherApps() {
+        val t = retroIcons().apply { select(neon, IconChoice.Retro80) }
+        val bmp = t.icon(qKey, 72)!!
+        assertEquals(RETRO80_PALETTE.getValue('7'), bmp.px(36, 36))
+        assertEquals(RETRO80_BORDER, bmp.px(0, 0))
+    }
+
+    @Test
+    fun retroOverrideUnderRewind() {
+        val t = retroIcons()
+        t.select(neon, IconChoice.Rewind, mapOf(qKey to IconOverride(qKey, net.cybercoretech.rewind.model.ICON_RETRO90, "phone")))
+        val bmp = t.icon(qKey, 72)!!
+        assertEquals(RETRO90_LIGHT, bmp.px(0, 0))
+        assertEquals(RETRO90_PALETTE.getValue('9'), bmp.px(36, 36))
+    }
+
+    @Test
+    fun packOverrideUnderRetroIsTreated() {
+        val t = retroIcons(external = magentaPack())
+        t.select(neon, IconChoice.Retro80, mapOf(pKey to IconOverride(pKey, "com.pack", "x")))
+        val bmp = t.icon(pKey, 72)!!
+        assertEquals(RETRO80_PALETTE.getValue('c'), bmp.px(36, 36))
+        assertEquals(RETRO80_BORDER, bmp.px(0, 0))
+    }
 }

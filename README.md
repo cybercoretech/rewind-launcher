@@ -122,13 +122,24 @@ TalkBack reads "Messages, 7 notifications". Badges never need the internet: coun
 
 ## 🧩 Icons
 
-Settings, Icons picks one of three sources:
+Settings, Icons picks one of these sources:
 
 - **Rewind:** 20 original glyphs (phone, camera, browser, ...) tinted by the pack inside the pack's frame. An app is matched by its exact component, then its package, then the role it plays (the default dialer, camera, browser ...). Apps with no glyph show their own icon inside the frame.
 - **System:** each app's own icon, with no pack frame, only a faint tile behind it.
 - **Icon pack:** any installed ADW/Nova-style icon pack. Anything the pack lacks falls back to the Rewind rule.
 
 Each choice shows up to five of your own apps (dock first, then the home page) drawn the way it would draw them, so you can compare before you pick. Nothing changes on the home screen until you tap a row.
+
+### 🕹️ Retro 80s and 90s
+
+Two built-in styles in Settings → Icons, in their own fixed colours under every theme:
+
+- **Retro 80s:** chunky 16×16 pixel icons in a 16-colour palette on black tiles.
+- **Retro 90s:** 32×32 icons on grey beveled tiles with outlines and dithered shading.
+
+Both draw the same 20 kinds of apps as Rewind's glyphs; every other app's own icon is put in the era's style (80s pixels in the palette, 90s dithered on the tile). They're also sources in Change icon. All the art is original, written as character grids in `feature/theme/src/main/assets/retro/`.
+
+![Retro 80s and 90s: the 20 drawings each, then three apps without one](docs/screenshots/icons/retro-packs.png)
 
 ### 🎭 Change icon
 

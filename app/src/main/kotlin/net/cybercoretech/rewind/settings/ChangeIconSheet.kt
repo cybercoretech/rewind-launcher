@@ -51,6 +51,8 @@ import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.model.ICON_OWN
 import net.cybercoretech.rewind.model.ICON_REWIND
+import net.cybercoretech.rewind.model.ICON_RETRO80
+import net.cybercoretech.rewind.model.ICON_RETRO90
 import net.cybercoretech.rewind.model.IconOverride
 import net.cybercoretech.rewind.model.REWIND_GLYPHS
 import net.cybercoretech.rewind.pages.AppImage
@@ -58,6 +60,9 @@ import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.theme.ui.RewindTheme
 
 private val PREVIEW = 72.dp
+
+/** Sources whose icons are the 20 glyph kinds, listed without reading anything. */
+private val GLYPH_SOURCES = setOf(ICON_REWIND, ICON_RETRO80, ICON_RETRO90)
 private val CELL = 52.dp
 
 /**
@@ -82,13 +87,13 @@ fun ChangeIconSheet(
     val tokens = RewindTheme.current.tokens
     val text = tokens.surfaceText
     var source by rememberSaveable {
-        mutableStateOf(current?.source?.takeIf { s -> s == ICON_REWIND || packs.any { it.packageName == s } } ?: ICON_REWIND)
+        mutableStateOf(current?.source?.takeIf { s -> s in GLYPH_SOURCES || packs.any { it.packageName == s } } ?: ICON_REWIND)
     }
     var query by rememberSaveable { mutableStateOf("") }
     // A pack's list is read off the main thread (a pack can hold thousands); the result carries its source, so a stale
     // list never shows under another source.
     val loaded by produceState<Triple<String, List<String>, String?>?>(null, source) {
-        value = if (source == ICON_REWIND) Triple(source, REWIND_GLYPHS, null) else withContext(Dispatchers.IO) {
+        value = if (source in GLYPH_SOURCES) Triple(source, REWIND_GLYPHS, null) else withContext(Dispatchers.IO) {
             val all = runCatching { iconNames(source) }.getOrDefault(emptyList())
             Triple(source, all, runCatching { suggested(source) }.getOrNull()?.takeIf { it in all })
         }
@@ -142,6 +147,8 @@ fun ChangeIconSheet(
         ) {
             item { SourceChip(stringResource(R.string.change_icon_own), "ci-source-own", current?.source == ICON_OWN) { onPick(IconOverride(app.key, ICON_OWN)) } }
             item { SourceChip(stringResource(R.string.icons_rewind), "ci-source-rewind", source == ICON_REWIND) { source = ICON_REWIND } }
+            item { SourceChip(stringResource(R.string.icons_retro80), "ci-source-retro80", source == ICON_RETRO80) { source = ICON_RETRO80 } }
+            item { SourceChip(stringResource(R.string.icons_retro90), "ci-source-retro90", source == ICON_RETRO90) { source = ICON_RETRO90 } }
             items(packs.size) { i ->
                 val pack = packs[i]
                 SourceChip(pack.label, "ci-source-${pack.packageName}", source == pack.packageName) { source = pack.packageName }
