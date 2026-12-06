@@ -252,11 +252,30 @@ def vector_mask(parts, size):
     return out
 
 
+def _gap_losses(parts, size=96):
+    """Parts that a later part's gap erases by more than three quarters (a gap grows whole solids and ignores their holes)."""
+    vparts = [p for p in parts if p.vec]
+    s = 24.0 / size
+    out = []
+    for i, p in enumerate(vparts):
+        own = cut = 0
+        for py in range(size):
+            for px in range(size):
+                x, y = (px + 0.5) * s, (py + 0.5) * s
+                if p.covers(x, y):
+                    own += 1
+                    if any(any(sol.grow(l.gap).contains(x, y) for sol in l.solids) for l in vparts[i + 1:] if l.gap > 0):
+                        cut += 1
+        if own and cut * 4 > own * 3:
+            out.append("part %d (%s) over 3/4 erased by a later gap" % (i, p.color))
+    return out
+
+
 def check_vector(name, parts):
-    """GlyphAssetsTest's rules, checked here first: margin, coverage 12-60 %, span over 12 units."""
+    """GlyphAssetsTest's rules, checked here first: margin, coverage 12-60 %, span over 12 units; and gap losses."""
     size = 240
     m = vector_mask(parts, size)
-    problems = []
+    problems = _gap_losses(parts)
     if not m:
         return ["empty"]
     xs = [p[0] for p in m]
