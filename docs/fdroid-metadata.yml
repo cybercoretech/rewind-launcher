@@ -13,13 +13,13 @@ RepoType: git
 Repo: https://github.com/cybercoretech/rewind-launcher.git
 
 Builds:
-  - versionName: 0.1.0-alpha
-    versionCode: 1
-    commit: 1b474979d02d7a83928a0783a0d44fd05d40db98
+  - versionName: 0.1.0
+    versionCode: 4
+    commit: d93835865069335dd0cd45e0208c67555ec25ba0
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 0.1.0-alpha
-CurrentVersionCode: 1
+CurrentVersion: 0.1.0
+CurrentVersionCode: 4
