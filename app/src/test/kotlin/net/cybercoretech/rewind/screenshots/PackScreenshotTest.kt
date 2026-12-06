@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.screenshots
 
+import net.cybercoretech.rewind.theme.ui.icons.RetroIcons
 import org.junit.Assume
 import net.cybercoretech.rewind.pages.modules.ModulesPage
 import net.cybercoretech.rewind.model.ModuleFolder
@@ -68,7 +69,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Every built-in pack x {list page, grid page, drawer, page sheet, Modules page}, plus the Modules page's first-run and
- * empty states in Neon Grid: 22 goldens under `src/test/screenshots`
+ * empty states and the List page with Retro 90s icons and with Favourites icons off in Neon Grid: 24 goldens under `src/test/screenshots`
  * (`<pack>-<screen>.png`), compared with a 1 % pixel threshold (`roborazzi.test.verify=true`; record with
  * `./gradlew :app:recordRoborazziDebug`).
  *
@@ -140,7 +141,7 @@ class PackScreenshotTest(private val packId: String) {
     private fun ui(config: RewindConfig, pack: ThemePack) = HomeUiState(config, apps, entries, notice = null, pack = pack)
 
     /** Solid-colour system icons; Phone, Camera and Browser are the role apps, so they get glyphs under Rewind icons. */
-    private fun fakeIcons(pack: ThemePack): IconLoader {
+    private fun fakeIcons(pack: ThemePack, choice: IconChoice = IconChoice.Rewind): IconLoader {
         val themed = ThemedIcons(
             system = { key, _ -> ColorDrawable(COLOURS[keys.indexOf(key).coerceAtLeast(0)]) as Drawable },
             glyphDrawable = { name ->
@@ -151,9 +152,10 @@ class PackScreenshotTest(private val packId: String) {
             filter = emptyMap(),
             roles = { mapOf("phone" to keys[0].packageName, "camera" to keys[1].packageName, "browser" to keys[2].packageName) },
             external = null,
+            retro = RetroIcons { path -> File("../feature/theme/src/main/assets/$path").takeIf { it.isFile }?.readText() },
         )
         val loader = ThemedIconLoader(themed)
-        loader.select(pack, IconChoice.Rewind)
+        loader.select(pack, choice)
         return Counting(loader)
     }
 
@@ -163,6 +165,14 @@ class PackScreenshotTest(private val packId: String) {
         override fun load(key: AppKey, sizePx: Int): ImageBitmap? = inner.load(key, sizePx).also { if (it != null) loaded += key }
         override val generation: StateFlow<Int> get() = inner.generation
         override val drawsOwnTile: Boolean get() = inner.drawsOwnTile
+        override fun bare(): IconLoader {
+            val b = inner.bare()
+            return object : IconLoader {
+                override fun load(key: AppKey, sizePx: Int): ImageBitmap? = b.load(key, sizePx).also { if (it != null) loaded += key }
+                override val generation: StateFlow<Int> get() = b.generation
+                override val drawsOwnTile: Boolean get() = true
+            }
+        }
     }
 
     @Composable private fun Themed(pack: ThemePack, content: @Composable () -> Unit) {
@@ -201,13 +211,13 @@ class PackScreenshotTest(private val packId: String) {
         rule.onRoot().captureRoboImage("src/test/screenshots/$packId-$screen.png", roborazziOptions = OPTIONS)
     }
 
-    @Composable private fun HomePages(home: String, icons: IconLoader, pack: ThemePack) {
+    @Composable private fun HomePages(home: String, icons: IconLoader, pack: ThemePack, listIcons: Boolean = true) {
         val config = config(home)
         PageHost(state = ui(config, pack), icons = icons) { page ->
             when (val c = page.content) {
                 is ListContent -> ListPage(
                     content = c, apps = apps, visible = entries, previews = emptyMap(), onLaunch = { _, _ -> },
-                    onSwipeAction = { _, _ -> }, clock = { CLOCK }, is24Hour = true,
+                    onSwipeAction = { _, _ -> }, clock = { CLOCK }, is24Hour = true, icons = icons, showIcons = listIcons,
                 )
                 is GridContent -> GridPage(
                     content = c, apps = apps, editing = false, onLaunch = { _, _ -> }, onOpenFolder = {},
@@ -221,7 +231,21 @@ class PackScreenshotTest(private val packId: String) {
     @Test fun listPage() {
         val pack = pack()
         val icons = fakeIcons(pack)
-        shoot("list", icons, dockKeys) { HomePages("l", icons, it) }
+        shoot("list", icons, dockKeys + keys.take(5)) { HomePages("l", icons, it) }
+    }
+
+    @Test fun listPageRetro90() {
+        Assume.assumeTrue(packId == "neon-grid")
+        val pack = pack()
+        val icons = fakeIcons(pack, IconChoice.Retro90)
+        shoot("list-retro90", icons, dockKeys + keys.take(5)) { HomePages("l", icons, it) }
+    }
+
+    @Test fun listPageNoIcons() {
+        Assume.assumeTrue(packId == "neon-grid")
+        val pack = pack()
+        val icons = fakeIcons(pack)
+        shoot("list-no-icons", icons, dockKeys) { HomePages("l", icons, it, listIcons = false) }
     }
 
     @Test fun gridPage() {
