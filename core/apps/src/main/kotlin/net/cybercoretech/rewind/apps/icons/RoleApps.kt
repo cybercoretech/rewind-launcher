@@ -9,6 +9,9 @@ import android.provider.MediaStore
 /** Which installed app plays each Rewind glyph role (phone, camera, ...): glyph name -> package name. */
 fun interface RoleApps {
     fun resolve(): Map<String, String>
+
+    /** Every app that can play each role: glyph name -> packages. By default only the [resolve] app. */
+    fun resolveAll(): Map<String, Set<String>> = resolve().mapValues { setOf(it.value) }
 }
 
 // CATEGORY_APP_FILES only exists as a constant on newer SDKs; the string is the same on every release.
@@ -47,6 +50,17 @@ class AndroidRoleApps(context: Context) : RoleApps {
             val pkg = runCatching { packageFor(intent) }.getOrNull() ?: continue
             put(glyph, pkg)
         }
+    }
+
+    /** Every non-`android` app matching each role intent, in [ROLE_INTENTS] order; a role with none is absent. */
+    override fun resolveAll(): Map<String, Set<String>> {
+        val out = LinkedHashMap<String, Set<String>>()
+        for ((glyph, intent) in ROLE_INTENTS) {
+            val pkgs = runCatching { pm.queryIntentActivities(intent, 0).map { it.activityInfo.packageName } }.getOrDefault(emptyList())
+                .filter { it != "android" }.toCollection(LinkedHashSet())
+            if (pkgs.isNotEmpty()) out[glyph] = pkgs
+        }
+        return out
     }
 
     private fun packageFor(intent: Intent): String? {

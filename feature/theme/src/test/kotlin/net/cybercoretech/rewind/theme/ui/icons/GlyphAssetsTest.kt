@@ -20,10 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "mdpi")
 class GlyphAssetsTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val names = listOf(
-        "phone", "messages", "contacts", "camera", "gallery", "browser", "settings", "clock", "calendar", "mail",
-        "maps", "music", "files", "store", "calculator", "notes", "recorder", "wallet", "health", "devices",
-    )
+    private val names = net.cybercoretech.rewind.model.REWIND_GLYPHS
 
     @Suppress("DiscouragedApi")
     private fun drawableId(glyph: String) = ctx.resources.getIdentifier("rw_glyph_$glyph", "drawable", ctx.packageName)

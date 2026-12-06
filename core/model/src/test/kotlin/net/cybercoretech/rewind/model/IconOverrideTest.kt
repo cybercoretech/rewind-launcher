@@ -45,11 +45,21 @@ class IconOverrideTest {
             "icon override for 'com.a' glyph 'rocket' is not a Rewind glyph",
             cfg.copy(iconOverrides = listOf(IconOverride(a, ICON_REWIND, "rocket"))).validationError(),
         )
-        assertEquals(20, REWIND_GLYPHS.size)
     }
 
     @Test fun overrideForAMissingAppIsKept() {
         val gone = AppKey("com.gone", "Main", 0)
         assertNull(cfg.setIconOverride(IconOverride(gone, ICON_REWIND, "music")).validationError())
+    }
+
+    @Test fun glyphsComeFromGroupsWithoutRepeats() {
+        assertEquals(REWIND_GLYPH_GROUPS.flatMap { it.glyphs }, REWIND_GLYPHS)
+        assertEquals(REWIND_GLYPHS.size, REWIND_GLYPHS.toSet().size)
+        val name = Regex("[a-z][a-z_]*")
+        REWIND_GLYPHS.forEach { assert(name.matches(it)) { it } }
+        assertEquals(
+            listOf("people", "office", "ai", "safety", "dev", "automation", "media", "money", "tools", "creative", "life"),
+            REWIND_GLYPH_GROUPS.map { it.id },
+        )
     }
 }
