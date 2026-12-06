@@ -1,5 +1,9 @@
 package net.cybercoretech.rewind.pages
 
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.performTouchInput
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.foundation.pager.PagerState
@@ -122,5 +126,57 @@ class PageHostTest {
         state = uiState("b", page("x"), page("a"), page("b"))
         rule.waitForIdle()
         assertEquals("b", state.config.pages[pager.currentPage].id)
+    }
+
+    // ---- Infinite scroll ----
+
+    private fun infinite(home: String, vararg pages: Page) = uiState(home, *pages).let { it.copy(config = it.config.copy(infiniteScroll = true)) }
+
+    // Across the whole screen: a page's text node is only a few pixels wide.
+    private fun nextPage() = rule.onRoot().performTouchInput { swipeLeft() }
+    private fun previousPage() = rule.onRoot().performTouchInput { swipeRight() }
+
+    @Test fun infiniteScrollWrapsPastTheLastPage() {
+        show(infinite("c", page("a"), page("b"), page("c")))
+        rule.waitForIdle()
+        assertEquals(2, pager.realPage(3))
+        nextPage()
+        rule.waitForIdle()
+        assertEquals(0, pager.realPage(3))
+        rule.onNodeWithText("a").assertExists()
+    }
+
+    @Test fun infiniteScrollWrapsBackPastTheFirst() {
+        show(infinite("a", page("a"), page("b"), page("c")))
+        rule.waitForIdle()
+        previousPage()
+        rule.waitForIdle()
+        assertEquals(2, pager.realPage(3))
+    }
+
+    @Test fun indicatorShowsTheRealPage() {
+        show(infinite("c", page("a"), page("b"), page("c")))
+        rule.waitForIdle()
+        nextPage()
+        rule.waitForIdle()
+        rule.onNodeWithTag("page-dot-0", useUnmergedTree = true).assertIsSelected()
+    }
+
+    @Test fun onePageIgnoresInfiniteScroll() {
+        show(infinite("a", page("a")))
+        rule.waitForIdle()
+        assertEquals(1, pager.pageCount)
+    }
+
+    @Test fun infiniteHomeTakesTheShortWay() {
+        val state = infinite("a", page("a"), page("b"), page("c"))
+        show(state)
+        rule.waitForIdle()
+        val start = pager.currentPage
+        previousPage()
+        rule.waitForIdle()
+        rule.runOnIdle { scope.launch { pager.animateToHome(state.config) } }
+        rule.waitForIdle()
+        assertEquals(start, pager.currentPage)
     }
 }
