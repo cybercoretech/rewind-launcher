@@ -50,6 +50,12 @@ data class RewindConfig(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val iconOverrides: List<IconOverride> = emptyList(),
+    /** True once the one-time upgrade has added the Modules page; it is never added again after that. */
+    val modulesPageAdded: Boolean = false,
+    /** The module the Modules page shows, kept across restarts; left out of the saved file while unset. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val modulesPageSelected: String? = null,
 )
 
 sealed interface IconChoice {
@@ -113,6 +119,7 @@ fun RewindConfig.validationError(): String? {
     folders.folderLookError()?.let { return it }
     iconOverrides.iconOverridesError()?.let { return it }
     if (homePageId !in ids) return "homePageId '$homePageId' is not a page"
+    if (pages.count { it.content is ModulesContent } > 1) return "more than one Modules page"
     for (page in pages) {
         val grid = page.content as? GridContent ?: continue
         gridError(page.id, grid)?.let { return it }

@@ -1,5 +1,13 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.model.AppModuleRow
+import net.cybercoretech.rewind.model.ModulesEdit
+import net.cybercoretech.rewind.model.applyModules
+import net.cybercoretech.rewind.model.hasModulesPage
+import net.cybercoretech.rewind.model.removePage
+import net.cybercoretech.rewind.model.withModulesPage
+import net.cybercoretech.rewind.model.MODULES_PAGE_ID
+import net.cybercoretech.rewind.model.ModulesContent
 import org.junit.Assert.assertFalse
 import kotlinx.coroutines.test.advanceUntilIdle
 import net.cybercoretech.rewind.model.decodeBackup
@@ -92,8 +100,8 @@ class HomeViewModelTest {
     @Test fun missingConfigCreatesDefault() = scope.runTest {
         val vm = vm()
         runCurrent()
-        assertEquals(defaultConfig(listOf(dialer, sms)), vm.state.value!!.config)
-        assertEquals(defaultConfig(listOf(dialer, sms)), loaded())
+        assertEquals(defaultConfig(listOf(dialer, sms)).withModulesPage(), vm.state.value!!.config)
+        assertEquals(defaultConfig(listOf(dialer, sms)).withModulesPage(), loaded())
         assertNull(vm.state.value!!.notice)
     }
 
@@ -105,7 +113,7 @@ class HomeViewModelTest {
             "Your layout file couldn't be read, so Rewind started fresh. The old file was kept.",
             vm.state.value!!.notice,
         )
-        assertEquals(defaultConfig(listOf(dialer, sms)), loaded())
+        assertEquals(defaultConfig(listOf(dialer, sms)).withModulesPage(), loaded())
         vm.dismissNotice()
         assertNull(vm.state.value!!.notice)
     }
@@ -363,5 +371,48 @@ class HomeViewModelTest {
         vm.apply { it.copy(favouritesLimit = 9) }
         val read = decodeBackup(vm.exportText("2026-12-05T18:30", "1.0")!!)
         assertEquals(9, (read as BackupRead.Ok).config.favouritesLimit)
+    }
+
+    @Test fun startAddsTheModulesPageOnceAndSaves() = scope.runTest {
+        store.save(defaultConfig(listOf(dialer, sms)))
+        val vm = vm()
+        runCurrent()
+        val shown = vm.state.value!!.config
+        assertEquals(listOf("page-1", MODULES_PAGE_ID, "page-2"), shown.pages.map { it.id })
+        assertEquals(ModulesContent, shown.pages[1].content)
+        assertEquals(shown, loaded())
+        assertTrue(store.file.readText().contains("\"modulesPageAdded\":true"))
+    }
+
+    @Test fun aRemovedModulesPageStaysRemovedAfterARestart() = scope.runTest {
+        store.save(defaultConfig(listOf(dialer, sms)).withModulesPage().removePage(MODULES_PAGE_ID))
+        vm()
+        runCurrent()
+        assertFalse(loaded().hasModulesPage)
+    }
+
+    @Test fun importAddsTheModulesPageToAnOldBackup() = scope.runTest {
+        val vm = started()
+        val oldBackup = defaultConfig(listOf(dialer, sms))
+        assertTrue(vm.importConfig(oldBackup))
+        runCurrent()
+        assertTrue(vm.state.value!!.config.hasModulesPage)
+        assertTrue(loaded().modulesPageAdded)
+    }
+
+    @Test fun modulesPageSurvivesARestart() = scope.runTest {
+        val vm = started()
+        vm.apply { it.applyModules(ModulesEdit.SetUp(autoSort = false, apps = emptyList())) }
+        vm.apply { it.applyModules(ModulesEdit.AddCategory("AI")) }
+        runCurrent()
+        val ai = vm.state.value!!.config.modules.categories.single().id
+        vm.apply { it.applyModules(ModulesEdit.AddApps(ai, listOf(sms))).copy(modulesPageSelected = ai) }
+        advanceUntilIdle()
+        val again = vm()
+        advanceUntilIdle()
+        val back = again.state.value!!.config
+        assertTrue(back.hasModulesPage)
+        assertEquals(listOf(sms), back.modules.categories.single().rows.map { (it as AppModuleRow).key })
+        assertEquals(ai, back.modulesPageSelected)
     }
 }

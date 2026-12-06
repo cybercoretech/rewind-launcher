@@ -6,7 +6,25 @@ const val DOCK_SIZE = 5
 const val DOCK_MAX = 7
 private const val OVERFLOW_FOLDER = "More"
 
-enum class PageType { LIST, GRID }
+enum class PageType { LIST, GRID, MODULES }
+
+/** The id the upgrade gives the Modules page when it is free. */
+const val MODULES_PAGE_ID = "modules"
+
+val RewindConfig.hasModulesPage: Boolean get() = pages.any { it.content is ModulesContent }
+
+/**
+ * Adds the Modules page once: after the first List page (at index 1 when there is none), then marks it added so a
+ * page the owner removed is never put back. Unchanged once [RewindConfig.modulesPageAdded].
+ */
+fun RewindConfig.withModulesPage(): RewindConfig {
+    if (modulesPageAdded) return this
+    if (hasModulesPage) return copy(modulesPageAdded = true)
+    val list = pages.indexOfFirst { it.content is ListContent }
+    val at = if (list >= 0) list + 1 else minOf(1, pages.size)
+    val id = if (pages.none { it.id == MODULES_PAGE_ID }) MODULES_PAGE_ID else ItemIds.new()
+    return copy(pages = pages.take(at) + Page(id, ModulesContent) + pages.drop(at), modulesPageAdded = true)
+}
 
 /** Adds an empty page after page [after] (at the end when null). An unknown [after] changes nothing. */
 fun RewindConfig.addPage(type: PageType, after: String?): RewindConfig {
@@ -14,6 +32,7 @@ fun RewindConfig.addPage(type: PageType, after: String?): RewindConfig {
     val content = when (type) {
         PageType.LIST -> ListContent(emptyList())
         PageType.GRID -> GridContent(gridColumns, gridRows, emptyList())
+        PageType.MODULES -> if (hasModulesPage) return this else ModulesContent
     }
     return copy(pages = pages.take(at) + Page(ItemIds.new(), content) + pages.drop(at))
 }
@@ -46,6 +65,7 @@ fun RewindConfig.convertPage(id: String, to: PageType): RewindConfig = editPage(
     when (val content = page.content) {
         is ListContent -> if (to == PageType.GRID) page.copy(content = content.toGrid(gridColumns, gridRows)) else page
         is GridContent -> if (to == PageType.LIST) page.copy(content = content.toList()) else page
+        ModulesContent -> page
     }
 }
 

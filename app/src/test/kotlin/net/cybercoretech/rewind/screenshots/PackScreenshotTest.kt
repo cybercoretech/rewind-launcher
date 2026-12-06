@@ -28,6 +28,7 @@ import net.cybercoretech.rewind.ThemedIconLoader
 import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.catalog.ProfileKind
 import net.cybercoretech.rewind.home.PageEditSheet
+import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.model.AppItem
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.Cell
@@ -208,6 +209,7 @@ class PackScreenshotTest(private val packId: String) {
                     content = c, apps = apps, editing = false, onLaunch = { _, _ -> }, onOpenFolder = {},
                     onEditEvent = {}, icons = icons, pickerApps = entries,
                 )
+                ModulesContent -> Unit // this test's configs hold no Modules page
             }
         }
     }

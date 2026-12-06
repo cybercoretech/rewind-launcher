@@ -21,7 +21,7 @@ class ModulesConfigTest {
     @Test fun oldFilesLoadWithEmptyModules() {
         val old = RewindJson.encodeToString(RewindConfig.serializer(), config())
             .replace(Regex(""","modules":\{[^{}]*\}"""), "")
-        assertTrue("modules key removed: $old", "modules" !in old)
+        assertTrue("modules key removed: $old", "\"modules\":" !in old)
         assertEquals(ModulesConfig(), RewindJson.decodeFromString(RewindConfig.serializer(), old).modules)
     }
 

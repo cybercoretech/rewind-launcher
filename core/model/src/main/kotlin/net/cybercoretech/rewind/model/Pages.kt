@@ -15,6 +15,11 @@ sealed interface PageContent
 @SerialName("list")
 data class ListContent(val favourites: List<AppKey>) : PageContent
 
+/** The Modules page: no content of its own, it shows [RewindConfig.modules]. A config holds at most one. */
+@Serializable
+@SerialName("modules")
+data object ModulesContent : PageContent
+
 @Serializable
 @SerialName("grid")
 data class GridContent(val columns: Int = 5, val rows: Int = 6, val items: List<GridItem>) : PageContent

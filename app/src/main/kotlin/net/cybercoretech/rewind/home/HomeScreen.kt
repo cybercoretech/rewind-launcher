@@ -3,6 +3,7 @@ package net.cybercoretech.rewind.home
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.model.BackupRead
 import net.cybercoretech.rewind.model.BackupSummary
 import net.cybercoretech.rewind.model.backupSummary
@@ -360,6 +361,7 @@ private fun HomeContent(
                     onOverlayChange = { pageOverlay(page.id, it) },
                     snackbarHost = remember(page.id) { SnackbarHostState() },
                 )
+                ModulesContent -> Unit // drawn from Task 4 of the Modules page plan
             }
         }
 

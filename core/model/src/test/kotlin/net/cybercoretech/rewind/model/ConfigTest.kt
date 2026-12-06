@@ -185,4 +185,23 @@ class ConfigTest {
         assertNotNull(ok.copy(dock = (0 until 8).map(::key)).validationError())
         assertNull(ok.copy(gridColumns = 8, gridRows = 10, drawerColumns = 7, dockSize = 7, dock = (0 until 7).map(::key)).validationError())
     }
+
+    @Test fun modulesPageRoundTrips() {
+        val c = RewindConfig(pages = listOf(list(), Page("m", ModulesContent)), homePageId = "p1", modulesPageAdded = true, modulesPageSelected = "ai")
+        val json = RewindJson.encodeToString(RewindConfig.serializer(), c)
+        assertTrue(json, json.contains("\"type\":\"modules\""))
+        assertEquals(c, RewindJson.decodeFromString(RewindConfig.serializer(), json))
+    }
+
+    @Test fun selectedModuleIsLeftOutWhileUnset() {
+        val json = RewindJson.encodeToString(RewindConfig.serializer(), RewindConfig(pages = listOf(list()), homePageId = "p1"))
+        assertTrue(json, !json.contains("modulesPageSelected"))
+    }
+
+    @Test fun twoModulesPagesAreRejected() {
+        val c = RewindConfig(pages = listOf(list(), Page("m1", ModulesContent), Page("m2", ModulesContent)), homePageId = "p1")
+        val error = c.validationError()
+        assertNotNull(error)
+        assertTrue(error!!, error.contains("Modules page"))
+    }
 }

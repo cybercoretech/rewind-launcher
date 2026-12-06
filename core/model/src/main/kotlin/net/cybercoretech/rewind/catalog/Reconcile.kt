@@ -12,6 +12,7 @@ import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.GridItem
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.Page
+import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.collapsed
 
@@ -22,6 +23,7 @@ fun RewindConfig.allAppKeys(): Set<AppKey> = buildSet {
     for (page in pages) when (val c = page.content) {
         is ListContent -> addAll(c.favourites)
         is GridContent -> c.items.forEach { if (it is AppItem) add(it.key) else addAll((it as FolderItem).apps) }
+        ModulesContent -> Unit
     }
 }
 
@@ -75,6 +77,7 @@ private fun RewindConfig.removeKeys(match: (AppKey) -> Boolean): RewindConfig = 
         when (val c = page.content) {
             is ListContent -> page.copy(content = ListContent(c.favourites.filterNot(match)))
             is GridContent -> page.copy(content = c.copy(items = c.items.mapNotNull { it.withoutKeys(match) }))
+            ModulesContent -> page
         }
     },
     dock = dock.filterNot(match),
@@ -120,4 +123,5 @@ private fun Page.remapKey(old: AppKey, new: AppKey): Page = when (val c = conten
         }
         copy(content = c.copy(items = items))
     }
+    ModulesContent -> this
 }
