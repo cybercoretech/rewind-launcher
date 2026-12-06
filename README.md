@@ -10,6 +10,8 @@
 </p>
 <p align="center"><sub>Running on a Galaxy S25 in the Neon Grid theme. The last shot uses the Retro 90s icons.</sub></p>
 
+> **Status: 0.1.0-alpha**, an early preview. See [CHANGELOG.md](CHANGELOG.md) for what's in it, and back up your setup (Settings → Backup) before updating.
+
 ## ✨ What it does
 
 - 📃 **Mixed pages:** a one-handed **List** page with a big clock and your favourites, and free-placement **Grid** pages, and a **Modules** page with your categories down the side. Every page picks its own layout.
@@ -214,6 +216,7 @@ The file is plain text: anyone who has it can see your layout and which apps you
 
 ## 📚 Docs
 
+- Changelog: [`CHANGELOG.md`](CHANGELOG.md)
 - Design spec: [`docs/superpowers/specs/2026-12-02-rewind-launcher-design.md`](docs/superpowers/specs/2026-12-02-rewind-launcher-design.md)
 - Modules design: [`docs/superpowers/specs/2026-12-04-modules-drawer-design.md`](docs/superpowers/specs/2026-12-04-modules-drawer-design.md); Modules page: [`docs/superpowers/specs/2026-12-05-modules-page-design.md`](docs/superpowers/specs/2026-12-05-modules-page-design.md)
 - Badges design: [`docs/superpowers/specs/2026-12-04-notification-badges-design.md`](docs/superpowers/specs/2026-12-04-notification-badges-design.md)
