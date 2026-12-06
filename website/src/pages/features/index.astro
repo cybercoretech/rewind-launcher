@@ -1,0 +1,24 @@
+---
+import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import { featurePages } from "../../data/catalog";
+---
+<MarketingLayout title="Features" description="See how Rewind Launcher handles pages, drawers, icons, customization, and backup.">
+  <section class="page-intro shell">
+    <p class="eyebrow">FEATURES / BUILT FOR PERSONAL CONTROL</p>
+    <h1>Useful details, with a point of view.</h1>
+    <p>Rewind has enough real functionality to stand on its own without hiding behind vague retro marketing.</p>
+  </section>
+  <section class="catalog-grid feature-catalog-grid shell">
+    {featurePages.map((feature) => (
+      <a class="catalog-card feature-catalog-card" href={`/features/${feature.slug}/`}>
+        <img src={feature.image} alt="" loading="lazy" />
+        <div class="catalog-card-body">
+          <span class="eyebrow">{feature.eyebrow}</span>
+          <h2>{feature.title}</h2>
+          <p>{feature.description}</p>
+          <span class="text-link">See the feature <span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+    ))}
+  </section>
+</MarketingLayout>

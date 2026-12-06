@@ -1,0 +1,24 @@
+---
+import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import { featurePages } from "../../data/catalog";
+
+export function getStaticPaths() {
+  return featurePages.map((feature) => ({ params: { slug: feature.slug }, props: { feature } }));
+}
+
+const { feature } = Astro.props;
+---
+<MarketingLayout title={feature.title} description={feature.description}>
+  <section class="detail-hero feature-detail-hero shell">
+    <div>
+      <p class="eyebrow">{feature.eyebrow}</p>
+      <h1>{feature.title}</h1>
+      <p class="detail-lede">{feature.description}</p>
+      <ul class="feature-points">
+        {feature.points.map((point) => <li><span aria-hidden="true">↳</span>{point}</li>)}
+      </ul>
+      <a class="button button-primary" href="/features/">Back to features <span aria-hidden="true">↗</span></a>
+    </div>
+    <img src={feature.image} alt={`${feature.eyebrow} feature screenshot`} loading="eager" />
+  </section>
+</MarketingLayout>

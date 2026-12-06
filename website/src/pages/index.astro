@@ -1,0 +1,275 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import { features, liveTourCards, product } from "../data/product";
+---
+<BaseLayout description={product.description}>
+  <SiteHeader />
+  <main>
+    <section class="hero shell">
+      <div class="hero-copy">
+        <div class="hero-release-row">
+          <p class="eyebrow"><span class="status-dot"></span> Early alpha preview · {product.version}</p>
+          <a class="release-chip" href={product.releaseUrl} target="_blank" rel="noopener noreferrer">
+            Download {product.releaseTag} <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <div class="hero-readout-card vhs-card">
+          <span class="vhs-overlay" aria-hidden="true"></span>
+          <div class="hero-readout-heading">
+            <span>REWIND // IDENTITY DECK</span>
+            <span>PROFILE: ALPHA</span>
+          </div>
+          <div class="hero-identity-main">
+            <a class="hero-logo-lockup" href="/" aria-label="Rewind Launcher home">
+              <img src="/assets/svg/favicon.svg" alt="" width="58" height="58" />
+              <span>REWIND<small>LAUNCHER</small></span>
+            </a>
+            <p class="hero-tagline">Your home screen. <strong>Your era.</strong></p>
+          </div>
+          <dl class="hero-facts">
+            <div><dt>04</dt><dd>theme packs</dd></div>
+            <div><dt>85</dt><dd>original glyphs</dd></div>
+            <div><dt>00</dt><dd>trackers</dd></div>
+          </dl>
+          <div class="hero-status-console" aria-live="polite">
+            <span class="status-console-label">LIVE READOUT</span>
+            <span class="status-pill status-pill-checking" data-ci-status title="Checking the latest public GitHub Actions run">CI / CHECKING</span>
+            <span class="status-pill">RELEASE / {product.releaseTag}</span>
+            <span class="status-pill">DATA / LOCAL ONLY</span>
+          </div>
+        </div>
+        <p class="hero-lede">{product.description}</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#features">Explore Rewind <span aria-hidden="true">→</span></a>
+          <a class="button button-quiet" href={product.github}>View source <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="hero-art-frame">
+          <span class="hero-art-kicker">REWIND // HOME CONSOLE</span>
+          <span class="hero-art-code">SYS 1986 / READY</span>
+          <div class="hero-live-screens">
+            <figure class="hero-live-screen hero-live-screen-home">
+              <img src="/screenshots/live/s25-neon-grid-home-clean.png" alt="Actual Rewind Launcher Neon Grid home screen showing a List page, alphabet rail, and perspective highway." width="540" height="1200" />
+              <figcaption>HOME / NEON GRID</figcaption>
+            </figure>
+            <figure class="hero-live-screen hero-live-screen-drawer">
+              <img src="/screenshots/live/s25-neon-grid-drawer-live.png" alt="Live Galaxy S25 capture of the Rewind Launcher app drawer." width="1080" height="2340" />
+              <figcaption>DRAWER / A–Z</figcaption>
+            </figure>
+          </div>
+          <span class="hero-art-beacon" aria-hidden="true"><i></i><b></b><em></em></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section shell">
+      <div class="section-heading">
+        <p class="eyebrow">01 / THE PRODUCT IN ONE GLANCE</p>
+        <h2>Retro on the surface. Thoughtful underneath.</h2>
+        <p>Rewind makes the home screen feel like yours without asking you to give up the controls that make a modern launcher useful.</p>
+      </div>
+      <div class="feature-grid">
+        {features.map((feature, index) => (
+          <button class="feature-card vhs-card" type="button" data-dialog-trigger={`feature-${feature.id}`} aria-controls={`feature-${feature.id}`}>
+            <span class="vhs-overlay" aria-hidden="true"></span>
+            <div class="feature-number">0{index + 1}</div>
+            <div class="feature-live-shot">
+              <img src={feature.image} alt={feature.imageAlt} width="1080" height="2340" loading="lazy" />
+              <span>LIVE CAPTURE</span>
+            </div>
+            <svg class="icon icon-large" aria-hidden="true"><use href={`/assets/svg/icons.svg#${feature.icon}`} /></svg>
+            <p class="eyebrow">{feature.eyebrow}</p>
+            <h3>{feature.title}</h3>
+            <p>{feature.body}</p>
+            <span class="card-arrow" aria-hidden="true">OPEN / ↗</span>
+          </button>
+        ))}
+      </div>
+      {features.map((feature) => (
+        <dialog class="detail-dialog" id={`feature-${feature.id}`} aria-labelledby={`feature-${feature.id}-title`}>
+          <div class="dialog-shell">
+            <button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">CLOSE ×</button>
+            <p class="eyebrow">{feature.eyebrow} / REWIND SYSTEM</p>
+            <h3 id={`feature-${feature.id}-title`}>{feature.title}</h3>
+            <p class="dialog-lede">{feature.details}</p>
+            <img class="dialog-feature-shot" src={feature.image} alt={feature.imageAlt} width="1080" height="2340" />
+            <ul class="dialog-points">
+              {feature.points.map((point) => <li><span aria-hidden="true">+</span>{point}</li>)}
+            </ul>
+          </div>
+        </dialog>
+      ))}
+    </section>
+
+    <section id="themes" class="section themes-section">
+      <div class="shell">
+        <div class="section-heading section-heading-inline themes-heading">
+          <div>
+            <p class="eyebrow">02 / FOUR WAYS TO CHANGE THE FEEL</p>
+            <h2>Pick a mood. Keep your setup.</h2>
+          </div>
+          <a class="text-link" href={product.github}>See the source <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div class="theme-panel shell vhs-card">
+        <span class="vhs-overlay" aria-hidden="true"></span>
+        <div class="theme-panel-header">
+          <span>THEME SELECT // 4 PACKS</span>
+          <span>STATUS: READY // VISUAL PREVIEW</span>
+        </div>
+        <div class="theme-showcase">
+          <div class="theme-preview-stack">
+            <figure class="theme-preview-shot theme-preview-shot-chooser">
+              <img src="/screenshots/live/user-ready-07-theme-chooser.png" alt="Live capture of the Rewind Launcher Theme chooser showing Plain, Phosphor, Neon Grid, and Beveled." width="1080" height="2340" />
+              <figcaption>SELECT / THEME PACKS</figcaption>
+            </figure>
+            <figure class="theme-preview-shot theme-preview-shot-home">
+              <img src="/screenshots/live/s25-neon-grid-home-clean.png" alt="Actual Rewind Launcher Neon Grid home screen with the perspective highway and app list." width="1080" height="2340" />
+              <figcaption>ACTIVE / NEON GRID</figcaption>
+            </figure>
+            <span class="theme-preview-signal">LIVE CAPTURE // S25</span>
+          </div>
+          <div class="theme-list">
+            {product.themes.map((theme, index) => (
+              <a class={`theme-row ${theme.className}`} href={`/themes/${theme.className === "neon" ? "neon-grid" : theme.className}`}>
+                <span class="theme-index">0{index + 1}</span>
+                <span><strong>{theme.name}</strong><small>{theme.tone}</small></span>
+                <span class="theme-swatch" aria-hidden="true"></span>
+                <span class="theme-row-arrow" aria-hidden="true">↗</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="live-tour" class="section live-tour-section shell">
+      <div class="section-heading section-heading-inline">
+        <div>
+          <p class="eyebrow">03 / CAPTURED ON DEVICE</p>
+          <h2>See the details before you install.</h2>
+        </div>
+        <p class="section-note">Current launcher screens from a Galaxy S25 running Rewind. Tap any panel for the full readout.</p>
+      </div>
+      <div class="live-tour-grid">
+        {liveTourCards.map((card, index) => (
+          <button class={`live-tour-card live-tour-card-${card.accent} vhs-card`} type="button" data-dialog-trigger={`live-${card.id}`} aria-controls={`live-${card.id}`}>
+            <span class="vhs-overlay" aria-hidden="true"></span>
+            <div class="live-tour-image">
+              <img src={card.image} alt={card.alt} loading="lazy" width="1080" height="2340" />
+              <span class="live-tour-index">0{index + 1}</span>
+            </div>
+            <div class="live-tour-body">
+              <p class="eyebrow">{card.label}</p>
+              <h3>{card.title}</h3>
+              <p>{card.body}</p>
+              <span class="card-arrow" aria-hidden="true">OPEN / ↗</span>
+            </div>
+          </button>
+        ))}
+      </div>
+      {liveTourCards.map((card) => (
+        <dialog class="detail-dialog detail-dialog-wide" id={`live-${card.id}`} aria-labelledby={`live-${card.id}-title`}>
+          <div class="dialog-shell">
+            <button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">CLOSE ×</button>
+            <p class="eyebrow">{card.label} / LIVE CAPTURE</p>
+            <h3 id={`live-${card.id}-title`}>{card.title}</h3>
+            <p class="dialog-lede">{card.details}</p>
+            <div class="dialog-gallery">
+              {card.gallery.map((image, imageIndex) => (
+                <img src={image} alt={`${card.alt} Detail ${imageIndex + 1}`} loading="lazy" width="1080" height="2340" />
+              ))}
+            </div>
+          </div>
+        </dialog>
+      ))}
+    </section>
+
+    <section id="privacy" class="section privacy-section shell">
+      <div class="privacy-lockup">
+        <svg class="icon icon-xl" aria-hidden="true"><use href="/assets/svg/icons.svg#privacy" /></svg>
+        <p class="eyebrow">03 / PRIVATE BY DESIGN</p>
+        <h2>Your phone stays yours.</h2>
+        <span class="privacy-signal"><i aria-hidden="true"></i> LOCAL MODE // SIGNAL LOCKED</span>
+      </div>
+      <div class="privacy-copy vhs-card">
+        <span class="vhs-overlay" aria-hidden="true"></span>
+        <div class="privacy-readout" aria-label="Privacy guarantees">
+          <div><span>NETWORK</span><strong>OFF</strong></div>
+          <div><span>ADS</span><strong>00</strong></div>
+          <div><span>TRACKERS</span><strong>00</strong></div>
+          <div><span>ACCOUNT</span><strong>NONE</strong></div>
+        </div>
+        <p>No INTERNET permission. No ads. No trackers. No account. Badges and Modules sorting are worked out locally on the phone.</p>
+        <a class="text-link" href={product.github}>Read the privacy charter <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section id="download" class="download-section shell vhs-card">
+      <span class="vhs-overlay" aria-hidden="true"></span>
+      <div>
+        <p class="eyebrow">04 / TAKE YOUR SETUP WITH YOU</p>
+        <h2>Try the early preview.</h2>
+        <p>Rewind is an alpha release for Android {product.minAndroid}. Back up your setup before updating.</p>
+      </div>
+      <div class="download-actions">
+        <a class="button button-primary" href={product.releases}>View releases <span aria-hidden="true">↗</span></a>
+        <a class="button button-quiet" href={product.github}>Browse source <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+  <SiteFooter />
+</BaseLayout>
+
+  <script>
+    const ciStatus = document.querySelector("[data-ci-status]");
+
+    if (ciStatus instanceof HTMLElement) {
+      fetch("https://api.github.com/repos/cybercoretech/rewind-launcher/actions/runs?per_page=1", {
+        headers: { Accept: "application/vnd.github+json" }
+      })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
+          return response.json();
+        })
+        .then((payload) => {
+          const run = payload.workflow_runs?.[0];
+          const state = run?.conclusion ?? run?.status ?? "unavailable";
+          const label = state === "success" ? "PASSING" : state.toUpperCase().replaceAll("_", " ");
+          ciStatus.textContent = `CI / ${label}`;
+          ciStatus.classList.remove("status-pill-checking");
+          ciStatus.classList.add(`status-pill-${state}`);
+          if (run?.html_url) ciStatus.setAttribute("title", `Latest GitHub Actions run: ${state}`);
+        })
+        .catch(() => {
+          ciStatus.textContent = "CI / UNAVAILABLE";
+          ciStatus.classList.remove("status-pill-checking");
+          ciStatus.classList.add("status-pill-unavailable");
+          ciStatus.setAttribute("title", "GitHub Actions status could not be loaded");
+        });
+    }
+
+    document.querySelectorAll("[data-dialog-trigger]").forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        const dialogId = trigger.getAttribute("data-dialog-trigger");
+        const dialog = dialogId ? document.getElementById(dialogId) : null;
+        if (dialog instanceof HTMLDialogElement) dialog.showModal();
+      });
+    });
+
+    document.querySelectorAll("[data-dialog-close]").forEach((closeButton) => {
+      closeButton.addEventListener("click", () => {
+        const dialog = closeButton.closest("dialog");
+        if (dialog instanceof HTMLDialogElement) dialog.close();
+      });
+    });
+
+    document.querySelectorAll("dialog").forEach((dialog) => {
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    });
+  </script>

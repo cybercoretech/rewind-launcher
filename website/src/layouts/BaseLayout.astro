@@ -1,0 +1,128 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = "Rewind Launcher — Your home screen. Your era.",
+  description = "A retro-inspired Android launcher with modern control."
+} = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={Astro.url} />
+    <link rel="icon" href="/assets/png/favicon-32.png" sizes="32x32" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={Astro.url} />
+    <meta property="og:image" content={new URL("/assets/png/hero-card-e.png", Astro.site ?? Astro.url)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={new URL("/assets/png/hero-card-e.png", Astro.site ?? Astro.url)} />
+    <meta name="theme-color" content="#090613" />
+    <link rel="stylesheet" href="https://cybercoretech.github.io/kit/chooser.css" />
+    <script is:inline>
+      window.SITE = {
+        siteLabel: "REWIND LAUNCHER",
+        defaultTheme: null,
+        themeVars: {
+          bg: "--void",
+          white: "--text",
+          panel: "--surface",
+          line: "--line",
+          muted: "--muted",
+          acid_green: "--cyan",
+          hot_pink: "--magenta",
+          purple: "--violet",
+          cyan: "--cyan",
+          orange: "--ochre",
+          red: "--magenta"
+        }
+      };
+    </script>
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+    <script is:inline>
+      document.querySelectorAll("[data-nav-menu]").forEach((menu) => {
+        const trigger = menu.querySelector(".nav-menu-trigger");
+        if (!(trigger instanceof HTMLButtonElement)) return;
+
+        const setOpen = (open) => {
+          trigger.setAttribute("aria-expanded", String(open));
+          menu.classList.toggle("is-open", open);
+        };
+
+        trigger.addEventListener("click", () => {
+          setOpen(trigger.getAttribute("aria-expanded") !== "true");
+        });
+
+        menu.addEventListener("pointerenter", () => setOpen(true));
+        menu.addEventListener("pointerleave", () => setOpen(false));
+        menu.addEventListener("focusout", (event) => {
+          if (!menu.contains(event.relatedTarget)) setOpen(false);
+        });
+        menu.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            setOpen(false);
+            trigger.focus();
+          }
+        });
+      });
+
+      document.addEventListener("click", (event) => {
+        document.querySelectorAll("[data-nav-menu].is-open").forEach((menu) => {
+          if (!menu.contains(event.target)) {
+            const trigger = menu.querySelector(".nav-menu-trigger");
+            trigger?.setAttribute("aria-expanded", "false");
+            menu.classList.remove("is-open");
+          }
+        });
+      });
+
+      const searchDialog = document.querySelector("[data-search-dialog]");
+      const searchInput = document.querySelector("[data-search-input]");
+      const searchItems = [...document.querySelectorAll("[data-search-item]")];
+      const openSearch = () => {
+        if (!(searchDialog instanceof HTMLDialogElement)) return;
+        searchDialog.showModal();
+        if (searchInput instanceof HTMLInputElement) {
+          searchInput.value = "";
+          searchInput.focus();
+        }
+      };
+
+      document.querySelector("[data-search-open]")?.addEventListener("click", openSearch);
+      document.addEventListener("keydown", (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+          event.preventDefault();
+          openSearch();
+        }
+      });
+      searchInput?.addEventListener("input", () => {
+        const query = searchInput.value.trim().toLowerCase();
+        searchItems.forEach((item) => {
+          const matches = !query || (item.getAttribute("data-search-label") ?? "").toLowerCase().includes(query);
+          item.toggleAttribute("hidden", !matches);
+        });
+      });
+      searchItems.forEach((item) => {
+        item.addEventListener("click", () => {
+          if (searchDialog instanceof HTMLDialogElement) searchDialog.close();
+        });
+      });
+    </script>
+    <script type="module" src="https://cybercoretech.github.io/kit/chooser.js"></script>
+    <script type="module" src="https://cybercoretech.github.io/kit/contact.js"></script>
+  </body>
+</html>

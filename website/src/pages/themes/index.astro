@@ -1,0 +1,24 @@
+---
+import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import { themes } from "../../data/catalog";
+---
+<MarketingLayout title="Themes" description="Explore Rewind Launcher's four implemented theme packs.">
+  <section class="page-intro shell">
+    <p class="eyebrow">THEME GALLERY / 04 PACKS</p>
+    <h1>Four ways to change the feel.</h1>
+    <p>Each pack changes colours, fonts, panels, page indicators, backdrops, and icon frames together.</p>
+  </section>
+  <section class="catalog-grid shell">
+    {themes.map((theme) => (
+      <a class="catalog-card theme-catalog-card" href={`/themes/${theme.slug}/`}>
+        <img src={theme.image} alt={`${theme.name} theme list page`} loading="lazy" />
+        <div class="catalog-card-body">
+          <span class="eyebrow" style={`color:${theme.accent}`}>{theme.tone}</span>
+          <h2>{theme.name}</h2>
+          <p>{theme.description}</p>
+          <span class="text-link">Explore theme <span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+    ))}
+  </section>
+</MarketingLayout>
