@@ -144,6 +144,21 @@ class HomeViewModelTest {
         assertEquals(listOf(dialer), vm.state.value!!.visible.map { it.key })
     }
 
+    @Test fun hiddenAppsAreRemovedFromVisibleState() = scope.runTest {
+        val vm = vm()
+        runCurrent()
+        events.emit(CatalogEvent.Snapshot(
+            0,
+            ProfileKind.PERSONAL,
+            listOf(entry(dialer, "Phone"), entry(sms, "Messages")),
+        ))
+        runCurrent()
+        vm.apply { it.copy(hiddenApps = listOf(sms)) }
+        runCurrent()
+        assertEquals(listOf(dialer), vm.state.value!!.visible.map { it.key })
+        assertEquals(listOf(sms), vm.state.value!!.hidden.map { it.key })
+    }
+
     @Test fun applySavesAndUpdatesState() = scope.runTest {
         val vm = vm()
         runCurrent()

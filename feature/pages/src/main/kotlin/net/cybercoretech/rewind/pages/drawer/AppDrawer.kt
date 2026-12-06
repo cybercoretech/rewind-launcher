@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -107,6 +108,7 @@ fun AppDrawer(
     modules: ModulesConfig = ModulesConfig(),
     onModulesEdit: (ModulesEdit) -> Unit = {},
     gridColumns: Int = 5,
+    hiddenRow: (() -> Unit)? = null,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -167,14 +169,24 @@ fun AppDrawer(
                         actions = modulesActions(overlays, modules, onModulesEdit),
                     )
                     ModulesOverlays(overlays, visible, modules, icons, onModulesEdit)
+                    if (hiddenRow != null) HiddenRow(hiddenRow, Modifier.align(Alignment.BottomCenter))
                 }
                 searching && results.isEmpty() -> Text(
                     stringResource(R.string.drawer_no_results),
                     color = RewindTheme.current.tokens.surfaceText.copy(alpha = 0.75f), fontSize = 18.sp,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 32.dp).testTag("drawer-empty"),
                 )
-                style == DrawerStyle.GRID -> DrawerGrid(shown, icons, launch, onLongPress, gridColumns)
-                else -> DrawerList(shown, alphabetical = !searching, leftHanded = leftHanded, icons = icons, launch = launch, onLongPress = onLongPress, locale = locale)
+                style == DrawerStyle.GRID -> DrawerGrid(shown, icons, launch, onLongPress, gridColumns, hiddenRow)
+                else -> DrawerList(
+                    shown,
+                    alphabetical = !searching,
+                    leftHanded = leftHanded,
+                    icons = icons,
+                    launch = launch,
+                    onLongPress = onLongPress,
+                    locale = locale,
+                    hiddenRow = hiddenRow,
+                )
             }
         }
     }
@@ -187,6 +199,7 @@ private fun DrawerGrid(
     launch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppKey) -> Unit,
     columns: Int,
+    hiddenRow: (() -> Unit)?,
 ) {
     LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize().testTag("drawer-grid")) {
         items(apps, key = { it.key.drawerRowTag() }) { app ->
@@ -198,6 +211,9 @@ private fun DrawerGrid(
                 onLongPress = { onLongPress(app.key) },
                 modifier = Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 2.dp),
             )
+        }
+        if (hiddenRow != null) {
+            item(span = { GridItemSpan(maxLineSpan) }) { HiddenRow(hiddenRow) }
         }
     }
 }
@@ -211,6 +227,7 @@ private fun DrawerList(
     launch: (AppKey, Rect?) -> Unit,
     onLongPress: (AppKey) -> Unit,
     locale: Locale,
+    hiddenRow: (() -> Unit)?,
 ) {
     val sections = remember(apps, alphabetical) { if (alphabetical) AlphabetIndex.build(apps, locale) else emptyList() }
     val lines = remember(apps, sections, alphabetical) {
@@ -238,6 +255,7 @@ private fun DrawerList(
                     is DrawerLine.Row -> DrawerRow(line.app, leftHanded, edge, icons, launch, onLongPress)
                 }
             }
+            if (hiddenRow != null) item { HiddenRow(hiddenRow) }
         }
         if (sections.isNotEmpty()) {
             WaveScroller(
@@ -251,6 +269,20 @@ private fun DrawerList(
                 textColor = surfaceText,
             )
         }
+    }
+
+}
+
+@Composable
+private fun HiddenRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .testTag("drawer-hidden-row")
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.drawer_hidden_row), color = RewindTheme.current.tokens.surfaceText, fontSize = 16.sp)
     }
 }
 

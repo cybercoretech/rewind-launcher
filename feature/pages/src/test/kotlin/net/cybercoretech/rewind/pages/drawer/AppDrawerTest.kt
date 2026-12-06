@@ -23,12 +23,15 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.catalog.ProfileKind
@@ -75,6 +78,7 @@ class AppDrawerTest {
         focusSearch: Boolean = false,
         list: List<AppEntry> = apps,
         badges: Map<AppKey, Int> = emptyMap(),
+        hiddenRow: (() -> Unit)? = null,
     ) = rule.setContent {
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalSoftwareKeyboardController provides keyboard,
@@ -88,6 +92,7 @@ class AppDrawerTest {
             onClose = { closed++ },
             scrollerSide = side,
             focusSearch = focusSearch,
+            hiddenRow = hiddenRow,
         )
         }
     }
@@ -111,6 +116,13 @@ class AppDrawerTest {
         rule.onNodeWithTag(key("phone").tileTag()).assertExists()
         rule.onNodeWithText("Phone").assertExists()
         rule.onAllNodesWithTag("drawer-list").assertCountEquals(0)
+    }
+
+    @Test fun hiddenRowIsClickable() {
+        show(hiddenRow = {})
+        rule.onNodeWithTag("drawer-list").performTouchInput { swipeUp() }
+        rule.onNodeWithTag("drawer-list").performTouchInput { swipeUp() }
+        rule.onNodeWithTag("drawer-hidden-row").assertHasClickAction()
     }
 
     @Test fun gridUsesFiveColumns() {

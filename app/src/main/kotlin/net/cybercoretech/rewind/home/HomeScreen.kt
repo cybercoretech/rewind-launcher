@@ -3,8 +3,11 @@ package net.cybercoretech.rewind.home
 import net.cybercoretech.rewind.pages.LocalHomeScale
 import net.cybercoretech.rewind.pages.HomeScale
 import net.cybercoretech.rewind.settings.AdvancedOptionsSheet
+import net.cybercoretech.rewind.settings.HiddenAppsLaunchSheet
+import net.cybercoretech.rewind.settings.HiddenAppsSheet
 import net.cybercoretech.rewind.settings.FolderIconSheet
 import net.cybercoretech.rewind.model.setFolderIcon
+import net.cybercoretech.rewind.model.setHidden
 import net.cybercoretech.rewind.pages.modules.ModulesPage
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -222,6 +225,8 @@ private fun HomeContent(
     var badgesOpen by remember { mutableStateOf(false) }
     var foldersOpen by remember { mutableStateOf(false) }
     var advancedOpen by remember { mutableStateOf(false) }
+    var hiddenAppsOpen by remember { mutableStateOf(false) }
+    var hiddenAppsLaunchOpen by remember { mutableStateOf(false) }
     var backupOpen by remember { mutableStateOf(false) }
     var backupPicked by remember { mutableStateOf<BackupRead?>(null) }
     var backupSummary by remember { mutableStateOf<BackupSummary?>(null) }
@@ -246,7 +251,7 @@ private fun HomeContent(
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || folderAddPageId != null || drawerOpen || onboarding ||
         sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen || badgesOpen ||
-        folderOptions != null || changeIconFor != null || folderIconFor != null || advancedOpen
+        folderOptions != null || changeIconFor != null || folderIconFor != null || advancedOpen || hiddenAppsOpen || hiddenAppsLaunchOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
 
@@ -438,6 +443,12 @@ private fun HomeContent(
                         modules = config.modules,
                         onModulesEdit = { edit -> actions.apply { it.applyModules(edit) } },
                         gridColumns = config.drawerColumns,
+                        hiddenRow = if (config.showHiddenRow && ui.hidden.isNotEmpty()) {
+                            {
+                                drawerOpen = false
+                                hiddenAppsLaunchOpen = true
+                            }
+                        } else null,
                     )
                 }
             }
@@ -663,8 +674,32 @@ private fun HomeContent(
         if (advancedOpen) AdvancedOptionsSheet(
             config = config,
             onApply = actions.apply,
-            onHiddenApps = { /* Task 6: the hidden apps picker */ },
+            onHiddenApps = {
+                advancedOpen = false
+                hiddenAppsOpen = true
+            },
             onClose = { advancedOpen = false },
+        )
+        if (hiddenAppsOpen) HiddenAppsSheet(
+            apps = (ui.visible + ui.hidden).sortedBy { it.label.lowercase() },
+            hidden = config.hiddenApps,
+            showRow = config.showHiddenRow,
+            icons = icons,
+            onSave = { keys -> actions.apply { it.setHidden(keys) } },
+            onShowRow = { show -> actions.apply { it.copy(showHiddenRow = show) } },
+            onClose = {
+                hiddenAppsOpen = false
+                advancedOpen = true
+            },
+        )
+        if (hiddenAppsLaunchOpen) HiddenAppsLaunchSheet(
+            apps = ui.hidden,
+            icons = icons,
+            onLaunch = { key, bounds ->
+                hiddenAppsLaunchOpen = false
+                actions.launch(key, bounds)
+            },
+            onClose = { hiddenAppsLaunchOpen = false },
         )
         if (foldersOpen) FolderSettingsScreen(
             look = config.folders,

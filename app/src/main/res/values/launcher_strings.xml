@@ -33,6 +33,9 @@
     <string name="advanced_infinite">Infinite scroll</string>
     <string name="advanced_infinite_hint">Swiping past the last page goes to the first.</string>
     <string name="advanced_hidden">Hidden apps (%d)</string>
+    <string name="hidden_title">Hidden apps</string>
+    <string name="hidden_note">Hidden apps leave the drawer, search and pickers. They are not locked: anyone can open them from here, and apps you have placed on a page or the dock stay there.</string>
+    <string name="hidden_show_row">Show a Hidden apps row in the drawer</string>
     <string name="advanced_gestures">Gestures</string>
     <string name="advanced_swipe_up">Swipe up</string>
     <string name="advanced_swipe_down">Swipe down</string>
