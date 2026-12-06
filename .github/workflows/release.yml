@@ -129,13 +129,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          case "${{ inputs.version_name }}" in
+            *-alpha*) release_icon="🔴" ;;
+            *-beta*) release_icon="🟡" ;;
+            *-rc*) release_icon="🟠" ;;
+            *) release_icon="🟢" ;;
+          esac
           gh release create "${{ inputs.tag_name }}" \
             release/rewind-${{ inputs.version_name }}.apk \
             release/rewind.apk \
             release/rewind-${{ inputs.version_name }}.aab \
             release/SHA256SUMS \
             --target main \
-            --title "Rewind Launcher ${{ inputs.version_name }}" \
+            --title "${release_icon} Rewind Launcher ${{ inputs.version_name }}" \
             --notes-file release/RELEASE-NOTES.md \
             ${{ inputs.prerelease && '--prerelease' || '' }}
 
