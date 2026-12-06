@@ -191,4 +191,31 @@
     <string name="change_icon_none">No icons match</string>
     <string name="icons_retro80">Retro 80s</string>
     <string name="icons_retro90">Retro 90s</string>
+    <string name="settings_backup">Backup &amp; restore</string>
+    <string name="backup_intro">Save your whole setup (pages, dock, modules, folders, icons and settings) to a file, and load one back. Save it to the phone or any cloud app the Save screen offers, such as Google Drive, OneDrive, Dropbox, MEGA, Proton Drive or pCloud.</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_export_hint">Choose where to save the file</string>
+    <string name="backup_import">Import backup</string>
+    <string name="backup_import_hint">You\'ll see what\'s in it before anything changes</string>
+    <string name="backup_undo">Undo last import</string>
+    <string name="backup_undo_hint">Put back the setup you had before it</string>
+    <string name="backup_confirm_title">Replace your setup with this backup?</string>
+    <string name="backup_counting">Checking the backup…</string>
+    <string name="backup_made">Made %1$s</string>
+    <plurals name="backup_pages"><item quantity="one">%d page</item><item quantity="other">%d pages</item></plurals>
+    <plurals name="backup_dock_apps"><item quantity="one">%d dock app</item><item quantity="other">%d dock apps</item></plurals>
+    <plurals name="backup_missing"><item quantity="one">%1$d app isn\'t installed on this phone and will be left out: %2$s</item><item quantity="other">%1$d apps aren\'t installed on this phone and will be left out: %2$s</item></plurals>
+    <string name="backup_replace">Replace my setup</string>
+    <string name="backup_cancel">Cancel</string>
+    <string name="backup_not_a_backup">This isn\'t a Rewind backup.</string>
+    <string name="backup_newer">This backup was made by a newer Rewind. Update Rewind, then import it.</string>
+    <string name="backup_damaged">This backup is damaged and can\'t be used.</string>
+    <string name="backup_too_large">Too large to be a Rewind backup.</string>
+    <string name="backup_unreadable">Couldn\'t read that file.</string>
+    <string name="backup_saved">Backup saved.</string>
+    <string name="backup_save_failed">Couldn\'t save the backup there.</string>
+    <string name="backup_restored">Setup restored.</string>
+    <string name="backup_keep_failed">Couldn\'t keep your current setup, so nothing was changed.</string>
+    <string name="backup_undone">Previous setup restored.</string>
+    <string name="backup_privacy">The backup is plain text: anyone who has the file can see your layout and which apps you use. Rewind never goes online; the file goes only where you save it.</string>
 </resources>

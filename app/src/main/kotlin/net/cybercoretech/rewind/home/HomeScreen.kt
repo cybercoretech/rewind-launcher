@@ -1,5 +1,12 @@
 package net.cybercoretech.rewind.home
 
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import net.cybercoretech.rewind.model.BackupRead
+import net.cybercoretech.rewind.model.BackupSummary
+import net.cybercoretech.rewind.model.backupSummary
+import net.cybercoretech.rewind.settings.BackupScreen
 import net.cybercoretech.rewind.theme.ui.folders.LocalFolderLook
 import net.cybercoretech.rewind.settings.FolderSettingsScreen
 import net.cybercoretech.rewind.settings.FolderOptionsSheet
@@ -123,6 +130,18 @@ class HomeActions(
     val iconPackMatch: (String, AppKey) -> String? = { _, _ -> null },
     /** The packs the theme picker lists (Plain first); blocking, called off the main thread. */
     val themePacks: () -> List<ThemePack> = { listOf(BuiltInPacks.PLAIN) },
+    /** Opens the system Save screen and writes a backup there; the callback gets true (saved), false (failed) or null (cancelled). */
+    val exportBackup: ((Boolean?) -> Unit) -> Unit = {},
+    /** Opens the system Open screen; the callback gets the read file, or nothing if cancelled. */
+    val pickBackup: ((BackupRead) -> Unit) -> Unit = {},
+    /** Counts what a picked backup holds (apps not installed here). */
+    val summarizeBackup: suspend (RewindConfig, String?) -> BackupSummary = { c, created -> c.backupSummary(created) { true } },
+    /** Replaces the setup with a backup's; false if the current setup couldn't be kept (nothing changed). */
+    val importBackup: suspend (RewindConfig) -> Boolean = { false },
+    /** Puts back the setup from before the last import; false if none is kept. */
+    val undoImport: suspend () -> Boolean = { false },
+    /** Whether a setup from before an import is kept. */
+    val canUndoImport: StateFlow<Boolean> = MutableStateFlow(false),
 )
 
 /**
@@ -188,6 +207,10 @@ private fun HomeContent(
     var iconsOpen by remember { mutableStateOf(false) }
     var badgesOpen by remember { mutableStateOf(false) }
     var foldersOpen by remember { mutableStateOf(false) }
+    var backupOpen by remember { mutableStateOf(false) }
+    var backupPicked by remember { mutableStateOf<BackupRead?>(null) }
+    var backupSummary by remember { mutableStateOf<BackupSummary?>(null) }
+    var backupMessage by remember { mutableStateOf<String?>(null) }
     // Long-press a folder → Folder options: (page id, folder id) while its sheet is open.
     var folderOptions by remember { mutableStateOf<Pair<String, String>?>(null) }
     // Long-press an app → Change icon: the app whose picker is open.
@@ -490,6 +513,7 @@ private fun HomeContent(
             onOpenIcons = { iconsOpen = true },
             onOpenBadges = { badgesOpen = true },
             onOpenFolders = { foldersOpen = true },
+            onOpenBackup = { backupOpen = true },
         )
 
         if (themeOpen) ThemePicker(
@@ -552,6 +576,53 @@ private fun HomeContent(
             apps = ui.visible,
             icons = icons,
         )
+
+        if (backupOpen) {
+            val canUndo by actions.canUndoImport.collectAsState()
+            val savedText = stringResource(R.string.backup_saved)
+            val saveFailedText = stringResource(R.string.backup_save_failed)
+            val restoredText = stringResource(R.string.backup_restored)
+            val keepFailedText = stringResource(R.string.backup_keep_failed)
+            val undoneText = stringResource(R.string.backup_undone)
+            BackupScreen(
+                canUndo = canUndo,
+                picked = backupPicked,
+                summary = backupSummary,
+                message = backupMessage,
+                onExport = {
+                    backupMessage = null
+                    actions.exportBackup { saved ->
+                        if (saved != null) backupMessage = if (saved) savedText else saveFailedText
+                    }
+                },
+                onPick = {
+                    backupMessage = null
+                    actions.pickBackup { read ->
+                        backupPicked = read
+                        backupSummary = null
+                        if (read is BackupRead.Ok) scope.launch {
+                            val summary = actions.summarizeBackup(read.config, read.created)
+                            if (backupPicked === read) backupSummary = summary
+                        }
+                    }
+                },
+                onConfirm = {
+                    val read = backupPicked as? BackupRead.Ok
+                    backupPicked = null
+                    backupSummary = null
+                    if (read != null) scope.launch {
+                        val ok = actions.importBackup(read.config)
+                        backupMessage = if (ok) restoredText else keepFailedText
+                    }
+                },
+                onCancelPick = { backupPicked = null; backupSummary = null },
+                onUndo = {
+                    backupMessage = null
+                    scope.launch { if (actions.undoImport()) backupMessage = undoneText }
+                },
+                onClose = { backupOpen = false; backupPicked = null; backupSummary = null; backupMessage = null },
+            )
+        }
 
         if (access != null && onboarding) OnboardingScreen(
             isHomeRoleHeld = access.isHomeRoleHeld,

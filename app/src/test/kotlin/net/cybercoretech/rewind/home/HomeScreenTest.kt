@@ -757,4 +757,15 @@ class HomeScreenTest {
         rule.waitForIdle()
         rule.onAllNodesWithTag("change-icon").assertCountEquals(0)
     }
+
+    @Test fun settingsOpensBackup() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-backup").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("backup-screen").assertExists()
+    }
 }
