@@ -571,4 +571,83 @@ class ThemedIconsTest {
         val t = icons(roles = emptyMap(), external = repo).apply { select(neon, IconChoice.External("some.pack")) }
         assertFalse(t.icon(qKey, 96)!!.hasPixel(SENTINEL))
     }
+
+    // ---- Bare icons (Favourites icons on the List page): no frame or tile ----
+
+    /** Something drawn in the middle 16 px (a single pixel can fall in a scanline gap). */
+    private fun ImageBitmap.drawsNearCentre(): Boolean = (40 until 56).any { y -> (40 until 56).any { x -> Color.alpha(px(x, y)) > 0 } }
+
+    @Test
+    fun bareRewindIconHasNoFrame() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        val framed = t.icon(pKey, 96)!!
+        val bare = t.icon(pKey, 96, bare = true)!!
+        assertFalse(framed.asAndroidBitmap().sameAs(bare.asAndroidBitmap()))
+        assertEquals("nothing drawn near the edge", 0, Color.alpha(bare.px(2, 48)))
+        assertTrue("the glyph is drawn", bare.drawsNearCentre())
+    }
+
+    @Test
+    fun bareUnmatchedAppHasNoFrame() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        val bare = t.icon(qKey, 96, bare = true)!!
+        assertEquals(0, Color.alpha(bare.px(2, 48)))
+        assertTrue(bare.drawsNearCentre())
+        assertFalse("still drawn in the pack's style, not raw", bare.hasPixel(SENTINEL))
+    }
+
+    @Test
+    fun bareAndFramedAreCachedApart() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        val framed = t.icon(pKey, 96)!!
+        val bare = t.icon(pKey, 96, bare = true)!!
+        assertTrue(t.icon(pKey, 96)!!.asAndroidBitmap().sameAs(framed.asAndroidBitmap()))
+        assertTrue(t.icon(pKey, 96, bare = true)!!.asAndroidBitmap().sameAs(bare.asAndroidBitmap()))
+        assertEquals("each drawn once, then served from the cache", 2, systemCalls)
+    }
+
+    @Test
+    fun bareSystemChoiceDrawsTheIconAsIs() {
+        val t = icons().apply { select(neon, IconChoice.System) }
+        assertEquals(SENTINEL, t.icon(pKey, 96, bare = true)!!.px(0, 0))
+    }
+
+    @Test
+    fun bareExternalPackIconFillsTheSquare() {
+        val repo = object : IconPackRepository(ctx) {
+            override fun load(pack: String) = mapOf(("p" to "p.Main") to "pack_phone")
+            override fun drawable(pack: String, name: String): Drawable? = ColorDrawable(Color.MAGENTA).takeIf { name == "pack_phone" }
+        }
+        val t = icons(external = repo).apply { select(neon, IconChoice.External("pack")) }
+        assertEquals(Color.MAGENTA, t.icon(pKey, 96, bare = true)!!.px(1, 1))
+    }
+
+    @Test
+    fun bareCustomRewindGlyphHasNoFrame() {
+        val t = icons()
+        t.select(neon, IconChoice.Rewind, mapOf(qKey to IconOverride(qKey, ICON_REWIND, "phone")))
+        val bare = t.icon(qKey, 96, bare = true)!!
+        assertEquals(0, Color.alpha(bare.px(2, 48)))
+        assertTrue(bare.drawsNearCentre())
+    }
+
+    @Test
+    fun selectDropsBareIconsAndBumpsGeneration() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        t.icon(pKey, 96, bare = true)
+        val before = t.generation.value
+        t.select(phosphor, IconChoice.Rewind)
+        assertTrue(t.generation.value > before)
+        t.icon(pKey, 96, bare = true)
+        assertEquals(2, systemCalls)
+    }
+
+    @Test
+    fun invalidateAlsoDropsBareIcons() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        t.icon(pKey, 96, bare = true)
+        t.invalidate(0L, "p")
+        t.icon(pKey, 96, bare = true)
+        assertEquals(2, systemCalls)
+    }
 }

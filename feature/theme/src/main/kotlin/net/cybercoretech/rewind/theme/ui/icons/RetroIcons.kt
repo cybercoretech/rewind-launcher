@@ -75,17 +75,20 @@ class RetroIcons(private val read: (String) -> String?) {
     private object Missing
 
     /** [glyph]'s drawing for [era] on its tile at [size], or null when the drawing is missing or malformed. */
-    fun art(era: RetroEra, glyph: String, size: Int): Bitmap? {
+    fun art(era: RetroEra, glyph: String, size: Int, bare: Boolean = false): Bitmap? {
         val path = "retro/${era.dir}/$glyph.txt"
         val grid = grids.getOrPut(path) {
             runCatching { parseRetroGrid(read(path)!!, era.palette()) }.getOrNull()
                 ?.takeIf { it.width == era.cells && it.height == era.cells } ?: Missing
         } as? RetroGrid ?: return null
-        return compose(era, grid.pixels, size)
+        return compose(era, grid.pixels, size, bare)
     }
 
-    /** [own] (an app's own icon) in [era]'s style: 80s pixels in the palette, 90s dithered on the beveled tile. */
-    fun treated(era: RetroEra, own: Drawable, size: Int): Bitmap {
+    /**
+     * [own] (an app's own icon) in [era]'s style: 80s pixels in the palette, 90s dithered on the beveled tile.
+     * [bare] (here and in [art]) leaves the tile out: transparent around the drawing.
+     */
+    fun treated(era: RetroEra, own: Drawable, size: Int, bare: Boolean = false): Bitmap {
         val n = if (era == RetroEra.EIGHTIES) era.cells else NINETIES_OWN
         val small = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
         val saved = android.graphics.Rect(own.bounds)
@@ -101,12 +104,12 @@ class RetroIcons(private val read: (String) -> String?) {
             val d = if (era == RetroEra.NINETIES) ((BAYER[(y % 4) * 4 + x % 4] + 0.5f) / 16f - 0.5f) * DITHER_SPREAD else 0f
             cells[(y + offset) * era.cells + x + offset] = nearest(colours, Color.red(p) + d, Color.green(p) + d, Color.blue(p) + d)
         }
-        return compose(era, cells, size)
+        return compose(era, cells, size, bare)
     }
 
-    private fun compose(era: RetroEra, art: IntArray, size: Int): Bitmap {
+    private fun compose(era: RetroEra, art: IntArray, size: Int, bare: Boolean): Bitmap {
         val t = era.cells + 2 * era.pad
-        val tile = IntArray(t * t) { i -> tileColour(era, i % t, i / t, t) }
+        val tile = IntArray(t * t) { i -> if (bare) 0 else tileColour(era, i % t, i / t, t) }
         for (y in 0 until era.cells) for (x in 0 until era.cells) {
             val c = art[y * era.cells + x]
             val at = (y + era.pad) * t + x + era.pad
@@ -121,6 +124,7 @@ class RetroIcons(private val read: (String) -> String?) {
         val edges = IntArray(t + 1) { (it * s.toFloat() / t).roundToInt() }
         for (y in 0 until t) for (x in 0 until t) {
             if (edges[x + 1] == edges[x] || edges[y + 1] == edges[y]) continue
+            if (tile[y * t + x] == 0) continue
             paint.color = tile[y * t + x]
             canvas.drawRect(edges[x].toFloat(), edges[y].toFloat(), edges[x + 1].toFloat(), edges[y + 1].toFloat(), paint)
         }
