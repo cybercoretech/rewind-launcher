@@ -220,9 +220,14 @@ class DockEditTest {
 
     @Test fun iconScaleReachesTheDock() {
         show(listOf("a", "b"))
-        val before = tile("a").fetchSemanticsNode().size.height
+        // The dock slot keeps its size; the icon inside it grows.
+        fun icon() = rule.onNode(
+            androidx.compose.ui.test.hasTestTag("badge-host") and androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(key("a").tileTag())),
+            useUnmergedTree = true,
+        ).fetchSemanticsNode().size.height
+        val before = icon()
         ui = ui.copy(config = ui.config.copy(iconScale = net.cybercoretech.rewind.model.IconScale.XL))
         rule.waitForIdle()
-        assertTrue(tile("a").fetchSemanticsNode().size.height > before)
+        assertTrue("icon grew: $before -> ${icon()}", icon() > before)
     }
 }
