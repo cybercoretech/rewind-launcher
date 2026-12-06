@@ -146,9 +146,10 @@ jobs:
             ${{ inputs.prerelease && '--prerelease' || '' }}
 
       - name: Trigger Cybercore F-Droid refresh
-        if: ${{ secrets.FDROID_DISPATCH_TOKEN != '' }}
         env:
+          FDROID_DISPATCH_TOKEN: ${{ secrets.FDROID_DISPATCH_TOKEN }}
           GH_TOKEN: ${{ secrets.FDROID_DISPATCH_TOKEN }}
+        if: ${{ env.FDROID_DISPATCH_TOKEN != '' }}
         run: |
           set -euo pipefail
           gh api repos/cybercoretech/fdroid/dispatches \
