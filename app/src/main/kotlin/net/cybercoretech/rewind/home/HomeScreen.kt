@@ -73,6 +73,7 @@ import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.Side
+import net.cybercoretech.rewind.model.GestureAction
 import net.cybercoretech.rewind.model.addFavourite
 import net.cybercoretech.rewind.model.dockFull
 import net.cybercoretech.rewind.model.firstFreeCell
@@ -88,6 +89,8 @@ import net.cybercoretech.rewind.pages.HomeUiState
 import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.pages.PageHost
 import net.cybercoretech.rewind.pages.animateToHome
+import net.cybercoretech.rewind.pages.realPage
+import net.cybercoretech.rewind.pages.realSettledPage
 import net.cybercoretech.rewind.pages.drawer.AppDrawer
 import net.cybercoretech.rewind.model.applyModules
 import net.cybercoretech.rewind.pages.grid.GridEditEvent
@@ -149,6 +152,8 @@ class HomeActions(
     val undoImport: suspend () -> Boolean = { false },
     /** Whether a setup from before an import is kept. */
     val canUndoImport: StateFlow<Boolean> = MutableStateFlow(false),
+    /** Opens the system notification shade; returns false when the platform rejects the request. */
+    val openShade: () -> Boolean = { false },
 )
 
 /**
@@ -199,6 +204,8 @@ private fun HomeContent(
     val config = ui.config
     val onboarding = access != null && !config.onboarded
     val pager = rememberPageHostState(config)
+    val realPage = pager.realPage(config.pages.size)
+    val realSettledPage = pager.realSettledPage(config.pages.size)
     val latestConfig by rememberUpdatedState(config)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -244,11 +251,11 @@ private fun HomeContent(
     BackHandler(enabled = !overlayOpen) { }
 
     // A picker belongs to one page: once the pager has settled elsewhere it is stale.
-    LaunchedEffect(pager.settledPage) {
+    LaunchedEffect(realSettledPage) {
         val id = pickerPageId
-        if (id != null && latestConfig.pages.indexOfFirst { it.id == id } != pager.settledPage) pickerPageId = null
+        if (id != null && latestConfig.pages.indexOfFirst { it.id == id } != realSettledPage) pickerPageId = null
         val folderId = folderAddPageId
-        if (folderId != null && latestConfig.pages.indexOfFirst { it.id == folderId } != pager.settledPage) folderAddPageId = null
+        if (folderId != null && latestConfig.pages.indexOfFirst { it.id == folderId } != realSettledPage) folderAddPageId = null
     }
 
     // A page that went away (or is no longer a grid) takes its sheet and picker with it.
@@ -308,6 +315,15 @@ private fun HomeContent(
         drawerOpen = true
     }
 
+    fun performSwipe(action: GestureAction) {
+        when (action) {
+            GestureAction.DRAWER -> openDrawer(search = false)
+            GestureAction.SEARCH -> openDrawer(search = true)
+            GestureAction.NOTIFICATIONS -> actions.openShade()
+            GestureAction.NOTHING -> Unit
+        }
+    }
+
     CompositionLocalProvider(LocalHomeScale provides HomeScale(config.iconScale.factor, config.labelScale.factor)) {
     Box(modifier.fillMaxSize().testTag("home-root").packBackdrop(RewindTheme.current)) {
         PageHost(
@@ -316,8 +332,8 @@ private fun HomeContent(
             icons = icons,
             onLaunch = actions.launch,
             onDismissNotice = actions.dismissNotice,
-            onSwipeUp = { openDrawer(search = false) },
-            onSwipeDown = { openDrawer(search = true) },
+            onSwipeUp = { performSwipe(config.swipeUp) },
+            onSwipeDown = { performSwipe(config.swipeDown) },
             swipeEnabled = !overlayOpen,
             pagingEnabled = !overlayOpen,
             onMoveDock = { from, to -> edit { it.moveInDock(from, to) } },
@@ -349,7 +365,7 @@ private fun HomeContent(
                     onMoveFavourite = { from, to -> edit { it.moveFavourite(page.id, from, to) } },
                     onDismissPreview = actions.dismissPreview,
                     onOverlayChange = { pageOverlay(page.id, it) },
-                    active = page.id == config.pages.getOrNull(pager.currentPage)?.id,
+                    active = page.id == config.pages.getOrNull(realPage)?.id,
                     icons = icons,
                     showIcons = config.listIcons,
                 )
@@ -374,7 +390,7 @@ private fun HomeContent(
                     locked = config.layoutLocked,
                     onUnlock = ::unlock,
                     icons = icons,
-                    active = pager.settledPage == config.pages.indexOfFirst { it.id == page.id },
+                    active = realSettledPage == config.pages.indexOfFirst { it.id == page.id },
                     closeFolderSignal = closeFolderSignal,
                     pickerApps = ui.visible,
                     pickerOpen = pickerPageId == page.id,
@@ -428,7 +444,7 @@ private fun HomeContent(
         }
 
         drawerMenuKey?.let { key ->
-            val current = config.pages.getOrNull(pager.currentPage)
+            val current = config.pages.getOrNull(realPage)
             val currentGrid = current?.takeIf { it.content is GridContent }
             // Favourites go to the page you are on if it is a list, else the home list, else the first list.
             val favouritePage = listOfNotNull(current, config.pages.firstOrNull { it.id == config.homePageId })
