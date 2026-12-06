@@ -48,7 +48,7 @@ const searchItems = [
         {links.slice(3).map((link) => (
           <a href={link.href} role="menuitem">
             <svg class="nav-glyph" aria-hidden="true"><use href={`/assets/svg/icons.svg#${link.icon}`} /></svg>
-            <span><strong>{link.label}</strong><small>{link.label === "Privacy" ? "Local-only by design" : "Install the alpha preview"}</small></span>
+            <span><strong>{link.label}</strong><small>{link.label === "Privacy" ? "Local-only by design" : "Install the stable release"}</small></span>
           </a>
         ))}
       </div>
