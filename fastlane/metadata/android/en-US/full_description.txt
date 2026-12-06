@@ -1,0 +1,16 @@
+Rewind is a private, offline Android launcher with a retro look and modern control.
+
+Features:
+
+* Mixed List, Grid and Modules pages with a one-handed home screen
+* Plain, Phosphor, Neon Grid and Beveled theme packs
+* 85 original glyphs plus Retro 80s and Retro 90s pixel icon styles
+* System icons and installed icon-pack support
+* Folders with custom shape, colour, opacity, effects and sorting
+* A drawer with A-Z list, grid and personal Modules categories
+* Notification badges with themed, custom and retro styles
+* Desktop grid, drawer columns and dock layout controls
+* Layout lock, icon and label sizing, hidden apps, gestures and infinite scrolling
+* Backup and restore to local storage or a cloud provider
+
+Rewind does not request INTERNET permission, show ads, use trackers or require an account.
