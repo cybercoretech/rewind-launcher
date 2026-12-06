@@ -30,6 +30,19 @@ fun interface IconLoader {
     /** Lets go of whatever [preview] loaders kept; called when the icon chooser closes. */
     fun endPreviews() {}
 
+    /**
+     * A loader for bare icons, without the pack's frame or a retro tile (the List page's favourites). By default this
+     * loader's own icons; either way no faint tile is drawn behind them.
+     */
+    fun bare(): IconLoader {
+        val inner = this
+        return object : IconLoader {
+            override fun load(key: AppKey, sizePx: Int): ImageBitmap? = inner.load(key, sizePx)
+            override val generation: StateFlow<Int> get() = inner.generation
+            override val drawsOwnTile: Boolean get() = true
+        }
+    }
+
     companion object {
         /** Draws nothing: the tile shows its empty rounded background. */
         val None = IconLoader { _, _ -> null }
