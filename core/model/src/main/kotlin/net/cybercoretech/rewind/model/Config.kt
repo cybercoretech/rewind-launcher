@@ -28,6 +28,8 @@ data class RewindConfig(
     val favouritesLimit: Int = 12,
     val scrollerSide: Side = Side.RIGHT,
     val showGridLabels: Boolean = true,
+    /** Each favourite on the List page shows its bare icon before its name (Settings → Layout → Favourites icons). */
+    val listIcons: Boolean = true,
     /** False until first-run onboarding is finished or skipped; old files without the field decode as false. */
     val onboarded: Boolean = false,
     val packId: String = "neon-grid",

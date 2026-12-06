@@ -59,6 +59,7 @@
     <string name="overlay_close">Close</string>
     <string name="settings_favourites_limit">Favourites limit</string>
     <string name="settings_layout">Layout</string>
+    <string name="settings_list_icons">Favourites icons</string>
     <string name="settings_folders">Folders</string>
     <string name="settings_folders_summary">%1$s · %2$s · %3$d%%</string>
     <string name="settings_folders_blur_needs_12">Needs Android 12</string>

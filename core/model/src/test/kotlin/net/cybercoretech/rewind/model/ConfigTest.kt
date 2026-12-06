@@ -204,4 +204,15 @@ class ConfigTest {
         assertNotNull(error)
         assertTrue(error!!, error.contains("Modules page"))
     }
+
+    @Test fun oldFileLoadsWithListIconsOn() {
+        val old = """{"schema":1,"pages":[{"id":"p1","content":{"type":"list","favourites":[]}}],"homePageId":"p1","dock":[]}"""
+        assertEquals(true, RewindJson.decodeFromString(RewindConfig.serializer(), old).listIcons)
+    }
+
+    @Test fun listIconsRoundTrips() {
+        val cfg = defaultConfig(emptyList()).copy(listIcons = false)
+        val text = RewindJson.encodeToString(RewindConfig.serializer(), cfg)
+        assertEquals(false, RewindJson.decodeFromString(RewindConfig.serializer(), text).listIcons)
+    }
 }

@@ -356,6 +356,16 @@ class HomeScreenTest {
 
     // ---- settings reach the pages ----
 
+    @Test fun listPageShowsIconsUnlessSwitchedOff() {
+        show(RewindConfig(pages = listOf(listPage), homePageId = "l"))
+        rule.onAllNodesWithTag("row-icon", useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test fun listIconsSwitchedOffHidesThem() {
+        show(RewindConfig(pages = listOf(listPage), homePageId = "l", listIcons = false))
+        rule.onAllNodesWithTag("row-icon", useUnmergedTree = true).assertCountEquals(0)
+    }
+
     @Test fun gridLabelsSettingHidesLabelsOnGridPages() {
         show(gridHome().copy(showGridLabels = false))
         rule.onAllNodesWithTag(key("phone").tileTag()).assertCountEquals(1)
