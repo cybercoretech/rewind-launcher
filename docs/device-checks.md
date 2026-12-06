@@ -148,3 +148,14 @@ Each item: `[S25] [Ultra]`. Settings → Icons.
 - [ ] [ ] Pixels have hard edges in the dock, drawer and pages, at every icon size.
 - [ ] [ ] Switching the theme pack doesn't change the retro icons' colours.
 - [ ] [ ] Change icon → Retro 80s / Retro 90s gives one app that drawing under any style.
+
+## Backup & restore
+
+Each item: `[S25]`. Settings → Backup & restore.
+
+- [ ] Export opens the system Save screen; saving to Downloads shows "Backup saved." and the file is there.
+- [ ] Export to one cloud app (Google Drive, OneDrive, Dropbox, MEGA, Proton Drive or pCloud) works the same way.
+- [ ] Import shows the summary (date, pages, dock apps, apps not installed) and changes nothing until Replace my setup.
+- [ ] After Replace, the home screen matches the backup; Undo last import puts the previous setup back.
+- [ ] A file that isn't a backup is refused with "This isn't a Rewind backup." and nothing changes.
+- [ ] Pressing Home while Backup & restore is open closes it.

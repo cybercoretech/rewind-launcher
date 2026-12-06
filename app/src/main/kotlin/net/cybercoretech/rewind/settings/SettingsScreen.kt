@@ -75,6 +75,7 @@ fun SettingsScreen(
     onOpenIcons: () -> Unit = {},
     onOpenBadges: () -> Unit = {},
     onOpenFolders: () -> Unit = {},
+    onOpenBackup: () -> Unit = {},
 ) {
     BackHandler(onBack = onClose)
     Column(
@@ -118,6 +119,7 @@ fun SettingsScreen(
         ValueRow(R.string.settings_icons, "settings-icons", iconsLabel(config.iconChoice, installedIconPacks), onOpenIcons)
         ValueRow(R.string.settings_badges, "settings-badges", badgesSummary(config.badges), onOpenBadges)
         ValueRow(R.string.settings_folders, "settings-folders", foldersSummary(config.folders), onOpenFolders)
+        ValueRow(R.string.settings_backup, "settings-backup", "", onOpenBackup)
         SwitchRow(R.string.settings_reduce_motion, "settings-reduce-motion", config.reducedMotion) { on -> onApply { it.copy(reducedMotion = on) } }
         SwitchRow(R.string.settings_plain_font, "settings-plain-font", config.plainFont) { on -> onApply { it.copy(plainFont = on) } }
         if (isListenerEnabled != null && onOpenListenerSettings != null) {

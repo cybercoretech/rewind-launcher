@@ -757,4 +757,23 @@ class HomeScreenTest {
         rule.waitForIdle()
         rule.onAllNodesWithTag("change-icon").assertCountEquals(0)
     }
+
+    @Test fun settingsOpensBackup() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-backup").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("backup-screen").assertExists()
+    }
+
+    @Test fun homePressedClosesBackup() {
+        settingsOpensBackup()
+        home.tryEmit(Unit)
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("backup-screen").assertCountEquals(0)
+        rule.onAllNodesWithTag("settings-screen").assertCountEquals(0)
+    }
 }

@@ -1,5 +1,10 @@
 package net.cybercoretech.rewind
 
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import net.cybercoretech.rewind.model.BackupRead
+import net.cybercoretech.rewind.settings.BACKUP_UNREADABLE
+import net.cybercoretech.rewind.settings.readBackup
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -57,6 +62,32 @@ class MainActivity : ComponentActivity() {
         roleAnswered = null
     }
 
+    /** Gets the export result; set only while the Save screen is open. A recreated activity loses it, so nothing is written then. */
+    private var exported: ((Boolean?) -> Unit)? = null
+    private val exportLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val done = exported ?: return@registerForActivityResult
+        exported = null
+        if (uri == null) return@registerForActivityResult done(null)
+        lifecycleScope.launch {
+            val text = viewModel.exportText(LocalDateTime.now().format(BACKUP_STAMP), appVersion())
+            val saved = text != null && withContext(Dispatchers.IO) {
+                runCatching { contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } != null }.getOrDefault(false)
+            }
+            done(saved)
+        }
+    }
+
+    /** Gets the picked backup; set only while the Open screen is open. */
+    private var picked: ((BackupRead) -> Unit)? = null
+    private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val done = picked ?: return@registerForActivityResult
+        picked = null
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch { done(withContext(Dispatchers.IO) { readBackup({ contentResolver.openInputStream(uri) }) }) }
+    }
+
+    private fun appVersion(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private val viewModel: HomeViewModel by viewModels {
         object : ViewModelProvider.Factory {
@@ -113,6 +144,19 @@ class MainActivity : ComponentActivity() {
                     iconPackIcons = packIndex::names,
                     iconPackMatch = packIndex::match,
                     themePacks = { PackCatalog(assetReader(applicationContext)).all() },
+                    exportBackup = { done ->
+                        exported = done
+                        val name = "rewind-backup-${LocalDateTime.now().format(BACKUP_FILE_STAMP)}.json"
+                        if (runCatching { exportLauncher.launch(name) }.isFailure) { exported = null; done(false) }
+                    },
+                    pickBackup = { done ->
+                        picked = done
+                        if (runCatching { importLauncher.launch(arrayOf("*/*")) }.isFailure) { picked = null; done(BackupRead.Damaged(BACKUP_UNREADABLE)) }
+                    },
+                    summarizeBackup = viewModel::summarize,
+                    importBackup = viewModel::importConfig,
+                    undoImport = viewModel::undoImport,
+                    canUndoImport = viewModel.canUndoImport,
                 )
             }
             // The window shows the system wallpaper; HomeScreen puts a subtle scrim over it.
@@ -154,3 +198,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+private val BACKUP_STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
+private val BACKUP_FILE_STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm")

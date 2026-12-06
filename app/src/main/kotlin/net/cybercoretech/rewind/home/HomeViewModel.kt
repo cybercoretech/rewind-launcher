@@ -1,5 +1,9 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.catalog.resolveStale
+import net.cybercoretech.rewind.model.BackupSummary
+import net.cybercoretech.rewind.model.backupSummary
+import net.cybercoretech.rewind.model.encodeBackup
 import android.graphics.Rect
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -75,6 +79,10 @@ class HomeViewModel(
     private val _state = MutableStateFlow<HomeUiState?>(null)
     val state: StateFlow<HomeUiState?> = _state
 
+    private val _canUndoImport = MutableStateFlow(false)
+    /** True while the setup from before the last import is kept. */
+    val canUndoImport: StateFlow<Boolean> = _canUndoImport
+
     private val _catalogEvents = MutableSharedFlow<CatalogEvent>(extraBufferCapacity = Int.MAX_VALUE)
 
     /** Every catalog event as it arrives (even before the first load); the themed icon cache drops what it makes stale. */
@@ -143,6 +151,7 @@ class HomeViewModel(
             }.let { it.copy(pack = packs(it.config.packId)) }
         }
         persist = loaded.persist
+        _canUndoImport.value = withContext(io) { store.kept() != null }
         otherNotice = loaded.notice
         packId = loaded.config.packId
         loaded.pack?.let(::takePack)
@@ -224,6 +233,59 @@ class HomeViewModel(
         publish(next)
         save(next)
     }
+
+    /**
+     * Replaces the setup with [config] from a backup. The setup in use is kept first for [undoImport]; if that fails
+     * nothing changes and this returns false. Apps not installed here are left out and renamed ones remapped at once,
+     * as a cold start would. An explicit replace may write over an unreadable config file.
+     */
+    suspend fun importConfig(config: RewindConfig): Boolean {
+        val current = _state.value ?: return false
+        val state = catalogState
+        val ok = withContext(io) {
+            try {
+                store.keep(current.config)
+                true
+            } catch (e: Exception) {
+                Log.w(TAG, "Keeping the setup before an import failed", e)
+                false
+            }
+        }
+        if (!ok) return false
+        val cleaned = withContext(io) {
+            config.resolveStale(state).pruneUninstalled(state) { pkg, user -> installed.isInstalled(pkg, user) }
+        }
+        persist = true
+        publish(cleaned)
+        save(cleaned)
+        _canUndoImport.value = true
+        return true
+    }
+
+    /** Puts back the setup kept by the last [importConfig]; false if none is kept. */
+    suspend fun undoImport(): Boolean {
+        val kept = withContext(io) { store.kept() }
+        if (kept == null) {
+            _canUndoImport.value = false
+            return false
+        }
+        publish(kept)
+        save(kept)
+        withContext(io) { runCatching { store.dropKept() } }
+        _canUndoImport.value = false
+        return true
+    }
+
+    /** What [config] from a backup holds; an app counts as installed if the catalog lists it or the system has its package. */
+    suspend fun summarize(config: RewindConfig, created: String?): BackupSummary {
+        val state = catalogState
+        return withContext(io) {
+            config.backupSummary(created) { it in state.entries || installed.isInstalled(it.packageName, it.userSerial) }
+        }
+    }
+
+    /** The backup file of the setup shown now, or null before it has loaded. */
+    fun exportText(created: String, app: String): String? = _state.value?.config?.let { encodeBackup(it, created, app) }
 
     fun launch(key: AppKey, bounds: Rect?) = launcher.launch(key, bounds)
 

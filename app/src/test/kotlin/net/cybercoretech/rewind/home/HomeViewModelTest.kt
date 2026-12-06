@@ -1,5 +1,9 @@
 package net.cybercoretech.rewind.home
 
+import org.junit.Assert.assertFalse
+import kotlinx.coroutines.test.advanceUntilIdle
+import net.cybercoretech.rewind.model.decodeBackup
+import net.cybercoretech.rewind.model.BackupRead
 import android.graphics.Rect
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -289,5 +293,75 @@ class HomeViewModelTest {
         assertTrue(notice, notice.startsWith(CORRUPT_NOTICE))
         assertTrue(notice, notice.endsWith("Theme \"neon-grid\" couldn't be loaded, so Plain is used."))
         assertTrue(notice, notice.contains("$CORRUPT_NOTICE Theme"))
+    }
+
+    // ---- import and undo ----
+
+    private val camera = AppKey("com.camera", "Main", 0)
+
+    private suspend fun TestScope.started(): HomeViewModel {
+        installed += "com.dialer" to 0L
+        installed += "com.sms" to 0L
+        store.save(defaultConfig(listOf(dialer, sms)))
+        val vm = vm()
+        runCurrent()
+        events.emit(CatalogEvent.Snapshot(0, ProfileKind.PERSONAL, listOf(entry(dialer, "Phone"), entry(sms, "Messages"))))
+        advanceUntilIdle()
+        return vm
+    }
+
+    @Test fun importReplacesAndKeepsTheOld() = scope.runTest {
+        val vm = started()
+        val old = vm.state.value!!.config
+        val imported = old.copy(favouritesLimit = 7, dock = listOf(sms))
+        assertTrue(vm.importConfig(imported))
+        runCurrent()
+        assertEquals(imported, vm.state.value!!.config)
+        assertEquals(imported, loaded())
+        assertEquals(old, store.kept())
+        assertTrue(vm.canUndoImport.value)
+    }
+
+    @Test fun undoRestoresTheKeptSetup() = scope.runTest {
+        val vm = started()
+        val old = vm.state.value!!.config
+        vm.importConfig(old.copy(favouritesLimit = 7))
+        runCurrent()
+        assertTrue(vm.undoImport())
+        runCurrent()
+        assertEquals(old, vm.state.value!!.config)
+        assertEquals(old, loaded())
+        assertFalse(vm.canUndoImport.value)
+        assertFalse(vm.undoImport())
+    }
+
+    @Test fun importAbortsWhenKeepFails() = scope.runTest {
+        store = ConfigStore(tmp.newFolder("ro"), keeper = { _, _ -> throw java.io.IOException("read-only") })
+        val vm = started()
+        val old = vm.state.value!!.config
+        assertFalse(vm.importConfig(old.copy(favouritesLimit = 7)))
+        runCurrent()
+        assertEquals(old, vm.state.value!!.config)
+        assertFalse(vm.canUndoImport.value)
+    }
+
+    @Test fun importLeavesOutMissingApps() = scope.runTest {
+        val vm = started()
+        vm.importConfig(vm.state.value!!.config.copy(dock = listOf(dialer, camera)))
+        runCurrent()
+        assertEquals(listOf(dialer), vm.state.value!!.config.dock)
+    }
+
+    @Test fun summaryNamesMissingApps() = scope.runTest {
+        val vm = started()
+        val s = vm.summarize(vm.state.value!!.config.copy(dock = listOf(dialer, camera)), "t")
+        assertEquals(listOf(camera), s.missing)
+    }
+
+    @Test fun exportTextIsTheShownConfig() = scope.runTest {
+        val vm = started()
+        vm.apply { it.copy(favouritesLimit = 9) }
+        val read = decodeBackup(vm.exportText("2026-12-05T18:30", "1.0")!!)
+        assertEquals(9, (read as BackupRead.Ok).config.favouritesLimit)
     }
 }
