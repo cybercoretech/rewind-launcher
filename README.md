@@ -14,7 +14,7 @@
 
 - 📃 **Mixed pages:** a one-handed **List** page with a big clock and your favourites, and free-placement **Grid** pages. Every page picks its own layout.
 - 🕹️ **Four theme packs:** Plain, Phosphor (green CRT), Neon Grid (synthwave) and Beveled (90s desktop). Each pack changes colours, fonts, panels, page dots, backdrop and icon frames together.
-- 🧩 **Icons your way:** Rewind's own glyphs, the Retro 80s and 90s pixel packs, the system's icons, or any installed icon pack. You can also change the icon of a single app.
+- 🧩 **Icons your way:** 85 original glyphs, and every app is themed: a glyph by what the app does, or else its one-colour icon or a two-tone version in the pack's colours. Or pick the Retro 80s and 90s pixel packs, the system's icons, or any installed icon pack. You can also change the icon of a single app.
 - 📁 **Folders with style:** eight looks, plus per-folder colour, shape, cover mode, A–Z sorting and hidden labels.
 - 🗄️ **A drawer three ways:** an A–Z list with a wave scroller, a grid, or **Modules**, your own categories of apps.
 - 🔴 **Notification badges:** dots or counts in the theme's style, Heat up, your own colour and shape, or retro LED digits.
@@ -26,11 +26,14 @@ All themes and icons are original styles inspired by an era. None copies a real 
 
 ## 🛣️ On the way
 
-1. 🗂️ **Modules page:** a page right after the favourites, with module names (AI, Development, Music …) down the left side and their apps beside them.
-2. 🎯 **Favourites icons:** the List page shows each favourite's icon, without its frame, before its name.
-3. ✏️ **Rename and Change icon** for apps and folders on Grid pages.
-4. ⚙️ **Advanced options and Rewind Labs:** layout lock, icon and label size, hidden apps, gestures, infinite scroll, and an opt-in Labs corner for experiments.
-5. ⏱️ **Automatic backups** to a folder you choose.
+✅ **Glyph coverage** is done: 85 original glyphs and every app themed in every pack.
+
+1. 🧩 **Pixel glyph designer:** draw your own glyphs on a 16, 24 or 32 grid, starting from any of Rewind's, with live previews in every pack (first in Rewind Labs).
+2. 🗂️ **Modules page:** a page right after the favourites, with module names (AI, Development, Music …) down the left side and their apps beside them.
+3. 🎯 **Favourites icons:** the List page shows each favourite's icon, without its frame, before its name.
+4. ✏️ **Rename and Change icon** for apps and folders on Grid pages.
+5. ⚙️ **Advanced options and Rewind Labs:** layout lock, icon and label size, hidden apps, gestures, infinite scroll, and an opt-in Labs corner for experiments.
+6. ⏱️ **Automatic backups** to a folder you choose.
 
 Further out: Widget board and Showcase pages, more theme packs (Memphis, Y2K Chrome, VHS, Arcade, LCD Pocket, Mall Rat), a retro widget pack, sound packs and live wallpapers.
 
@@ -146,9 +149,13 @@ TalkBack reads "Messages, 7 notifications". Badges never need the internet: coun
 
 Settings, Icons picks one of these sources:
 
-- **Rewind:** 20 original glyphs (phone, camera, browser, ...) tinted by the pack inside the pack's frame. An app is matched by its exact component, then its package, then the role it plays (the default dialer, camera, browser ...). Apps with no glyph show their own icon inside the frame.
+- **Rewind:** 85 original glyphs, shared by kind of app (phone, browser, AI, terminal, bank ...), tinted by the pack inside the pack's frame. An app is matched by Rewind's list of 600+ apps, then the role it plays (the default dialer, camera, browser ...), then the category it declares (game, video, social ...). An app with no match shows its one-colour icon drawn like a glyph, or else a two-tone version of its icon in the pack's colours.
 - **System:** each app's own icon, with no pack frame, only a faint tile behind it.
 - **Icon pack:** any installed ADW/Nova-style icon pack. Anything the pack lacks falls back to the Rewind rule.
+
+<p align="center"><img src="docs/screenshots/icons/glyph-sheet.png" width="520" alt="All 85 Rewind glyphs in the Neon Grid colours"></p>
+
+In Change icon the glyphs are grouped under headings (People, Office, AI and search, Safety ...); searching shows matches without the headings.
 
 Each choice shows up to five of your own apps (dock first, then the home page) drawn the way it would draw them, so you can compare before you pick. Nothing changes on the home screen until you tap a row.
 
@@ -159,9 +166,9 @@ Two built-in styles in Settings → Icons, in their own fixed colours under ever
 - **Retro 80s:** chunky 16×16 pixel icons in a 16-colour palette on black tiles.
 - **Retro 90s:** 32×32 icons on grey beveled tiles with outlines and dithered shading.
 
-Both draw the same 20 kinds of apps as Rewind's glyphs; every other app's own icon is put in the era's style (80s pixels in the palette, 90s dithered on the tile). They're also sources in Change icon. All the art is original, written as character grids in `feature/theme/src/main/assets/retro/`.
+Both draw the same 85 kinds of apps as Rewind's glyphs; every other app's own icon is put in the era's style (80s pixels in the palette, 90s dithered on the tile). They're also sources in Change icon. All the art is original, written as character grids in `feature/theme/src/main/assets/retro/`.
 
-<p align="center"><img src="docs/screenshots/icons/retro-packs.png" width="520" alt="Retro 80s and 90s: the 20 drawings each, then three apps without one"></p>
+<p align="center"><img src="docs/screenshots/icons/retro-packs.png" width="520" alt="Retro 80s and 90s: the 85 drawings each, then three apps without one"></p>
 <p align="center"><img src="docs/screenshots/s25/retro80.png" width="200" alt="Retro 80s icons on the S25"> <img src="docs/screenshots/s25/retro90.png" width="200" alt="Retro 90s icons on the S25"></p>
 
 ### 🎭 Change icon

@@ -159,3 +159,11 @@ Each item: `[S25]`. Settings → Backup & restore.
 - [ ] After Replace, the home screen matches the backup; Undo last import puts the previous setup back.
 - [ ] A file that isn't a backup is refused with "This isn't a Rewind backup." and nothing changes.
 - [ ] Pressing Home while Backup & restore is open closes it.
+
+## Glyph coverage
+
+- [ ] In each of the four packs, every home and drawer app shows a themed icon (no untreated app icon, the dock's Gallery included).
+- [ ] All gallery apps share the gallery glyph, and all browser apps share the browser glyph.
+- [ ] An app with no list entry shows its one-colour icon drawn like a glyph, or a two-tone icon in the pack's colours.
+- [ ] Retro 80s and 90s show art for the new glyphs (AI, terminal, bank, games ...).
+- [ ] Change icon → Rewind shows group headings with an empty search, and none while searching.
