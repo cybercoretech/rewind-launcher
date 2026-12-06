@@ -43,6 +43,7 @@
 - `val RewindConfig.hasModulesPage: Boolean`
 - `fun RewindConfig.withModulesPage(): RewindConfig`: unchanged when `modulesPageAdded`; otherwise inserts `Page(ItemIds.new(), ModulesContent)` (unless one exists) and sets `modulesPageAdded = true`
 - `RewindConfig.modulesPageAdded: Boolean = false`
+- `RewindConfig.modulesPageSelected: String? = null` (`@EncodeDefault(NEVER)`), the saved selected module
 
 - [ ] **Step 1: Failing tests.**
   - PageOpsTest:
@@ -60,6 +61,7 @@
   - HomeViewModelTest:
     - `startAddsTheModulesPageOnceAndSaves`: the saved file has the page and `"modulesPageAdded":true`
     - `importAddsTheModulesPageToAnOldBackup`
+    - `modulesPageSurvivesARestart`: apply an AddApps edit and a selection, then build a new view model on the same store; the page, the module's apps and the selection are all back
 - [ ] **Step 2: Run.** `./gradlew :core:model:test :app:testDebugUnitTest --tests '*HomeViewModelTest'`. Expected: compile FAIL (`ModulesContent` is unresolved).
 - [ ] **Step 3: Implement** the Produces list.
   - `addPage(MODULES, after)` returns `this` when `hasModulesPage`.
@@ -109,7 +111,8 @@
     modules: ModulesConfig, visible: List<AppEntry>, icons: IconLoader,
     onLaunch: (AppKey, Rect?) -> Unit, onEdit: (ModulesEdit) -> Unit,
     onChangeIcon: (AppKey) -> Unit, onLongPressEmpty: () -> Unit,
-    onOverlayChange: (Boolean) -> Unit, showLabels: Boolean = true,
+    onOverlayChange: (Boolean) -> Unit, selected: String?, onSelect: (String) -> Unit,
+    showLabels: Boolean = true,
     modifier: Modifier = Modifier,
 )
 ```
@@ -144,7 +147,7 @@
 - [ ] **Step 2: Run** `./gradlew :feature:pages:testDebugUnitTest --tests '*ModulesPageTest'`. Expected: FAIL (unresolved).
 - [ ] **Step 3: Implement.**
   - A `Row`: on the left, a `LazyColumn` about 38% wide (glyph tile + name per module, accent highlight on the selected one, then **+ New**). On the right, a `LazyVerticalGrid(GridCells.Adaptive(76.dp))` with full-span section headings and a final Add apps tile.
-  - Selection uses `rememberSaveable` and `selectedOrFirst`.
+  - The selection is hoisted: the page shows `modules.selectedOrFirst(selected)` and calls `onSelect(id)` on a tap. Home saves it in `modulesPageSelected`.
   - Overlays reuse `ModulesOverlays`. `onOverlayChange(state.isOpen)` lets the pager stop while a sheet is open.
   - Vertical scroll only. Horizontal drags are left to the pager (no `swallowHorizontalDrags` on the page body).
 - [ ] **Step 4: Run** the same, then `./gradlew :feature:pages:testDebugUnitTest`. Expected: PASS. The drawer's own tests stay green.
@@ -153,7 +156,7 @@
 ### Task 4: Home wiring and This page
 
 **Files:**
-- Modify: `app/.../home/HomeScreen.kt`. Add an `is ModulesContent -> ModulesPage(…)` branch with `onEdit = { e -> actions.apply { it.applyModules(e) } }`, `onChangeIcon = { changeIconFor = it }`, `onLongPressEmpty = { sheetPageId = page.id }` and `onOverlayChange = { pageOverlay(page.id, it) }`.
+- Modify: `app/.../home/HomeScreen.kt`. Add an `is ModulesContent -> ModulesPage(…)` branch with `onEdit = { e -> actions.apply { it.applyModules(e) } }`, `onChangeIcon = { changeIconFor = it }`, `onLongPressEmpty = { sheetPageId = page.id }`, `selected = config.modulesPageSelected`, `onSelect = { id -> actions.apply { it.copy(modulesPageSelected = id) } }` and `onOverlayChange = { pageOverlay(page.id, it) }`.
 - Modify: `app/.../home/PageEditSheet.kt`.
   - On a Modules page there's no convert row, and Add page adds `PageType.GRID`.
   - On List or Grid pages with `!config.hasModulesPage`, add the row "Add Modules page" (`sheet-add-modules`), which calls `addPage(MODULES, after = pageId)`.
@@ -171,6 +174,7 @@
     - `modulesPageShowsAfterTheListPage`
     - `editOnThePageShowsInTheDrawer`: add an app on the page, open the Modules drawer, the row is there
     - `swipeUpOnModulesPageOpensTheDrawer`
+    - `selectingAModuleIsSaved`: tap a tab, and the config holds `modulesPageSelected`
 - [ ] **Step 2: Run** `./gradlew :app:testDebugUnitTest --tests '*PageEditSheetTest' --tests '*HomeModulesTest'`. Expected: FAIL.
 - [ ] **Step 3: Implement** the wiring above.
 - [ ] **Step 4: Run** the same, then record the goldens with `./gradlew :app:recordRoborazziDebug --tests '*ModulesPageScreenshotTest'` and look at each one. Then run `./gradlew :core:model:test :feature:pages:testDebugUnitTest :feature:theme:testDebugUnitTest :app:testDebugUnitTest`. Expected: PASS.
@@ -188,6 +192,7 @@
   - Add Modules page brings it back.
   - An app added on the page shows in the drawer.
   - Paging and swipe up work.
+  - After a reboot, the page, its modules and apps, and the selected module are all unchanged.
   - TalkBack reads the tabs.
 - [ ] **Step 3: CI.** Run `./gradlew assembleDebug testDebugUnitTest :core:model:test :core:data:test lint assembleRelease`, then `tools/privacy-gate.sh apk` on both APKs. Expected: BUILD SUCCESSFUL, both gates exit 0.
 - [ ] **Step 4: S25 (`RFGL93GWEPV`).**

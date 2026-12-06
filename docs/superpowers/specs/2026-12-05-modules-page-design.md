@@ -43,7 +43,7 @@ The owner wants their modules (AI, Development, Music …) one swipe from the fa
   - New installs go through the same step: `defaultConfig` stays List (home) + Grid, and start-up adds the Modules page between them. Tests that build `defaultConfig` directly keep working.
   - Existing tests that check start-up page counts may be updated for the extra page; that's an approved test change.
   - An imported backup goes through the same upgrade.
-- The selected module is not saved. It is remembered for the session, starting with the first module.
+- **Everything on the page persists across restarts and reboots**, like Favourites and Grid pages (owner, 2026-12-05). Modules, apps, renames, page position and the **selected module** are all saved in `config.json`. The selection is kept in `RewindConfig.modulesPageSelected: String? = null` (left out of the file while null). A saved id that no longer exists falls back to the first module.
 
 ### Layout
 
