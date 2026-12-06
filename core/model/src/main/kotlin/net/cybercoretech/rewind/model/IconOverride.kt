@@ -17,15 +17,15 @@ data class GlyphGroup(val id: String, val glyphs: List<String>)
 
 /** Rewind's glyphs by group (drawables `rw_glyph_<name>`, retro drawings `retro/<era>/<name>.txt`). */
 val REWIND_GLYPH_GROUPS: List<GlyphGroup> = listOf(
-    GlyphGroup("people", listOf("phone", "messages", "contacts", "mail")),
+    GlyphGroup("people", listOf("phone", "messages", "contacts", "mail", "forum", "social", "private_chat", "news", "voicemail")),
     GlyphGroup("office", listOf("calculator", "calendar", "notes", "files", "document", "spreadsheet", "slides", "pdf", "editor", "tasks")),
     GlyphGroup("ai", listOf("ai", "search", "translate", "scan")),
     GlyphGroup("safety", listOf("cloud", "vpn", "security", "passwords", "authenticator")),
     GlyphGroup("dev", listOf("terminal", "code", "server", "network", "wifi", "speed", "battery", "device_info")),
     GlyphGroup("automation", listOf("automation", "notifications")),
-    GlyphGroup("media", listOf("music", "recorder")),
+    GlyphGroup("media", listOf("music", "recorder", "video", "tv", "movies", "video_call", "radio", "headphones", "sound")),
     GlyphGroup("money", listOf("wallet")),
-    GlyphGroup("tools", listOf("browser", "clock", "settings", "store", "devices", "keyboard")),
+    GlyphGroup("tools", listOf("browser", "clock", "settings", "store", "devices", "keyboard", "games")),
     GlyphGroup("creative", listOf("camera", "gallery")),
     GlyphGroup("life", listOf("health", "maps")),
 )
