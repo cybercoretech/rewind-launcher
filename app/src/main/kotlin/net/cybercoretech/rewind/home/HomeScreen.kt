@@ -291,6 +291,15 @@ private fun HomeContent(
     val pageRemoved = stringResource(R.string.page_removed)
     val pageChanged = stringResource(R.string.page_changed)
     val undoLabel = stringResource(R.string.undo)
+    // Layout lock backstop: an edit from a sheet that was already open when the lock went on is dropped here.
+    val lockedNow by rememberUpdatedState(config.layoutLocked)
+    fun edit(op: (RewindConfig) -> RewindConfig) { if (!lockedNow) actions.apply(op) }
+    val unlockedMessage = stringResource(R.string.layout_unlocked)
+    fun unlock() {
+        actions.apply { it.copy(layoutLocked = false) }
+        say(unlockedMessage)
+    }
+
     fun openDrawer(search: Boolean) {
         drawerSearch = search
         drawerGeneration++
@@ -308,7 +317,7 @@ private fun HomeContent(
             onSwipeDown = { openDrawer(search = true) },
             swipeEnabled = !overlayOpen,
             pagingEnabled = !overlayOpen,
-            onMoveDock = { from, to -> actions.apply { it.moveInDock(from, to) } },
+            onMoveDock = { from, to -> edit { it.moveInDock(from, to) } },
             onDockOptions = { dockMenu = it },
             // The see-through drawer shows the wallpaper, not the pages: hidden (and silent to TalkBack) while it
             // is fully open, kept composed so pager and widget state survive, shown again as it starts to close.
@@ -334,7 +343,7 @@ private fun HomeContent(
                     leftHanded = config.scrollerSide == Side.LEFT,
                     onLongPressEmpty = { sheetPageId = page.id },
                     onRowOptions = { favMenu = page.id to it },
-                    onMoveFavourite = { from, to -> actions.apply { it.moveFavourite(page.id, from, to) } },
+                    onMoveFavourite = { from, to -> edit { it.moveFavourite(page.id, from, to) } },
                     onDismissPreview = actions.dismissPreview,
                     onOverlayChange = { pageOverlay(page.id, it) },
                     active = page.id == config.pages.getOrNull(pager.currentPage)?.id,
@@ -354,11 +363,13 @@ private fun HomeContent(
                             is GridEditEvent.ChangeIcon -> changeIconFor = event.key
                             is GridEditEvent.ChangeFolderIcon -> folderIconFor = page.id to event.folderId
                             GridEditEvent.LongPressEmpty -> sheetPageId = page.id
-                            else -> event.toOp(page.id)?.let(actions.apply)
+                            else -> event.toOp(page.id)?.let(::edit)
                         }
                     },
                     showLabels = config.showGridLabels,
                     customIcons = config.iconOverrides.mapTo(HashSet()) { it.app },
+                    locked = config.layoutLocked,
+                    onUnlock = ::unlock,
                     icons = icons,
                     active = pager.settledPage == config.pages.indexOfFirst { it.id == page.id },
                     closeFolderSignal = closeFolderSignal,
@@ -375,13 +386,15 @@ private fun HomeContent(
                     visible = ui.visible,
                     icons = icons,
                     onLaunch = actions.launch,
-                    onEdit = { edit -> actions.apply { it.applyModules(edit) } },
+                    onEdit = { e -> edit { it.applyModules(e) } },
                     onChangeIcon = { changeIconFor = it },
                     onLongPressEmpty = { sheetPageId = page.id },
                     onOverlayChange = { pageOverlay(page.id, it) },
                     selected = config.modulesPageSelected,
                     onSelect = { id -> actions.apply { it.copy(modulesPageSelected = id) } },
                     showLabels = config.showGridLabels,
+                    locked = config.layoutLocked,
+                    onUnlock = ::unlock,
                 )
             }
         }
@@ -458,7 +471,13 @@ private fun HomeContent(
         favMenu?.let { (pageId, key) ->
             ItemMenu(
                 title = ui.apps[key]?.label ?: "",
-                actions = listOfNotNull(
+                actions = if (config.layoutLocked) listOf(
+                    MenuAction(stringResource(R.string.menu_app_info), "fav-menu-info") {
+                        actions.appInfo(key)
+                        favMenu = null
+                    },
+                    MenuAction(stringResource(R.string.menu_unlock), "fav-menu-unlock") { favMenu = null; unlock() },
+                ) else listOfNotNull(
                     MenuAction(stringResource(R.string.menu_remove_favourite), "fav-menu-remove") {
                         actions.apply { it.removeFavourite(pageId, key) }
                         favMenu = null
@@ -483,7 +502,13 @@ private fun HomeContent(
         dockMenu?.let { key ->
             ItemMenu(
                 title = ui.apps[key]?.label ?: "",
-                actions = listOfNotNull(
+                actions = if (config.layoutLocked) listOf(
+                    MenuAction(stringResource(R.string.menu_app_info), "dock-menu-info") {
+                        actions.appInfo(key)
+                        dockMenu = null
+                    },
+                    MenuAction(stringResource(R.string.menu_unlock), "dock-menu-unlock") { dockMenu = null; unlock() },
+                ) else listOfNotNull(
                     MenuAction(stringResource(R.string.menu_remove_dock), "dock-menu-remove") {
                         actions.apply { it.removeFromDock(key) }
                         dockMenu = null
@@ -527,6 +552,7 @@ private fun HomeContent(
                 onTheme = { themeOpen = true },
                 onAdvanced = { advancedOpen = true },
                 onOpenDrawer = { openDrawer(search = false) },
+                onUnlocked = { say(unlockedMessage) },
                 onDismiss = { sheetPageId = null },
             )
         }

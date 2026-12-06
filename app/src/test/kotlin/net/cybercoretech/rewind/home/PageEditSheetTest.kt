@@ -251,4 +251,14 @@ class PageEditSheetTest {
         rule.onNodeWithTag("sheet-drawer").performScrollTo().performClick()
         assertEquals(1, drawer)
     }
+
+    @Test fun lockedSheetShowsOnlySafeEntries() {
+        show(two.copy(layoutLocked = true), "g")
+        for (t in listOf("sheet-add-app", "sheet-add-folder", "sheet-add-page", "sheet-add-modules", "sheet-convert", "sheet-remove", "sheet-home", "sheet-move-left", "sheet-move-right", "sheet-dock"))
+            rule.onAllNodesWithTag(t).assertCountEquals(0)
+        for (t in listOf("sheet-unlock", "sheet-advanced", "sheet-wallpaper", "sheet-theme", "sheet-settings"))
+            rule.onNodeWithTag(t).performScrollTo().assertExists()
+        rule.onNodeWithTag("sheet-unlock").performClick()
+        assertEquals(false, ops.single()(two.copy(layoutLocked = true)).layoutLocked)
+    }
 }

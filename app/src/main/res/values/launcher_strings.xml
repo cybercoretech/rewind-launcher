@@ -18,6 +18,9 @@
     <string name="sheet_settings">Settings</string>
     <string name="sheet_advanced">Advanced options</string>
     <string name="sheet_drawer">App drawer</string>
+    <string name="sheet_unlock">Unlock layout</string>
+    <string name="menu_unlock">Unlock layout</string>
+    <string name="layout_unlocked">Layout unlocked</string>
     <string name="settings_advanced">Advanced options</string>
     <string name="advanced_title">Advanced options</string>
     <string name="advanced_lock">Layout lock</string>

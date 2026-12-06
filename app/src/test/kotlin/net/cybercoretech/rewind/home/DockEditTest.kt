@@ -194,4 +194,27 @@ class DockEditTest {
         rule.waitForIdle()
         assertTrue(ui.config.iconOverrides.isEmpty())
     }
+
+    @Test fun lockedDockDoesNotReorderAndMenuIsAppInfoAndUnlock() {
+        show(listOf("a", "b", "c", "d", "e"))
+        ui = ui.copy(config = ui.config.copy(layoutLocked = true))
+        rule.waitForIdle()
+        val width = tile("a").fetchSemanticsNode().size.width.toFloat()
+        tile("a").performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 200)
+            moveBy(Offset(width, 0f)); moveBy(Offset(width, 0f)); up()
+        }
+        rule.waitForIdle()
+        assertEquals(listOf("a", "b", "c", "d", "e"), dock())
+        rule.onAllNodesWithTag("item-menu").fetchSemanticsNodes().takeIf { it.isNotEmpty() }?.let { rule.activityRule.scenario.onActivity { a -> a.onBackPressedDispatcher.onBackPressed() }; rule.waitForIdle() }
+        tile("b").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("dock-menu-remove").assertCountEquals(0)
+        rule.onAllNodesWithTag("dock-menu-icon").assertCountEquals(0)
+        rule.onNodeWithTag("dock-menu-info").assertExists()
+        rule.onNodeWithTag("dock-menu-unlock").performClick()
+        rule.waitForIdle()
+        assertEquals(false, ui.config.layoutLocked)
+    }
 }

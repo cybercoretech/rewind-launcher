@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.home
 
+import androidx.compose.ui.test.performTextReplacement
+import org.junit.Assert.assertFalse
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -826,5 +828,45 @@ class HomeScreenTest {
         rule.onNodeWithTag("settings-advanced").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("advanced-options").assertExists()
+    }
+
+    // ---- Layout lock ----
+
+    private fun folderHome() = RewindConfig(
+        pages = listOf(Page("g", GridContent(items = listOf(FolderItem("f", Cell(0, 0), "Tools", listOf(key("maps"), key("mail")))))), listPage),
+        homePageId = "g",
+    )
+
+    @Test fun unlockFromAMenuUnlocks() {
+        show(folderHome().copy(layoutLocked = true))
+        rule.onNodeWithTag("folder-f").performTouchInput { longClick(center) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("menu-unlock").performClick()
+        rule.waitForIdle()
+        assertFalse(ui.config.layoutLocked)
+        rule.onNodeWithText("Layout unlocked").assertExists()
+    }
+
+    @Test fun lockedDropsEditOpsFromAnOpenSheet() {
+        show(folderHome())
+        rule.onNodeWithTag("folder-f").performTouchInput { longClick(center) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("menu-rename").performClick()
+        rule.waitForIdle()
+        ui = ui.copy(config = ui.config.copy(layoutLocked = true))
+        rule.waitForIdle()
+        rule.onNodeWithTag("folder-name-field").performTextReplacement("Changed")
+        rule.onNodeWithTag("folder-name-save").performClick()
+        rule.waitForIdle()
+        assertEquals("Tools", ((ui.config.pages[0].content as GridContent).items.single() as FolderItem).title)
+    }
+
+    @Test fun lockedFavouriteMenuIsAppInfoAndUnlock() {
+        show(RewindConfig(pages = listOf(listPage), homePageId = "l", layoutLocked = true))
+        rule.onNodeWithText("Phone").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("fav-menu-remove").assertCountEquals(0)
+        rule.onNodeWithTag("fav-menu-info").assertExists()
+        rule.onNodeWithTag("fav-menu-unlock").assertExists()
     }
 }

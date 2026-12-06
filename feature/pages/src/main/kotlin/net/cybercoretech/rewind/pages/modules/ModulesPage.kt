@@ -93,6 +93,9 @@ fun ModulesPage(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
     showLabels: Boolean = true,
+    /** Advanced options → Layout lock: every menu offers only [onUnlock]. */
+    locked: Boolean = false,
+    onUnlock: () -> Unit = {},
 ) {
     val state = rememberModulesOverlayState()
     LaunchedEffect(state.isOpen) { onOverlayChange(state.isOpen) }
@@ -105,7 +108,8 @@ fun ModulesPage(
     val current = modules.selectedOrFirst(selected)
     val category = modules.categories.firstOrNull { it.id == current }
     Row(root) {
-        ModuleTabs(modules, current, state, onEdit, onSelect, Modifier.fillMaxWidth(LEFT_SHARE).fillMaxHeight())
+        val unlock = if (locked) onUnlock else null
+        ModuleTabs(modules, current, state, onEdit, onSelect, Modifier.fillMaxWidth(LEFT_SHARE).fillMaxHeight(), unlock)
         Box(Modifier.weight(1f).fillMaxHeight()) {
             if (category == null) {
                 Text(
@@ -114,7 +118,7 @@ fun ModulesPage(
                     modifier = Modifier.align(Alignment.Center).testTag("modules-page-empty"),
                 )
             } else {
-                ModuleApps(modules, category, visible, icons, onLaunch, onChangeIcon, showLabels, state, onEdit)
+                ModuleApps(modules, category, visible, icons, onLaunch, onChangeIcon, showLabels, state, onEdit, unlock)
             }
         }
     }
@@ -130,6 +134,8 @@ private fun ModuleTabs(
     onEdit: (ModulesEdit) -> Unit,
     onSelect: (String) -> Unit,
     modifier: Modifier,
+    /** Non-null while the layout is locked: every menu offers only this. */
+    unlock: (() -> Unit)? = null,
 ) {
     val theme = RewindTheme.current
     val tokens = theme.tokens
@@ -139,7 +145,8 @@ private fun ModuleTabs(
         items(modules.categories, key = { it.id }) { c ->
             val isSelected = c.id == current
             // The page's module menu: the drawer's, without Add sub-folder (sub-folders are made in the drawer).
-            val actions = drawerActions(ModulesMenu.Category(c.id)).filter { it.tag != "modules-action-add-folder" }
+            val actions = if (unlock != null) listOf(unlockAction(state, unlock))
+            else drawerActions(ModulesMenu.Category(c.id)).filter { it.tag != "modules-action-add-folder" }
             val shape = RoundedCornerShape(12.dp)
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 8.dp, end = 4.dp)
@@ -190,6 +197,7 @@ private fun ModuleApps(
     showLabels: Boolean,
     state: ModulesOverlayState,
     onEdit: (ModulesEdit) -> Unit,
+    unlock: (() -> Unit)? = null,
 ) {
     val theme = RewindTheme.current
     val tokens = theme.tokens
@@ -231,7 +239,7 @@ private fun ModuleApps(
             }
             items(section.apps.size, key = { section.apps[it].rowId }) { i ->
                 val app = section.apps[i]
-                val actions = appActions(app)
+                val actions = if (unlock != null) listOf(unlockAction(state, unlock)) else appActions(app)
                 Box(
                     Modifier.testTag("modules-page-app-${app.rowId}").semantics(mergeDescendants = true) {
                         stateDescription = category.name
@@ -266,3 +274,8 @@ private fun ModuleApps(
         }
     }
 }
+
+/** The only menu entry while the layout is locked. */
+@Composable
+private fun unlockAction(state: ModulesOverlayState, onUnlock: () -> Unit): MenuAction =
+    MenuAction(stringResource(R.string.menu_unlock_layout), "modules-page-action-unlock") { state.close(); onUnlock() }

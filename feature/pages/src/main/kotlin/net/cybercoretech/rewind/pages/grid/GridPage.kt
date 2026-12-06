@@ -123,6 +123,9 @@ fun GridPage(
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
     /** Apps with a custom icon: their menu also offers Reset icon. */
     customIcons: Set<AppKey> = emptySet(),
+    /** Advanced options → Layout lock: nothing moves or changes; menus offer only App info / Open and [onUnlock]. */
+    locked: Boolean = false,
+    onUnlock: () -> Unit = {},
 ) {
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     val openFolder = content.items.filterIsInstance<FolderItem>().firstOrNull { it.id == openFolderId }
@@ -189,7 +192,7 @@ fun GridPage(
                         .minByOrNull { (it.cell.rect(subW, subH).center - at).getDistance() }?.id
                 },
                 onHold = { heldId = it },
-                onDragStart = { id, at -> heldId = null; dragId = id; pointer = at },
+                onDragStart = { id, at -> heldId = null; if (!locked) { dragId = id; pointer = at } },
                 onDragMove = { pointer = it },
                 onDragEnd = { at ->
                     val id = dragId
@@ -314,13 +317,16 @@ fun GridPage(
                 },
                 onDismiss = { openFolderId = null },
                 onAppLongPress = { folderMenuKey = it },
-                onMove = ::move,
-                onRemove = ::removeOut,
+                onMove = { k, t -> if (!locked) move(k, t) },
+                onRemove = { k -> if (!locked) removeOut(k) },
             )
             folderMenuKey?.let { key ->
                 ItemMenu(
                     title = shown.firstOrNull { it.key == key }?.label ?: apps[key]?.label ?: "",
-                    actions = buildList {
+                    actions = if (locked) listOf(MenuAction(stringResource(R.string.menu_unlock_layout), "menu-unlock") {
+                        folderMenuKey = null
+                        onUnlock()
+                    }) else buildList {
                         val i = shown.indexOfFirst { it.key == key }
                         if (i > 0) add(MenuAction(stringResource(R.string.grid_menu_move_left), "menu-move-left") {
                             folderMenuKey = null
@@ -368,7 +374,27 @@ fun GridPage(
             }
         }
         menuItem?.let { item ->
-            val actions = when (item) {
+            val unlock = MenuAction(stringResource(R.string.menu_unlock_layout), "menu-unlock") {
+                menuItemId = null
+                onUnlock()
+            }
+            val actions = if (locked) when (item) {
+                is AppItem -> listOf(
+                    MenuAction(stringResource(R.string.grid_menu_app_info), "menu-app-info") {
+                        menuItemId = null
+                        currentOnEditEvent(GridEditEvent.AppInfo(item.key))
+                    },
+                    unlock,
+                )
+                is FolderItem -> listOf(
+                    MenuAction(openFolderLabel, "menu-open-folder") {
+                        menuItemId = null
+                        openFolderId = item.id
+                        onOpenFolder(item.id)
+                    },
+                    unlock,
+                )
+            } else when (item) {
                 is AppItem -> listOfNotNull(
                     MenuAction(stringResource(R.string.grid_menu_remove), "menu-remove") {
                         menuItemId = null
