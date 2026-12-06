@@ -837,4 +837,23 @@ class GridEditTest {
         assertEquals(null, ((GridEditEvent.ResetFolderIcon("f").toOp("g")!!(withIcon).pages[0].content as GridContent).items[1] as FolderItem).options.icon)
         assertEquals(null, GridEditEvent.ChangeFolderIcon("f").toOp("g"))
     }
+
+    @Test fun homeDropsAPendingInFolderRename() {
+        var signal by mutableStateOf(0)
+        rule.setContent {
+            GridPage(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))), apps, false, { _, _ -> }, {}, { events += it }, gridSize, closeFolderSignal = signal)
+        }
+        rule.onNodeWithContentDescription("Folder Tools, 2 apps").performClick()
+        rule.onNode(hasTestTag(maps.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(800)
+        rule.onNode(hasTestTag(maps.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { up() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("menu-rename-app").performClick()
+        rule.onNodeWithTag("folder-name-field").assertExists()
+        signal = 1
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Folder Tools, 2 apps").performClick()
+        rule.waitForIdle()
+        rule.onAllNodes(hasTestTag("folder-name-field")).assertCountEquals(0)
+    }
 }

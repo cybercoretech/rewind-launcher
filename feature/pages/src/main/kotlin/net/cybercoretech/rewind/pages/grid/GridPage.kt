@@ -131,11 +131,13 @@ fun GridPage(
     // Leaving the page closes the folder.
     LaunchedEffect(active) { if (!active) openFolderId = null }
     // Any change of the signal (Home pressed) closes it; the first value is just the starting point.
+    var renameInFolderKey by remember { mutableStateOf<AppKey?>(null) }
     var seenSignal by remember { mutableIntStateOf(closeFolderSignal) }
     LaunchedEffect(closeFolderSignal) {
         if (closeFolderSignal != seenSignal) {
             seenSignal = closeFolderSignal
             openFolderId = null
+            renameInFolderKey = null
         }
     }
     val currentOnEditEvent by rememberUpdatedState(onEditEvent)
@@ -151,7 +153,6 @@ fun GridPage(
     var folderMenuKey by remember { mutableStateOf<AppKey?>(null) }
     var renameFolderId by remember { mutableStateOf<String?>(null) }
     var renameAppId by remember { mutableStateOf<String?>(null) }
-    var renameInFolderKey by remember { mutableStateOf<AppKey?>(null) }
     var heldId by remember { mutableStateOf<String?>(null) }
     var dragId by remember { mutableStateOf<String?>(null) }
     var pointer by remember { mutableStateOf(Offset.Zero) }
