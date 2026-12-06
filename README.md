@@ -13,7 +13,7 @@
   <a href="docs/screenshots/live/rewind-launcher-demo.mp4">▶️ Watch the live launcher walkthrough</a>
 </p>
 
-> **Status: 0.1.0-beta.2**, a beta preview. See [CHANGELOG.md](CHANGELOG.md) for what's in it, and back up your setup (Settings → Backup) before updating.
+> **Status: 0.1.0-beta.2**, a beta preview. Download the [signed GitHub release](https://github.com/cybercoretech/rewind-launcher/releases/tag/0.1.0-beta.2), see [CHANGELOG.md](CHANGELOG.md) for what's in it, and back up your setup (Settings → Backup) before updating.
 
 ## ✨ What it does
 
@@ -27,6 +27,7 @@
 - ⚙️ **Advanced options:** lock the layout, scale icons and labels, hide apps, configure swipe gestures, and enable infinite page scrolling.
 - 💾 **Backup & restore:** save your whole setup to the phone or any cloud app, then load it back on any phone.
 - 🔒 **Private:** no INTERNET permission, no ads, no trackers, no account. Badges and Modules' auto-sort are worked out on the phone.
+- 📦 **Signed beta release:** beta.2 publishes a signed APK and AAB, checksums, and an F-Droid-compatible `rewind.apk` asset; the reproducible F-Droid metadata is tracked in [`docs/fdroid-metadata.yml`](docs/fdroid-metadata.yml).
 
 All themes and icons are original styles inspired by an era. None copies a real product.
 
@@ -36,9 +37,10 @@ All themes and icons are original styles inspired by an era. None copies a real 
 ✅ **Modules page** is done: your modules on a page of their own, right after the favourites.
 ✅ **Favourites icons** are done: each favourite on the List page shows its icon, without its frame, before its name (Settings → Layout → Favourites icons turns them off).
 ✅ **Rename and Change icon on Grid pages** is done: rename any app tile, rename or re-icon apps inside folders, and give a folder its own icon.
+✅ **Advanced options** are done: lock the layout, resize icons and labels, hide apps, configure swipe gestures, and enable infinite page scrolling.
 
 1. 🧩 **Pixel glyph designer:** draw your own glyphs on a 16, 24 or 32 grid, starting from any of Rewind's, with live previews in every pack (first in Rewind Labs).
-2. ⚙️ **Advanced options and Rewind Labs:** layout lock, icon and label size, hidden apps, gestures, infinite scroll, and an opt-in Labs corner for experiments.
+2. 🧪 **Rewind Labs:** an opt-in corner for experiments, starting with the pixel glyph designer.
 3. ⏱️ **Automatic backups** to a folder you choose.
 
 Further out: Widget board and Showcase pages, more theme packs (Memphis, Y2K Chrome, VHS, Arcade, LCD Pocket, Mall Rat), a retro widget pack, sound packs and live wallpapers.
@@ -202,7 +204,7 @@ Both draw the same 85 kinds of apps as Rewind's glyphs; every other app's own ic
 Long-press any app (drawer, favourites, dock or a Grid page) → **Change icon** to give just that app a different icon:
 
 - **Own icon:** the app's real icon, even while a pack is on.
-- **Rewind:** one of the 20 glyphs.
+- **Rewind:** one of the 85 original glyphs.
 - **Any installed pack:** search its icons by name; the pack's own match for the app comes first as Suggested.
 
 A custom icon shows everywhere the app does and outlasts a change of icon source. **Reset icon**, in the same menu, takes it away. If its pack is uninstalled, the app shows its normal icon until the pack returns.
