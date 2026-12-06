@@ -106,6 +106,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk release/rewind.apk
           cp app/build/outputs/bundle/release/app-release.aab release/rewind-${{ inputs.version_name }}.aab
           sha256sum release/* > release/SHA256SUMS
+          (cd release && sha256sum rewind.apk > rewind.apk.sha256)
 
       - name: Run release privacy gates
         run: |
