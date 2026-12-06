@@ -768,4 +768,12 @@ class HomeScreenTest {
         rule.waitForIdle()
         rule.onNodeWithTag("backup-screen").assertExists()
     }
+
+    @Test fun homePressedClosesBackup() {
+        settingsOpensBackup()
+        home.tryEmit(Unit)
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("backup-screen").assertCountEquals(0)
+        rule.onAllNodesWithTag("settings-screen").assertCountEquals(0)
+    }
 }

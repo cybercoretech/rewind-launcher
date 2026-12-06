@@ -260,6 +260,10 @@ private fun HomeContent(
             themeOpen = false
             iconsOpen = false
             badgesOpen = false
+            backupOpen = false
+            backupPicked = null
+            backupSummary = null
+            backupMessage = null
             pager.animateToHome(latestConfig)
         }
     }
