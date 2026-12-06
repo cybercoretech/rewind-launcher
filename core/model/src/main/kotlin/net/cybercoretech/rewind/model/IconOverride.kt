@@ -25,9 +25,9 @@ val REWIND_GLYPH_GROUPS: List<GlyphGroup> = listOf(
     GlyphGroup("automation", listOf("automation", "notifications")),
     GlyphGroup("media", listOf("music", "recorder", "video", "tv", "movies", "video_call", "radio", "headphones", "sound")),
     GlyphGroup("money", listOf("wallet", "shopping", "food", "delivery", "bank", "money", "card", "charts", "coffee", "utility", "carrier", "id", "heart")),
-    GlyphGroup("tools", listOf("browser", "clock", "settings", "store", "devices", "keyboard", "games", "launcher")),
-    GlyphGroup("creative", listOf("camera", "gallery")),
-    GlyphGroup("life", listOf("health", "maps")),
+    GlyphGroup("tools", listOf("browser", "clock", "settings", "store", "devices", "keyboard", "games", "launcher", "theme", "help", "find", "transfer", "downloads", "private_browser")),
+    GlyphGroup("creative", listOf("camera", "gallery", "drawing", "adjust")),
+    GlyphGroup("life", listOf("health", "maps", "weather", "books", "travel", "car", "learning")),
 )
 
 /** Rewind's glyph names, in picker order. */
