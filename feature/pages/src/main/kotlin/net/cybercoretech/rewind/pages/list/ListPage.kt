@@ -1,5 +1,11 @@
 package net.cybercoretech.rewind.pages.list
 
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import net.cybercoretech.rewind.pages.AppImage
+import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.pages.swallowHorizontalDrags
 import android.graphics.Rect
 import net.cybercoretech.rewind.search.Section
@@ -84,6 +90,8 @@ enum class SwipeDir { LEFT, RIGHT }
 private val SwipeThreshold = 80.dp
 /** A favourite's badge, sized to sit beside its 30 sp name. */
 private val ROW_BADGE_HEIGHT = 20.dp
+private val ROW_ICON = 36.dp
+private val ROW_ICON_BADGE_HEIGHT = 16.dp
 
 internal fun AppKey.rowTag(): String = "row-$packageName/$className/$userSerial"
 internal fun AppKey.previewTag(): String = "preview-$packageName/$className/$userSerial"
@@ -119,8 +127,13 @@ fun ListPage(
     active: Boolean = true,
     /** A drag-reorder or TalkBack move of a favourite: its index in [ListContent.favourites] before and after. */
     onMoveFavourite: (from: Int, to: Int) -> Unit = { _, _ -> },
+    /** Where the favourites' icons come from; only used when [showIcons]. */
+    icons: IconLoader = IconLoader.None,
+    /** Each favourite shows its bare icon (no frame or tile) before its name. */
+    showIcons: Boolean = false,
 ) {
     val favourites = remember(content, apps) { content.favourites.mapNotNull { apps[it] } }
+    val rowIcons = remember(icons, showIcons) { if (showIcons) icons.bare() else null }
     val sections = remember(visible) { AlphabetIndex.build(visible, Locale.getDefault()) }
     val letters = remember(sections) { sections.map { it.letter } }
     val reorderState = rememberReorderState()
@@ -166,7 +179,7 @@ fun ListPage(
                 state = listState,
             ) {
                 itemsIndexed(favourites, key = { _, it -> it.key.rowTag() }) { index, app ->
-                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions, index, favourites.size, reorderState, moveRow)
+                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions, index, favourites.size, reorderState, moveRow, rowIcons)
                 }
             }
         }
@@ -246,6 +259,7 @@ private fun FavouriteRow(
     count: Int,
     reorderState: ReorderState,
     onMove: (from: Int, to: Int) -> Unit,
+    icons: IconLoader?,
 ) {
     val tokens = RewindTheme.current.tokens
     val optionsLabel = stringResource(R.string.list_row_options)
@@ -327,11 +341,22 @@ private fun FavouriteRow(
             ),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (icons != null) {
+                // The row reads as its name alone; the icon is decoration and never its own touch target.
+                Box(Modifier.size(ROW_ICON)) {
+                    Box(Modifier.matchParentSize().clearAndSetSemantics { testTag = "row-icon" }) { AppImage(app.key, ROW_ICON, icons) }
+                    if (badgeCount > 0) {
+                        val theme = RewindTheme.current
+                        val style = resolveBadgeStyle(badges.settings, theme.pack, badgeCount, theme.reducedMotion)
+                        Box(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).testTag("row-badge")) { Badge(badgeCount, style, ROW_ICON_BADGE_HEIGHT) }
+                    }
+                }
+            }
             Text(
                 app.label, color = tokens.text, fontFamily = RewindTheme.current.body, fontSize = 30.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, style = homeShadow(), modifier = Modifier.weight(1f, fill = false),
             )
-            if (badgeCount > 0) {
+            if (badgeCount > 0 && icons == null) {
                 val theme = RewindTheme.current
                 val style = resolveBadgeStyle(badges.settings, theme.pack, badgeCount, theme.reducedMotion)
                 Box(Modifier.testTag("row-badge")) { Badge(badgeCount, style, ROW_BADGE_HEIGHT) }

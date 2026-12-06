@@ -3,6 +3,12 @@
 All notable changes to Rewind. Versions follow [Semantic Versioning](https://semver.org/); `-alpha` builds are early
 previews: expect rough edges, and back up your setup (Settings → Backup) before updating.
 
+## Unreleased
+
+### 🏠 Home
+- **Favourites icons:** each favourite on the List page shows its icon before its name, drawn without its frame or tile
+  in every icon style; the badge sits on the icon. Settings → Layout → Favourites icons turns them off.
+
 ## 0.1.0-alpha — 2026-12-06
 
 The first preview release. A private, offline retro launcher with no INTERNET permission, no ads, no trackers and no

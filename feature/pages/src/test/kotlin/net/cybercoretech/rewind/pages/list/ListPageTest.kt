@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.pages.list
 
+import androidx.compose.ui.semantics.getOrNull
+import net.cybercoretech.rewind.pages.IconLoader
 import android.content.Context
 import android.provider.Settings
 import androidx.compose.ui.geometry.Offset
@@ -97,6 +99,8 @@ class ListPageTest {
         clockFn: () -> ZonedDateTime = clock,
         leftHanded: Boolean = false,
         withRowMenu: Boolean = false,
+        showIcons: Boolean = false,
+        icons: IconLoader = IconLoader.None,
     ) = rule.setContent {
         ListPage(
             content = ListContent(favourites),
@@ -113,6 +117,8 @@ class ListPageTest {
             onLongPressEmpty = { longPresses++ },
             onDismissPreview = { dismissed += it },
             onRowOptions = { rowOptions += it },
+            icons = icons,
+            showIcons = showIcons,
         )
     }
 
@@ -501,4 +507,39 @@ class ListPageTest {
     }
 
     private fun Modifier.height400(): Modifier = this.then(Modifier.height(400.dp))
+
+    // ---- Favourites icons ----
+
+    @Test fun rowShowsItsIconBeforeTheName() {
+        show(showIcons = true)
+        rule.onAllNodesWithTag("row-icon", useUnmergedTree = true).assertCountEquals(3)
+        val icon = rule.onAllNodesWithTag("row-icon", useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
+        val name = rule.onNodeWithText("Phone", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("icon ${icon.right} before name ${name.left}", icon.right <= name.left)
+    }
+
+    @Test fun noIconWhenSwitchedOff() {
+        show()
+        rule.onAllNodesWithTag("row-icon", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun talkBackReadsOnlyTheName() {
+        show(favourites = listOf(phone), showIcons = true)
+        val row = rule.onNodeWithTag(rowTag(phone)).fetchSemanticsNode().config
+        assertEquals(listOf("Phone"), row[SemanticsProperties.Text].map { it.text })
+        assertTrue(row.getOrNull(SemanticsProperties.ContentDescription).isNullOrEmpty())
+    }
+
+    @Test fun rowsAskForBareIcons() {
+        val bareAsked = java.util.concurrent.CopyOnWriteArrayList<AppKey>()
+        val framedAsked = java.util.concurrent.CopyOnWriteArrayList<AppKey>()
+        val loader = object : IconLoader {
+            override fun load(key: AppKey, sizePx: Int): androidx.compose.ui.graphics.ImageBitmap? { framedAsked += key; return null }
+            override fun bare(): IconLoader = IconLoader { key, _ -> bareAsked += key; null }
+        }
+        show(favourites = listOf(phone), showIcons = true, icons = loader)
+        rule.waitUntil(5_000) { bareAsked.isNotEmpty() }
+        assertEquals(listOf(phone), bareAsked.distinct())
+        assertTrue(framedAsked.isEmpty())
+    }
 }

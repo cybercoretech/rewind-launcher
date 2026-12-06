@@ -60,7 +60,7 @@ class ReorderFavouritesTest {
     private val x = AppKey("com.x", "Main", 0) // a favourite with no entry in apps (hidden)
     private var favs by mutableStateOf(listOf(a, b, c, d))
 
-    private fun show() = rule.setContent {
+    private fun show(showIcons: Boolean = false) = rule.setContent {
         ListPage(
             content = ListContent(favs),
             apps = apps,
@@ -72,6 +72,7 @@ class ReorderFavouritesTest {
             onMoveFavourite = { from, to -> moves += from to to },
             clock = { ZonedDateTime.of(2026, 12, 2, 9, 5, 0, 0, ZoneOffset.UTC) },
             swipeDirs = setOf(SwipeDir.RIGHT),
+            showIcons = showIcons,
         )
     }
 
@@ -193,5 +194,25 @@ class ReorderFavouritesTest {
         assertEquals(0, up)
         assertEquals(0, down)
         assertEquals(0, pager.currentPage)
+    }
+
+    @Test fun dragWithIconsStillReorders() {
+        show(showIcons = true)
+        dragRows(a, 1.6f)
+        assertEquals(listOf(0 to 2), moves)
+        assertTrue(options.isEmpty())
+        assertTrue(launched.isEmpty())
+    }
+
+    @Test fun longPressWithIconsOpensTheMenu() {
+        show(showIcons = true)
+        rule.onNodeWithTag(tag(b)).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 200)
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(listOf(b), options)
+        assertTrue(moves.isEmpty())
     }
 }

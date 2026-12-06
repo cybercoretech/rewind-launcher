@@ -92,8 +92,8 @@ class ThemedIcons(
         val glyphColors: List<Int> by lazy { pack.icons.glyph.map(Color::parseColor) }
     }
 
-    private val cache = object : LruCache<Pair<AppKey, Int>, ImageBitmap>(maxBytes) {
-        override fun sizeOf(key: Pair<AppKey, Int>, value: ImageBitmap) = value.width * value.height * 4
+    private val cache = object : LruCache<CacheKey, ImageBitmap>(maxBytes) {
+        override fun sizeOf(key: CacheKey, value: ImageBitmap) = value.width * value.height * 4
     }
     private val _generation = MutableStateFlow(0)
 
@@ -198,15 +198,18 @@ class ThemedIcons(
     /** Forgets the pack indexes [preview] read; the icon chooser calls it when it closes, so nothing is kept. */
     fun endPreviews() = previewSelections.clear()
 
-    /** The themed icon for [key] at [sizePx], or null when the app's own icon can't be resolved right now. */
-    fun icon(key: AppKey, sizePx: Int): ImageBitmap? {
+    /**
+     * The themed icon for [key] at [sizePx], or null when the app's own icon can't be resolved right now. [bare] draws it
+     * without the pack's frame or a retro tile (the List page's favourites); bare and framed icons are cached apart.
+     */
+    fun icon(key: AppKey, sizePx: Int, bare: Boolean = false): ImageBitmap? {
         val size = sizePx.coerceAtLeast(1)
-        val cacheKey = key to size
+        val cacheKey = CacheKey(key, size, bare)
         synchronized(cache) { cache.get(cacheKey) }?.let { return it }
         val seen = version.get()
         val sel = selection
         val drawable = system(key, size) ?: return null
-        val image = render(sel, key, drawable, size).asImageBitmap()
+        val image = render(sel, key, drawable, size, bare).asImageBitmap()
         synchronized(cache) { if (version.get() == seen) cache.put(cacheKey, image) }
         return image
     }
@@ -215,7 +218,7 @@ class ThemedIcons(
     fun invalidate(userSerial: Long, packageName: String? = null) {
         synchronized(cache) {
             cache.snapshot().keys
-                .filter { (k, _) -> k.userSerial == userSerial && (packageName == null || k.packageName == packageName) }
+                .filter { (k, _, _) -> k.userSerial == userSerial && (packageName == null || k.packageName == packageName) }
                 .forEach { cache.remove(it) }
             version.incrementAndGet()
         }
@@ -233,22 +236,24 @@ class ThemedIcons(
         }
     }
 
-    private fun render(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap {
-        sel.overrides[key]?.let { o -> renderOverride(sel, o, systemIcon, size)?.let { return it } }
-        return renderChoice(sel, key, systemIcon, size)
+    private fun render(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int, bare: Boolean = false): Bitmap {
+        sel.overrides[key]?.let { o -> renderOverride(sel, o, systemIcon, size, bare)?.let { return it } }
+        return renderChoice(sel, key, systemIcon, size, bare)
     }
 
     /** A custom icon: framed like pack icons, unframed under System; null (normal rule) when its glyph or pack drawable is gone. */
-    private fun renderOverride(sel: Selection, o: IconOverride, systemIcon: Drawable, size: Int): Bitmap? {
-        eraOf(o.source)?.let { era -> return retro?.art(era, o.name, size) }
+    private fun renderOverride(sel: Selection, o: IconOverride, systemIcon: Drawable, size: Int, bare: Boolean): Bitmap? {
+        eraOf(o.source)?.let { era -> return retro?.art(era, o.name, size, bare) }
         // Under a retro style a custom icon gets the era's treatment too.
-        eraOf(sel.choice)?.let { era -> retro?.let { r -> return retroOverride(r, era, o, systemIcon, size) } }
+        eraOf(sel.choice)?.let { era -> retro?.let { r -> return retroOverride(r, era, o, systemIcon, size, bare) } }
         val unframed = sel.choice == IconChoice.System
         return when (o.source) {
-            ICON_OWN -> if (unframed) drawn(systemIcon, size) else framed(sel, systemIcon, size)
+            ICON_OWN -> if (unframed || bare) drawn(systemIcon, size) else framed(sel, systemIcon, size)
             ICON_REWIND -> {
                 val glyph = glyphDrawable(o.name) ?: return null
-                if (unframed) {
+                if (bare) {
+                    boxed(sel, size, GLYPH_INNER, bare = true) { canvas, rect -> drawGlyph(canvas, rect, glyph, sel.glyphColors, sel.pack.icons.scanlines) }
+                } else if (unframed) {
                     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
                     val inset = (size * (1 - GLYPH_INNER) / 2).toInt()
                     drawGlyph(Canvas(bitmap), Rect(inset, inset, size - inset, size - inset), glyph, sel.glyphColors, sel.pack.icons.scanlines)
@@ -259,39 +264,39 @@ class ThemedIcons(
             }
             else -> {
                 val packed = external?.let { repo -> runCatching { repo.drawable(o.source, o.name) }.getOrNull() } ?: return null
-                if (unframed) drawn(packed, size) else framed(sel, packed, size)
+                if (unframed || bare) drawn(packed, size) else framed(sel, packed, size)
             }
         }
     }
 
-    private fun retroOverride(r: RetroIcons, era: RetroEra, o: IconOverride, systemIcon: Drawable, size: Int): Bitmap? = when (o.source) {
-        ICON_OWN -> r.treated(era, systemIcon, size)
-        ICON_REWIND -> r.art(era, o.name, size)
-        else -> external?.let { repo -> runCatching { repo.drawable(o.source, o.name) }.getOrNull() }?.let { r.treated(era, it, size) }
+    private fun retroOverride(r: RetroIcons, era: RetroEra, o: IconOverride, systemIcon: Drawable, size: Int, bare: Boolean): Bitmap? = when (o.source) {
+        ICON_OWN -> r.treated(era, systemIcon, size, bare)
+        ICON_REWIND -> r.art(era, o.name, size, bare)
+        else -> external?.let { repo -> runCatching { repo.drawable(o.source, o.name) }.getOrNull() }?.let { r.treated(era, it, size, bare) }
     }
 
-    private fun renderChoice(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap = when (val choice = sel.choice) {
+    private fun renderChoice(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int, bare: Boolean): Bitmap = when (val choice = sel.choice) {
         IconChoice.System -> drawn(systemIcon, size)
-        is IconChoice.External -> renderExternal(sel, choice, key, size) ?: renderRewind(sel, key, systemIcon, size)
-        IconChoice.Rewind -> renderRewind(sel, key, systemIcon, size)
-        IconChoice.Retro80, IconChoice.Retro90 -> renderRetro(sel, eraOf(choice)!!, key, systemIcon, size)
+        is IconChoice.External -> renderExternal(sel, choice, key, size, bare) ?: renderRewind(sel, key, systemIcon, size, bare)
+        IconChoice.Rewind -> renderRewind(sel, key, systemIcon, size, bare)
+        IconChoice.Retro80, IconChoice.Retro90 -> renderRetro(sel, eraOf(choice)!!, key, systemIcon, size, bare)
     }
 
     /** A retro style: the era's drawing for an app matched like Rewind's glyphs, else the app's own icon in the era's style. */
-    private fun renderRetro(sel: Selection, era: RetroEra, key: AppKey, systemIcon: Drawable, size: Int): Bitmap {
-        val r = retro ?: return renderRewind(sel, key, systemIcon, size)
+    private fun renderRetro(sel: Selection, era: RetroEra, key: AppKey, systemIcon: Drawable, size: Int, bare: Boolean): Bitmap {
+        val r = retro ?: return renderRewind(sel, key, systemIcon, size, bare)
         val glyph = glyphFor(sel, key)
-        return glyph?.let { r.art(era, it, size) } ?: r.treated(era, systemIcon, size)
+        return glyph?.let { r.art(era, it, size, bare) } ?: r.treated(era, systemIcon, size, bare)
     }
 
-    private fun renderRewind(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap {
+    private fun renderRewind(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int, bare: Boolean): Bitmap {
         val glyph = glyphFor(sel, key)?.let(glyphDrawable)
         return if (glyph != null) {
-            renderFramed(sel.pack.icons, size, GLYPH_INNER) { canvas, rect ->
+            boxed(sel, size, GLYPH_INNER, bare) { canvas, rect ->
                 drawGlyph(canvas, rect, glyph, sel.glyphColors, sel.pack.icons.scanlines)
             }
         } else {
-            fallbackA(sel, systemIcon, size)
+            fallbackA(sel, systemIcon, size, bare)
         }
     }
 
@@ -310,17 +315,17 @@ class ThemedIcons(
      * draws anything), else a two-tone version of its icon (an adaptive icon's foreground only, so its background
      * doesn't become a solid block).
      */
-    private fun fallbackA(sel: Selection, systemIcon: Drawable, size: Int): Bitmap {
+    private fun fallbackA(sel: Selection, systemIcon: Drawable, size: Int, bare: Boolean): Bitmap {
         val adaptive = systemIcon as? AdaptiveIconDrawable
         val mono = if (adaptive != null && Build.VERSION.SDK_INT >= 33) adaptive.monochrome else null
         if (mono != null && drawsSomething(mono)) {
-            return renderFramed(sel.pack.icons, size, GLYPH_INNER) { canvas, rect ->
+            return boxed(sel, size, GLYPH_INNER, bare) { canvas, rect ->
                 drawGlyph(canvas, rect, SafeZone(mono), sel.glyphColors, sel.pack.icons.scanlines)
             }
         }
         val content: Drawable = adaptive?.foreground?.let(::SafeZone) ?: systemIcon
-        return renderFramed(sel.pack.icons, size, GLYPH_INNER) { canvas, rect ->
-            if (rect.width() <= 0 || rect.height() <= 0) return@renderFramed
+        return boxed(sel, size, GLYPH_INNER, bare) { canvas, rect ->
+            if (rect.width() <= 0 || rect.height() <= 0) return@boxed
             val src = Bitmap.createBitmap(rect.width(), rect.height(), Bitmap.Config.ARGB_8888)
             drawInto(Canvas(src), content, Rect(0, 0, rect.width(), rect.height()))
             canvas.drawBitmap(duotone(src, sel.glyphColors.first(), sel.glyphColors.last()), rect.left.toFloat(), rect.top.toFloat(), null)
@@ -335,17 +340,26 @@ class ThemedIcons(
         return px.any { Color.alpha(it) > 0 }
     }
 
-    private fun renderExternal(sel: Selection, choice: IconChoice.External, key: AppKey, size: Int): Bitmap? {
+    private fun renderExternal(sel: Selection, choice: IconChoice.External, key: AppKey, size: Int, bare: Boolean): Bitmap? {
         val repo = external ?: return null
         val packFilter = sel.packFilter.value
         if (packFilter.isEmpty()) return null
         val name = matchDrawable(key.packageName, key.className, packFilter) ?: return null
         val packed = runCatching { repo.drawable(choice.packageName, name) }.getOrNull() ?: return null
-        return framed(sel, packed, size)
+        return if (bare) drawn(packed, size) else framed(sel, packed, size)
     }
 
     private fun framed(sel: Selection, content: Drawable, size: Int): Bitmap =
         renderFramed(sel.pack.icons, size, SYSTEM_INNER) { canvas, rect -> drawInto(canvas, content, rect) }
+
+    /** In the pack's frame at [inner], or when [bare] on a clear square with [draw] given [BARE_INNER] of it. */
+    private fun boxed(sel: Selection, size: Int, inner: Float, bare: Boolean, draw: (Canvas, Rect) -> Unit): Bitmap {
+        if (!bare) return renderFramed(sel.pack.icons, size, inner, draw)
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val inset = (size * (1 - BARE_INNER) / 2).toInt()
+        draw(Canvas(bitmap), Rect(inset, inset, size - inset, size - inset))
+        return bitmap
+    }
 
     private fun drawn(content: Drawable, size: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -362,6 +376,11 @@ class ThemedIcons(
 }
 
 private const val PROBE = 24
+
+/** A bare glyph fills this much of its square: no frame around it, so it can be bigger than [GLYPH_INNER]. */
+private const val BARE_INNER = 0.9f
+
+private data class CacheKey(val key: AppKey, val size: Int, val bare: Boolean)
 
 /** Draws an adaptive-icon layer so its 72/108 safe zone fills the bounds (the outer ring is cut off). */
 private class SafeZone(private val layer: Drawable) : Drawable() {

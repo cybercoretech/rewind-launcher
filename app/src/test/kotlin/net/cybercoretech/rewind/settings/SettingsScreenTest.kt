@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import androidx.compose.ui.test.assertIsOn
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -214,5 +215,11 @@ class SettingsScreenTest {
         rule.onNodeWithTag("settings-folders-value", useUnmergedTree = true).assertTextEquals("Rounded · Theme · 12%")
         rule.onNodeWithTag("settings-folders").performScrollTo().performClick()
         assertEquals(1, opened)
+    }
+
+    @Test fun favouritesIconsSwitchTogglesListIcons() {
+        show()
+        rule.onNodeWithTag("settings-list-icons").performScrollTo().assertIsOn().performClick()
+        assertEquals(false, ops.single()(base).listIcons)
     }
 }

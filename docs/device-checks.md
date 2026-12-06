@@ -177,3 +177,12 @@ Each item: `[S25]`. Settings → Backup & restore.
 - [ ] Swiping sideways changes pages and swiping up opens the drawer, from either column.
 - [ ] TalkBack reads module names as tabs (selected or not) and offers each menu as actions.
 - [ ] After a reboot the page, its modules and apps, and the selected module are unchanged.
+
+## Favourites icons
+
+- [ ] Each favourite on the List page shows its icon before its name, with no frame or tile, in every pack and with Rewind, Retro 80s, Retro 90s, System and an icon pack.
+- [ ] A custom icon (Change icon) shows bare here too.
+- [ ] Tap launches, the swipe action, long-press options and drag to reorder all still work on a row.
+- [ ] A notification badge sits on the icon's corner.
+- [ ] Settings → Layout → Favourites icons off brings back names only (badge after the name); the choice survives a restart.
+- [ ] TalkBack reads only the app's name on a row.

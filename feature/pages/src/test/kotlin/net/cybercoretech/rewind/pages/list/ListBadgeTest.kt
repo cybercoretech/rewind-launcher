@@ -44,7 +44,7 @@ class ListBadgeTest {
     private val messages = AppKey("com.messages", "com.messages.Main", 0)
     private val apps = mapOf(messages to AppEntry(messages, "Messages", ProfileKind.PERSONAL))
 
-    private fun show(count: Int, settings: BadgeSettings = BadgeSettings()) = rule.setContent {
+    private fun show(count: Int, settings: BadgeSettings = BadgeSettings(), showIcons: Boolean = false) = rule.setContent {
         RewindTheme(BuiltInPacks.PLAIN, plainFont = false, reducedMotion = false) {
             CompositionLocalProvider(LocalBadges provides BadgeEnv(settings) { if (it == messages) count else 0 }) {
                 Box(Modifier.fillMaxWidth().height(500.dp)) {
@@ -57,6 +57,7 @@ class ListBadgeTest {
                         onSwipeAction = { _, _ -> },
                         clock = { ZonedDateTime.of(2026, 12, 4, 9, 5, 0, 0, ZoneOffset.UTC) },
                         swipeDirs = setOf(SwipeDir.RIGHT),
+                        showIcons = showIcons,
                     )
                 }
             }
@@ -99,5 +100,15 @@ class ListBadgeTest {
         rule.onNodeWithTag("row-com.messages/com.messages.Main/0").assert(
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "7 notifications"),
         )
+    }
+
+    @Test fun badgeSitsOnTheIconWhenIconsAreOn() {
+        show(7, showIcons = true)
+        val icon = rule.onNodeWithTag("row-icon", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val chip = rule.onNodeWithTag("row-badge", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val name = rule.onNodeWithText("Messages", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("chip ${chip.left}..${chip.right} on icon ${icon.left}..${icon.right}", chip.left < icon.right && chip.right > icon.left)
+        assertTrue("chip top ${chip.top} at the icon's top ${icon.top}..${icon.bottom}", chip.top < icon.bottom)
+        assertTrue("chip before the name", chip.left < name.left)
     }
 }

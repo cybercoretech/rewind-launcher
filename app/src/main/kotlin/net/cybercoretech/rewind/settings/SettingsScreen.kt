@@ -164,6 +164,7 @@ private fun LayoutSection(config: RewindConfig, onApply: ((RewindConfig) -> Rewi
     val cols = config.gridColumns
     val rows = config.gridRows
     Section(R.string.settings_layout)
+    SwitchRow(R.string.settings_list_icons, "settings-list-icons", config.listIcons) { on -> onApply { it.copy(listIcons = on) } }
     val size = "$cols × $rows"
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.settings_desktop_grid), Modifier.weight(1f), color = surfaceText, fontSize = 16.sp)

@@ -333,6 +333,8 @@ private fun HomeContent(
                     onDismissPreview = actions.dismissPreview,
                     onOverlayChange = { pageOverlay(page.id, it) },
                     active = page.id == config.pages.getOrNull(pager.currentPage)?.id,
+                    icons = icons,
+                    showIcons = config.listIcons,
                 )
                 is GridContent -> GridPage(
                     content = content,

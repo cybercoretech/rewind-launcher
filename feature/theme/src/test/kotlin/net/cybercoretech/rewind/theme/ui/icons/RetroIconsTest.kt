@@ -71,4 +71,22 @@ class RetroIconsTest {
         assertNull(RetroIcons { "..\nZZ" }.art(RetroEra.EIGHTIES, "phone", 64))
         assertNull("wrong size", RetroIcons { solid(8, '1') }.art(RetroEra.EIGHTIES, "phone", 64))
     }
+
+    @Test fun bareArtHasTransparentCorners() {
+        val eighties = RetroIcons { solid(16, '4') }.art(RetroEra.EIGHTIES, "phone", 72, bare = true)!!
+        assertEquals(0, Color.alpha(eighties.getPixel(0, 0)))
+        assertEquals(RETRO80_PALETTE.getValue('4'), eighties.getPixel(36, 36))
+        val nineties = RetroIcons { solid(32, '0') }.art(RetroEra.NINETIES, "phone", 72, bare = true)!!
+        assertEquals(0, Color.alpha(nineties.getPixel(0, 0)))
+        assertEquals(0, Color.alpha(nineties.getPixel(71, 71)))
+    }
+
+    @Test fun bareTreatedHasTransparentCorners() {
+        val icons = RetroIcons { null }
+        for (era in RetroEra.entries) {
+            val bmp = icons.treated(era, ColorDrawable(Color.rgb(250, 10, 10)), 72, bare = true)
+            assertEquals("$era", 0, Color.alpha(bmp.getPixel(0, 0)))
+            assertTrue("$era", Color.alpha(bmp.getPixel(36, 36)) > 0)
+        }
+    }
 }
