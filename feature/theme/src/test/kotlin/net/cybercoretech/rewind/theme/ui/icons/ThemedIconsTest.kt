@@ -650,4 +650,45 @@ class ThemedIconsTest {
         t.icon(pKey, 96, bare = true)
         assertEquals(2, systemCalls)
     }
+
+    // ---- A folder's chosen icon ----
+
+    @Test
+    fun chosenGlyphIsBareInThePacksColours() {
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        val icon = t.chosen(ICON_REWIND, "games", 96)!!
+        assertEquals(0, Color.alpha(icon.px(2, 48)))
+        assertTrue(icon.drawsNearCentre())
+        assertFalse(icon.hasPixel(Color.WHITE))
+    }
+
+    @Test
+    fun chosenGlyphUsesTheEraDrawingUnderRetro() {
+        val grid = List(16) { "4".repeat(16) }.joinToString("\n")
+        val t = ThemedIcons(
+            system = { _, _ -> ColorDrawable(SENTINEL) }, glyphDrawable = { ColorDrawable(Color.WHITE) }, filter = emptyMap(),
+            roles = { emptyMap() }, external = null, retro = RetroIcons { grid },
+        ).apply { select(neon, IconChoice.Retro80) }
+        val icon = t.chosen(ICON_REWIND, "games", 72)!!
+        assertEquals(RETRO80_PALETTE.getValue('4'), icon.px(36, 36))
+        assertEquals("bare: no tile", 0, Color.alpha(icon.px(0, 0)))
+    }
+
+    @Test
+    fun chosenPackIconIsDrawnAsIs() {
+        val repo = object : IconPackRepository(ctx) {
+            override fun drawable(pack: String, name: String): Drawable? = ColorDrawable(Color.MAGENTA).takeIf { name == "games_icon" }
+        }
+        val t = icons(external = repo).apply { select(neon, IconChoice.Rewind) }
+        assertEquals(Color.MAGENTA, t.chosen("com.pack", "games_icon", 96)!!.px(1, 1))
+        assertNull("a drawable the pack doesn't have", t.chosen("com.pack", "gone", 96))
+    }
+
+    @Test
+    fun missingGlyphGivesNull() {
+        val t = ThemedIcons(
+            system = { _, _ -> ColorDrawable(SENTINEL) }, glyphDrawable = { null }, filter = emptyMap(), roles = { emptyMap() }, external = null,
+        ).apply { select(neon, IconChoice.Rewind) }
+        assertNull(t.chosen(ICON_REWIND, "nope", 96))
+    }
 }

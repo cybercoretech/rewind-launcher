@@ -214,6 +214,25 @@ class ThemedIcons(
         return image
     }
 
+    /**
+     * A chosen icon (a folder's): Rewind's glyph [name] when [source] is [ICON_REWIND], bare in the pack's colours (the
+     * era's bare drawing under a retro style), or icon pack [source]'s drawable [name] as it is. Null when it's missing.
+     * Not cached: folders are few.
+     */
+    fun chosen(source: String, name: String, sizePx: Int): ImageBitmap? {
+        val size = sizePx.coerceAtLeast(1)
+        val sel = selection
+        val bitmap = if (source == ICON_REWIND) {
+            eraOf(sel.choice)?.let { era -> retro?.art(era, name, size, bare = true) }
+                ?: glyphDrawable(name)?.let { glyph ->
+                    boxed(sel, size, GLYPH_INNER, bare = true) { canvas, rect -> drawGlyph(canvas, rect, glyph, sel.glyphColors, sel.pack.icons.scanlines) }
+                }
+        } else {
+            external?.let { repo -> runCatching { repo.drawable(source, name) }.getOrNull() }?.let { drawn(it, size) }
+        }
+        return bitmap?.asImageBitmap()
+    }
+
     /** Forgets cached icons of [packageName] for [userSerial], or of every package of that user when null. */
     fun invalidate(userSerial: Long, packageName: String? = null) {
         synchronized(cache) {

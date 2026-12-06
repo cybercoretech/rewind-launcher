@@ -27,6 +27,9 @@ fun interface IconLoader {
     /** A loader that draws an app with the custom icon [o] (the Change icon picker); this loader by default. */
     fun withOverride(o: net.cybercoretech.rewind.model.IconOverride): IconLoader = this
 
+    /** A folder's chosen [icon] at [sizePx], drawn without a frame; null (the folder shows its previews) by default or when missing. */
+    fun folderIcon(icon: net.cybercoretech.rewind.model.FolderIcon, sizePx: Int): ImageBitmap? = null
+
     /** Lets go of whatever [preview] loaders kept; called when the icon chooser closes. */
     fun endPreviews() {}
 

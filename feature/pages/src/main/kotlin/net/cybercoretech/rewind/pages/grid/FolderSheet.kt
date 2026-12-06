@@ -3,6 +3,13 @@
 // Spectral tokens and edit mode, so only the idea (tile previews up to four icons, sheet lists the apps) is kept.
 package net.cybercoretech.rewind.pages.grid
 
+import net.cybercoretech.rewind.model.FolderLook
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.foundation.Image
 import net.cybercoretech.rewind.pages.swallowHorizontalDrags
 import android.app.Activity
 import android.content.Context
@@ -152,17 +159,32 @@ internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader
     val tokens = RewindTheme.current.tokens
     val style = resolveFolderStyle(look, tokens.text, tokens.accent, tokens.glow)
     val cover = visible.firstOrNull()?.takeIf { options.cover }
+    val chosen = options.icon
+    if (chosen != null) {
+        // A chosen icon replaces the previews (and a cover's first app): Loading until it's drawn, then the icon, or the
+        // usual face when it's missing (a removed icon pack).
+        val px = with(LocalDensity.current) { (iconSize * CHOSEN_ICON).roundToPx() }
+        val generation by icons.generation.collectAsState()
+        val loaded by produceState<ChosenIcon>(ChosenIcon.Loading, chosen, px, generation) {
+            value = withContext(Dispatchers.Default) { icons.folderIcon(chosen, px) }?.let { ChosenIcon.Drawn(it) } ?: ChosenIcon.Missing
+        }
+        when (val l = loaded) {
+            ChosenIcon.Loading -> { Box(Modifier.size(iconSize).folderBackground(style, iconSize)); return }
+            is ChosenIcon.Drawn -> {
+                Box(Modifier.size(iconSize).folderBackground(style, iconSize), contentAlignment = Alignment.Center) {
+                    Image(l.bitmap, contentDescription = null, modifier = Modifier.size(iconSize * CHOSEN_ICON).testTag("folder-icon"))
+                    if (cover != null) CoverMark(Modifier.align(Alignment.BottomStart), iconSize, look, style.outlineColor)
+                }
+                return
+            }
+            ChosenIcon.Missing -> Unit
+        }
+    }
     if (cover != null) {
         // Cover mode: the first app at full size, with a small folder mark at the bottom left (the badge keeps the top right).
         Box(Modifier.size(iconSize)) {
             AppImage(cover.key, iconSize, icons)
-            val mark = iconSize * 0.34f
-            Box(
-                Modifier.align(Alignment.BottomStart).size(mark).testTag("folder-cover-mark")
-                    .background(tokens.surface.copy(alpha = 0.92f), look.shape.toShape(mark))
-                    .border(1.dp, style.outlineColor.copy(alpha = 0.9f), look.shape.toShape(mark)),
-                contentAlignment = Alignment.Center,
-            ) { MarkDots(mark * 0.5f, style.outlineColor) }
+            CoverMark(Modifier.align(Alignment.BottomStart), iconSize, look, style.outlineColor)
         }
         return
     }
@@ -202,6 +224,28 @@ private fun Modifier.coverSwipeUp(onOpen: () -> Unit): Modifier = composed {
             }
         }
     }
+}
+
+/** A chosen folder icon's state while it loads off the main thread. */
+private sealed interface ChosenIcon {
+    data object Loading : ChosenIcon
+    data object Missing : ChosenIcon
+    data class Drawn(val bitmap: ImageBitmap) : ChosenIcon
+}
+
+/** A chosen icon fills this much of the folder face. */
+private const val CHOSEN_ICON = 0.62f
+
+/** Cover mode's small folder mark at the bottom left (the badge keeps the top right). */
+@Composable
+private fun CoverMark(modifier: Modifier, iconSize: Dp, look: FolderLook, outline: androidx.compose.ui.graphics.Color) {
+    val mark = iconSize * 0.34f
+    Box(
+        modifier.size(mark).testTag("folder-cover-mark")
+            .background(RewindTheme.current.tokens.surface.copy(alpha = 0.92f), look.shape.toShape(mark))
+            .border(1.dp, outline.copy(alpha = 0.9f), look.shape.toShape(mark)),
+        contentAlignment = Alignment.Center,
+    ) { MarkDots(mark * 0.5f, outline) }
 }
 
 /** Four dots in a square: the folder mark's glyph. */
