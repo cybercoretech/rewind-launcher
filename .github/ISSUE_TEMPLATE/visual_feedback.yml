@@ -1,0 +1,34 @@
+name: "🎨 Visual or UX feedback"
+description: Report a layout, interaction, accessibility, or visual polish issue.
+title: "[UX]: "
+labels:
+  - design
+body:
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      options:
+        - Website desktop
+        - Website mobile
+        - Android launcher
+        - Theme or icon pack
+    validations:
+      required: true
+  - type: textarea
+    id: observation
+    attributes:
+      label: What feels off?
+      description: Include the current result and the result you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference material
+      description: Add a screenshot, screen recording, device viewport, or design reference.
+  - type: input
+    id: environment
+    attributes:
+      label: Viewport or device
+      placeholder: "1440×900 Chrome, or Galaxy S25 Android 16"
