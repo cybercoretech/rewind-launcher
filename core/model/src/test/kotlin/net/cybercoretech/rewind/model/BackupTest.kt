@@ -50,4 +50,9 @@ class BackupTest {
     @Test fun summaryCountsMissingApps() {
         assertEquals(BackupSummary("t", pages = 1, dockApps = 2, missing = listOf(b)), cfg.backupSummary("t") { it != b })
     }
+
+    @Test fun backupKeepsHiddenApps() {
+        val c = cfg.copy(hiddenApps = listOf(AppKey("p", "A", 0)), swipeDown = GestureAction.NOTHING)
+        assertEquals(BackupRead.Ok(c, "2026-12-06T10:00"), decodeBackup(encodeBackup(c, "2026-12-06T10:00", "1.0")))
+    }
 }

@@ -58,6 +58,38 @@ data class RewindConfig(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val modulesPageSelected: String? = null,
+    /** Advanced options → Layout lock: nothing on the home screen can be moved, removed or edited. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val layoutLocked: Boolean = false,
+    /** Advanced options → Icon size. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val iconScale: IconScale = IconScale.M,
+    /** Advanced options → Label size. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val labelScale: LabelScale = LabelScale.M,
+    /** Advanced options → Infinite scroll: swiping past the last page goes to the first. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val infiniteScroll: Boolean = false,
+    /** Advanced options → Hidden apps: left out of the drawer, search and pickers (placed apps stay). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val hiddenApps: List<AppKey> = emptyList(),
+    /** A Hidden apps row at the end of the drawer. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val showHiddenRow: Boolean = false,
+    /** Advanced options → Gestures: swipe up on the home pages. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val swipeUp: GestureAction = GestureAction.DRAWER,
+    /** Advanced options → Gestures: swipe down on the home pages. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val swipeDown: GestureAction = GestureAction.SEARCH,
 )
 
 sealed interface IconChoice {

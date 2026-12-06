@@ -322,4 +322,18 @@ class ReconcileTest {
         assertEquals(AppItem("a", Cell(0, 0), new, label = "Mine"), items[0])
         assertEquals(listOf(FolderLabel(new, "Mine too")), (items[1] as FolderItem).labels)
     }
+
+    @Test fun uninstallDropsAHiddenApp() {
+        val gone = AppKey("p", "A", 0); val k = AppKey("q", "Q", 0)
+        val cfg = RewindConfig(pages = listOf(Page("l", ListContent(emptyList()))), homePageId = "l", hiddenApps = listOf(gone, k))
+        val event = CatalogEvent.PackageRemoved(0, "p")
+        assertEquals(listOf(k), cfg.reconcile(event, CatalogState().reduce(event)).hiddenApps)
+    }
+
+    @Test fun packageRenameCarriesHidden() {
+        val old = AppKey("p", "Old", 0); val new = AppKey("p", "New", 0)
+        val state = CatalogState().reduce(snapshot(0, ProfileKind.PERSONAL, entry("p", "New", "P")))
+        val cfg = RewindConfig(pages = listOf(Page("l", ListContent(emptyList()))), homePageId = "l", hiddenApps = listOf(old))
+        assertEquals(listOf(new), cfg.resolveStale(state).hiddenApps)
+    }
 }
