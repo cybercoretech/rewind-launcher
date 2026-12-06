@@ -2,18 +2,37 @@
 
 > A home screen that feels like your favourite old machine, with the control of a modern power launcher.
 
-**Status:** 🗂️ Modules drawer (part 1), notification badges and the restyled see-through drawer, on top of M2 (four theme packs, framed icons, icon packs, dock and page editing) and M1 (List and Grid pages, drawer with search, onboarding and settings).
+<p align="center">
+  <img src="docs/screenshots/s25/home.png" width="200" alt="List home page with a big clock and favourites, Neon Grid theme">
+  <img src="docs/screenshots/s25/grid.png" width="200" alt="Grid page full of folders">
+  <img src="docs/screenshots/s25/drawer.png" width="200" alt="App drawer with search and the A to Z scroller">
+  <img src="docs/screenshots/s25/retro90.png" width="200" alt="Retro 90s icons in the dock">
+</p>
+<p align="center"><sub>Running on a Galaxy S25 in the Neon Grid theme. The last shot uses the Retro 90s icons.</sub></p>
 
-## ✨ What it will do
+## ✨ What it does
 
-- 📃 **Mixed screens:** every home page picks its layout: a minimal one-handed **List** page, a free-placement **Grid** page, a **Widget board** or a **Showcase** page.
-- 🕹️ **Theme packs from the 80s and 90s:** Phosphor (CRT terminal), Neon Grid (synthwave), Beveled (90s desktop), Memphis, Y2K Chrome, VHS, Arcade, LCD Pocket, Mall Rat. Each pack changes colours, fonts, icons, sounds, motion, widgets and wallpaper together.
-- 📻 **Built-in widget pack:** flip and LCD clocks, a cassette player, a pager, battery cells, a virtual pet and more. They also work in other launchers.
-- 🧰 **Power layer:** icon packs, gestures, folders, hidden apps, backup and restore.
-- 🌆 **Extras:** live wallpapers, screensavers, chiptune sound packs, pixel fonts and a theme maker site.
-- 🔒 **Private:** no INTERNET permission, no ads, no trackers, no account.
+- 📃 **Mixed pages:** a one-handed **List** page with a big clock and your favourites, and free-placement **Grid** pages. Every page picks its own layout.
+- 🕹️ **Four theme packs:** Plain, Phosphor (green CRT), Neon Grid (synthwave) and Beveled (90s desktop). Each pack changes colours, fonts, panels, page dots, backdrop and icon frames together.
+- 🧩 **Icons your way:** Rewind's own glyphs, the Retro 80s and 90s pixel packs, the system's icons, or any installed icon pack. You can also change the icon of a single app.
+- 📁 **Folders with style:** eight looks, plus per-folder colour, shape, cover mode, A–Z sorting and hidden labels.
+- 🗄️ **A drawer three ways:** an A–Z list with a wave scroller, a grid, or **Modules**, your own categories of apps.
+- 🔴 **Notification badges:** dots or counts in the theme's style, Heat up, your own colour and shape, or retro LED digits.
+- 📐 **Layout control:** desktop grid from 3×3 to 8×10, drawer columns, dock size.
+- 💾 **Backup & restore:** save your whole setup to the phone or any cloud app, then load it back on any phone.
+- 🔒 **Private:** no INTERNET permission, no ads, no trackers, no account. Badges and Modules' auto-sort are worked out on the phone.
 
-All themes are original styles inspired by an era. None copies a real product.
+All themes and icons are original styles inspired by an era. None copies a real product.
+
+## 🛣️ On the way
+
+1. 🗂️ **Modules page:** a page right after the favourites, with module names (AI, Development, Music …) down the left side and their apps beside them.
+2. 🎯 **Favourites icons:** the List page shows each favourite's icon, without its frame, before its name.
+3. ✏️ **Rename and Change icon** for apps and folders on Grid pages.
+4. ⚙️ **Advanced options and Rewind Labs:** layout lock, icon and label size, hidden apps, gestures, infinite scroll, and an opt-in Labs corner for experiments.
+5. ⏱️ **Automatic backups** to a folder you choose.
+
+Further out: Widget board and Showcase pages, more theme packs (Memphis, Y2K Chrome, VHS, Arcade, LCD Pocket, Mall Rat), a retro widget pack, sound packs and live wallpapers.
 
 ## 🎨 Themes
 
@@ -26,10 +45,11 @@ Pick a pack in Settings or from the page sheet's Theme row. A pack changes colou
 | **Neon Grid** | Synthwave: Orbitron and Exo 2, violet glow, horizon grid behind the dock | Dots | Dark rounded tile with a violet rim and a gradient glyph |
 | **Beveled** | 90s desktop: teal backdrop, grey 3D panels, navy title bars, Silkscreen | `001/002` counter | Raised grey bevel |
 
-| Plain | Phosphor | Neon Grid | Beveled |
-|---|---|---|---|
-| ![Plain list page](docs/screenshots/m2/plain-list.png) | ![Phosphor list page](docs/screenshots/m2/phosphor-list.png) | ![Neon Grid list page](docs/screenshots/m2/neon-grid-list.png) | ![Beveled list page](docs/screenshots/m2/beveled-list.png) |
-| ![Plain drawer](docs/screenshots/m2/plain-drawer.png) | ![Phosphor drawer](docs/screenshots/m2/phosphor-drawer.png) | ![Neon Grid drawer](docs/screenshots/m2/neon-grid-drawer.png) | ![Beveled drawer](docs/screenshots/m2/beveled-drawer.png) |
+<table>
+<tr><th>Plain</th><th>Phosphor</th><th>Neon Grid</th><th>Beveled</th></tr>
+<tr><td><img src="docs/screenshots/m2/plain-list.png" width="170" alt="Plain list page"></td><td><img src="docs/screenshots/m2/phosphor-list.png" width="170" alt="Phosphor list page"></td><td><img src="docs/screenshots/m2/neon-grid-list.png" width="170" alt="Neon Grid list page"></td><td><img src="docs/screenshots/m2/beveled-list.png" width="170" alt="Beveled list page"></td></tr>
+<tr><td><img src="docs/screenshots/m2/plain-drawer.png" width="170" alt="Plain drawer"></td><td><img src="docs/screenshots/m2/phosphor-drawer.png" width="170" alt="Phosphor drawer"></td><td><img src="docs/screenshots/m2/neon-grid-drawer.png" width="170" alt="Neon Grid drawer"></td><td><img src="docs/screenshots/m2/beveled-drawer.png" width="170" alt="Beveled drawer"></td></tr>
+</table>
 
 Grid pages for each pack are in `docs/screenshots/m2/` (API 36 emulator).
 
@@ -45,9 +65,10 @@ Settings, Drawer style picks one of three:
 - **Grid:** five columns of icons.
 - **Modules:** your own directory of categories (see below).
 
-| Plain | Phosphor | Neon Grid | Beveled |
-|---|---|---|---|
-| ![Plain list drawer](docs/screenshots/m3/plain-drawer.png) | ![Phosphor list drawer](docs/screenshots/m3/phosphor-drawer.png) | ![Neon Grid list drawer](docs/screenshots/m3/neon-grid-drawer.png) | ![Beveled list drawer](docs/screenshots/m3/beveled-drawer.png) |
+<table>
+<tr><th>Plain</th><th>Phosphor</th><th>Neon Grid</th><th>Beveled</th></tr>
+<tr><td><img src="docs/screenshots/m3/plain-drawer.png" width="170" alt="Plain list drawer"></td><td><img src="docs/screenshots/m3/phosphor-drawer.png" width="170" alt="Phosphor list drawer"></td><td><img src="docs/screenshots/m3/neon-grid-drawer.png" width="170" alt="Neon Grid list drawer"></td><td><img src="docs/screenshots/m3/beveled-drawer.png" width="170" alt="Beveled list drawer"></td></tr>
+</table>
 
 ## 📁 Grid pages and folders
 
@@ -69,7 +90,7 @@ Hold a folder for **Rename** or **Remove folder**. In an open folder, hold an ap
 - 🔍 **Preview:** 2×2 grid, 3×3 grid, Stack or First app.
 - 📂 **Open as:** a popup or full screen, with **Blur behind open folder** on Android 12+.
 
-![Eight folder looks in the Neon Grid theme](docs/screenshots/folders/folder-looks.png)
+<p align="center"><img src="docs/screenshots/folders/folder-looks.png" width="480" alt="Eight folder looks in the Neon Grid theme"></p>
 
 **Per-folder options:** long-press a folder → **Folder options** to set one folder apart:
 
@@ -78,7 +99,7 @@ Hold a folder for **Rename** or **Remove folder**. In an open folder, hold an ap
 - 🔤 **Sort A–Z:** stays sorted as apps are added; dragging an app inside turns it off and keeps your order.
 - 🏷️ **Hide label.**
 
-![Per-folder options: plain, own look, cover, A–Z and a hidden label](docs/screenshots/folders/folder-options.png)
+<p align="center"><img src="docs/screenshots/folders/folder-options.png" width="480" alt="Per-folder options: plain, own look, cover, A–Z and a hidden label"></p>
 
 ## 📐 Layout
 
@@ -102,11 +123,12 @@ A drawer that works as your own directory of quick-access categories: AI, Music,
 - 🔎 **Search** covers the whole tree, including renamed rows. Closed categories show their apps' badge total.
 - 🔤 A big faint letter of the category you opened last sits behind the list, kept faint enough that names stay readable in every pack.
 
-| Plain | Phosphor | Neon Grid | Beveled |
-|---|---|---|---|
-| ![Plain Modules drawer](docs/screenshots/m3/plain-modules.png) | ![Phosphor Modules drawer](docs/screenshots/m3/phosphor-modules.png) | ![Neon Grid Modules drawer](docs/screenshots/m3/neon-grid-modules.png) | ![Beveled Modules drawer](docs/screenshots/m3/beveled-modules.png) |
+<table>
+<tr><th>Plain</th><th>Phosphor</th><th>Neon Grid</th><th>Beveled</th></tr>
+<tr><td><img src="docs/screenshots/m3/plain-modules.png" width="170" alt="Plain Modules drawer"></td><td><img src="docs/screenshots/m3/phosphor-modules.png" width="170" alt="Phosphor Modules drawer"></td><td><img src="docs/screenshots/m3/neon-grid-modules.png" width="170" alt="Neon Grid Modules drawer"></td><td><img src="docs/screenshots/m3/beveled-modules.png" width="170" alt="Beveled Modules drawer"></td></tr>
+</table>
 
-Coming in part 2: app shortcuts (such as an app's "New chat") and web links as rows, Change icon from Rewind's glyphs or an icon pack, and Advanced options (re-run auto-sort, hide Other, open or close all).
+Coming next: a **Modules page** right after the favourites, sharing these modules (see On the way).
 
 ## 🔴 Notification badges
 
@@ -118,7 +140,7 @@ With notification access on, icons, folders and List rows show how many notifica
 
 TalkBack reads "Messages, 7 notifications". Badges never need the internet: counts come from the notifications already on the phone.
 
-![Badge settings preview in Neon Grid](docs/screenshots/m3/badges-neon-grid.png)
+<p align="center"><img src="docs/screenshots/m3/badges-neon-grid.png" width="480" alt="Badge settings preview in Neon Grid"></p>
 
 ## 🧩 Icons
 
@@ -139,7 +161,8 @@ Two built-in styles in Settings → Icons, in their own fixed colours under ever
 
 Both draw the same 20 kinds of apps as Rewind's glyphs; every other app's own icon is put in the era's style (80s pixels in the palette, 90s dithered on the tile). They're also sources in Change icon. All the art is original, written as character grids in `feature/theme/src/main/assets/retro/`.
 
-![Retro 80s and 90s: the 20 drawings each, then three apps without one](docs/screenshots/icons/retro-packs.png)
+<p align="center"><img src="docs/screenshots/icons/retro-packs.png" width="520" alt="Retro 80s and 90s: the 20 drawings each, then three apps without one"></p>
+<p align="center"><img src="docs/screenshots/s25/retro80.png" width="200" alt="Retro 80s icons on the S25"> <img src="docs/screenshots/s25/retro90.png" width="200" alt="Retro 90s icons on the S25"></p>
 
 ### 🎭 Change icon
 
@@ -151,29 +174,36 @@ Long-press any app (drawer, favourites, dock or a Grid page) → **Change icon**
 
 A custom icon shows everywhere the app does and outlasts a change of icon source. **Reset icon**, in the same menu, takes it away. If its pack is uninstalled, the app shows its normal icon until the pack returns.
 
-![The Change icon picker on Rewind's glyphs](docs/screenshots/icons/change-icon.png)
+<p align="center"><img src="docs/screenshots/icons/change-icon.png" width="260" alt="The Change icon picker on Rewind's glyphs"></p>
 
 Re-record the goldens after a look change with `./gradlew :app:recordRoborazziDebug`; `./gradlew :app:testDebugUnitTest` compares them with a 1 % threshold.
 
-## 📸 Screenshots (M1, API 36 emulator)
+## 💾 Backup & restore
 
-| List page | Wave scroller | Grid page |
-|---|---|---|
-| ![List page](docs/screenshots/m1/list.png) | ![Scroller drag](docs/screenshots/m1/scroller-drag.png) | ![Grid page](docs/screenshots/m1/grid.png) |
+**Settings → Backup & restore** keeps your whole setup safe: pages, dock, modules, folders, custom icons, theme and every setting.
 
-| Drawer | Search | Page edit sheet | Onboarding |
-|---|---|---|---|
-| ![Drawer](docs/screenshots/m1/drawer.png) | ![Search](docs/screenshots/m1/search.png) | ![Edit sheet](docs/screenshots/m1/edit-sheet.png) | ![Onboarding](docs/screenshots/m1/onboarding.png) |
+- 📤 **Export backup:** Android's Save screen opens. Save to the phone, or to any cloud app it offers, such as Google Drive, OneDrive, Dropbox, MEGA, Proton Drive or pCloud. Rewind itself never goes online.
+- 📥 **Import backup:** pick a file and Rewind shows what's in it first: when it was made, how many pages and dock apps, and which apps aren't installed on this phone (those are left out). Nothing changes until you tap **Replace my setup**.
+- ↩️ **Undo last import:** your previous setup is kept, so one tap puts it back.
+- 🛡️ **Safe by design:** a file that isn't a Rewind backup, a damaged one, or one made by a newer Rewind is refused, and your setup stays as it is.
 
-The M1 shots above show the original drawer; the current look is in the Drawer section.
+The file is plain text: anyone who has it can see your layout and which apps you use, so keep it somewhere private.
 
-Phone checks for the owner: [`docs/device-checks.md`](docs/device-checks.md).
+<p align="center"><img src="docs/screenshots/s25/backup.png" width="240" alt="Backup and restore screen showing a backup summary before replacing"></p>
+
+## 📸 Screenshots and checks
+
+- Phone shots above are from a Galaxy S25 (`docs/screenshots/s25/`). Older emulator shots from the first milestones are in `docs/screenshots/m1/` to `m3/`.
+- Every pack and page type has a golden image in `app/src/test/screenshots/`, checked by the Roborazzi tests.
+- Phone checks for the owner: [`docs/device-checks.md`](docs/device-checks.md).
 
 ## 📚 Docs
 
 - Design spec: [`docs/superpowers/specs/2026-12-02-rewind-launcher-design.md`](docs/superpowers/specs/2026-12-02-rewind-launcher-design.md)
 - Modules design: [`docs/superpowers/specs/2026-12-04-modules-drawer-design.md`](docs/superpowers/specs/2026-12-04-modules-drawer-design.md)
 - Badges design: [`docs/superpowers/specs/2026-12-04-notification-badges-design.md`](docs/superpowers/specs/2026-12-04-notification-badges-design.md)
+- Retro packs design: [`docs/superpowers/specs/2026-12-05-retro-packs-design.md`](docs/superpowers/specs/2026-12-05-retro-packs-design.md)
+- Backup design: [`docs/superpowers/specs/2026-12-05-backup-restore-design.md`](docs/superpowers/specs/2026-12-05-backup-restore-design.md)
 - Site (coming): https://rewind-launcher.pages.dev
 
 ## 🧱 Built with
