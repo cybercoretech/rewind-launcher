@@ -13,7 +13,7 @@
   <a href="docs/screenshots/live/rewind-launcher-demo.mp4">▶️ Watch the live launcher walkthrough</a>
 </p>
 
-> **Status: 0.1.0-alpha**, an early preview. See [CHANGELOG.md](CHANGELOG.md) for what's in it, and back up your setup (Settings → Backup) before updating.
+> **Status: 0.1.0-beta.2**, a beta preview. See [CHANGELOG.md](CHANGELOG.md) for what's in it, and back up your setup (Settings → Backup) before updating.
 
 ## ✨ What it does
 

@@ -5,6 +5,12 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+## 0.1.0-beta.2 — 2026-12-06
+
+### 🧰 Release
+- Removed the unused external Foojay toolchain resolver so F-Droid can scan and build the source offline.
+- Embedded the beta version name and code in Gradle so reproducible builds report the correct release identity.
+
 ### ⚙️ Advanced options
 - Added layout lock, XL icon and label sizing, hidden apps with an optional drawer launch row, configurable swipe gestures, and infinite page scrolling.
 
