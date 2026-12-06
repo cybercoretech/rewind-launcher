@@ -8,6 +8,9 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 ### 🏠 Home
 - **Favourites icons:** each favourite on the List page shows its icon before its name, drawn without its frame or tile
   in every icon style; the badge sits on the icon. Settings → Layout → Favourites icons turns them off.
+- **Rename and Change icon on Grid pages:** rename an app tile (that tile only) and reset its name; rename, reset,
+  change and reset the icon of an app inside a folder; give a folder its own icon, a Rewind glyph or an icon-pack icon,
+  drawn in the folder's shape and colour (under Retro, the era's drawing) instead of its previews.
 
 ## 0.1.0-alpha — 2026-12-06
 

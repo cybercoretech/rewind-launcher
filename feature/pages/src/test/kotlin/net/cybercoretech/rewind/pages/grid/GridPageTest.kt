@@ -520,6 +520,44 @@ class GridPageTest {
         rule.runOnIdle { open.action() }
         rule.onNodeWithTag("folder-sheet").assertExists()
     }
+
+    // ---- A folder's chosen icon ----
+
+    private class ChosenIcons(private val result: androidx.compose.ui.graphics.ImageBitmap?) : net.cybercoretech.rewind.pages.IconLoader {
+        val asked = java.util.concurrent.ConcurrentLinkedQueue<net.cybercoretech.rewind.model.FolderIcon>()
+        override fun load(key: AppKey, sizePx: Int): androidx.compose.ui.graphics.ImageBitmap? = null
+        override fun folderIcon(icon: net.cybercoretech.rewind.model.FolderIcon, sizePx: Int): androidx.compose.ui.graphics.ImageBitmap? { asked += icon; return result }
+    }
+
+    private val games = net.cybercoretech.rewind.model.FolderIcon(net.cybercoretech.rewind.model.ICON_REWIND, "games")
+    private fun folderIconShown() = rule.onAllNodes(hasTestTag("folder-icon"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Test fun folderWithIconShowsItInsteadOfPreviews() {
+        val loader = ChosenIcons(androidx.compose.ui.graphics.ImageBitmap(8, 8))
+        showOptions(content(folderOf(many.take(4), net.cybercoretech.rewind.model.FolderOptions(icon = games))), icons = loader)
+        rule.waitUntil(5_000) { folderIconShown() }
+        assertEquals(games, loader.asked.first())
+        previews().assertCountEquals(0)
+    }
+
+    @Test fun folderIconMissingFallsBackToPreviews() {
+        val loader = ChosenIcons(null)
+        showOptions(content(folderOf(many.take(4), net.cybercoretech.rewind.model.FolderOptions(icon = games))), icons = loader)
+        rule.waitUntil(5_000) { previews().fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("folder-icon", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Test fun coverFolderWithIconShowsTheIconAndTapOpensFirstApp() {
+        val launched = mutableListOf<AppKey>()
+        val loader = ChosenIcons(androidx.compose.ui.graphics.ImageBitmap(8, 8))
+        showOptions(content(folderOf(many.take(3), net.cybercoretech.rewind.model.FolderOptions(cover = true, icon = games))), icons = loader, launched = launched)
+        rule.waitUntil(5_000) { folderIconShown() }
+        rule.onNodeWithTag("folder-cover-mark", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("folder-f").performClick()
+        assertEquals(listOf(many[0]), launched)
+    }
 }
 
 private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTagCount(tag: String, n: Int) =

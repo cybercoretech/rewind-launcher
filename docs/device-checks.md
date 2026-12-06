@@ -186,3 +186,13 @@ Each item: `[S25]`. Settings → Backup & restore.
 - [ ] A notification badge sits on the icon's corner.
 - [ ] Settings → Layout → Favourites icons off brings back names only (badge after the name); the choice survives a restart.
 - [ ] TalkBack reads only the app's name on a row.
+
+## Rename and Change icon on Grid pages
+
+- [ ] Hold a Grid app → Rename: the new name shows on that tile only (the drawer keeps the app's name); Reset name brings it back.
+- [ ] In an open folder, hold an app → Rename shows the name in the folder; Change icon and Reset icon work there too.
+- [ ] Hold a folder → Change icon → a glyph: the folder shows it in its shape and colour, in all four packs; under Retro 80s/90s it's the era's drawing.
+- [ ] An icon-pack icon on a folder shows; uninstalling the pack brings the previews back.
+- [ ] A cover folder with an icon shows the icon, and a tap still opens its first app.
+- [ ] Reset icon brings the previews back. Names and icons survive a restart and a backup round trip.
+- [ ] TalkBack reads the name you gave a tile.

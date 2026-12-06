@@ -143,6 +143,12 @@ private fun gridError(pageId: String, grid: GridContent): String? {
         }
         if (item is FolderItem && item.apps.size < 2) return "page '$pageId' folder '${item.id}' has fewer than 2 apps"
         if (item is FolderItem) item.options.folderOptionsError(pageId, item.id)?.let { return it }
+        if (item is AppItem && item.label != null && item.label.isBlank()) return "page '$pageId' item '${item.id}' has a blank name"
+        if (item is FolderItem) {
+            if (item.labels.any { it.label.isBlank() }) return "page '$pageId' folder '${item.id}' has a blank app name"
+            if (item.labels.any { it.key !in item.apps }) return "page '$pageId' folder '${item.id}' names an app it doesn't hold"
+            if (item.labels.map { it.key }.toSet().size != item.labels.size) return "page '$pageId' folder '${item.id}' names an app twice"
+        }
     }
     for (i in grid.items.indices) {
         for (j in i + 1 until grid.items.size) {

@@ -36,4 +36,10 @@ class ThemedIconLoaderBareTest {
         assertSame(loader.generation, bare.generation)
         assertTrue(bare.drawsOwnTile)
     }
+
+    @Test fun themedFolderIconUsesTheChosenGlyph() {
+        loader.select(BuiltInPacks.PLAIN, IconChoice.Rewind)
+        val icon = net.cybercoretech.rewind.model.FolderIcon(net.cybercoretech.rewind.model.ICON_REWIND, "games")
+        assertTrue(loader.folderIcon(icon, 96)!!.asAndroidBitmap().sameAs(icons.chosen(icon.source, icon.name, 96)!!.asAndroidBitmap()))
+    }
 }

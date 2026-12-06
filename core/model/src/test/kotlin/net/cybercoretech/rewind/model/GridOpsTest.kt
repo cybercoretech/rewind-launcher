@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.model
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -219,5 +220,67 @@ class GridOpsTest {
         assertEquals(3, out.gridColumns); assertEquals(10, out.gridRows)
         assertEquals(7, cfg().withDockSize(9).dockSize)
         assertEquals(3, cfg().withDrawerColumns(1).drawerColumns)
+    }
+
+    // ---- Per-tile names and folder icons ----
+
+    @Test fun untouchedGridEncodesAsBefore() {
+        val c = cfg(AppItem("a", Cell(0, 0), key(0)), FolderItem("f", Cell(2, 0), "F", listOf(key(1), key(2)), FolderOptions(cover = true)))
+        val text = RewindJson.encodeToString(RewindConfig.serializer(), c)
+        assertFalse(text, "\"label\"" in text || "\"labels\"" in text || "\"icon\"" in text)
+    }
+
+    @Test fun renameAppSetsTrimsAndClears() {
+        val c = cfg(AppItem("a", Cell(0, 0), key(0)), AppItem("b", Cell(2, 0), key(0)))
+        val named = c.renameApp("g", "a", "  Work mail  ")
+        assertEquals("Work mail", (named.items()[0] as AppItem).label)
+        assertNull("only that tile", (named.items()[1] as AppItem).label)
+        assertNull((named.renameApp("g", "a", "   ").items()[0] as AppItem).label)
+        assertNull((named.renameApp("g", "a", null).items()[0] as AppItem).label)
+        assertEquals(FOLDER_NAME_MAX, (c.renameApp("g", "a", "x".repeat(99)).items()[0] as AppItem).label!!.length)
+        assertSame(c, c.renameApp("g", "zz", "X"))
+    }
+
+    @Test fun renameInFolderSetsOnlyThatApp() {
+        val c = cfg(FolderItem("f", Cell(0, 0), "F", listOf(key(1), key(2))))
+        val f = c.renameInFolder("g", "f", key(2), "Two").items().single() as FolderItem
+        assertEquals(listOf(FolderLabel(key(2), "Two")), f.labels)
+        val again = c.renameInFolder("g", "f", key(2), "Two").renameInFolder("g", "f", key(2), "Deux").items().single() as FolderItem
+        assertEquals(listOf(FolderLabel(key(2), "Deux")), again.labels)
+        val cleared = c.renameInFolder("g", "f", key(2), "Two").renameInFolder("g", "f", key(2), "").items().single() as FolderItem
+        assertEquals(emptyList<FolderLabel>(), cleared.labels)
+        assertSame(c, c.renameInFolder("g", "f", key(9), "Nope"))
+    }
+
+    @Test fun makeFolderKeepsTheDraggedAppsNames() {
+        val c = cfg(AppItem("a", Cell(0, 0), key(0), label = "Zero"), AppItem("b", Cell(2, 0), key(1), label = "One"))
+        val f = c.makeFolder("g", "a", "b").items().single() as FolderItem
+        assertEquals(setOf(FolderLabel(key(1), "One"), FolderLabel(key(0), "Zero")), f.labels.toSet())
+        val into = cfg(AppItem("a", Cell(0, 0), key(0), label = "Zero"), FolderItem("f", Cell(2, 0), "F", listOf(key(1), key(2))))
+        assertEquals(listOf(FolderLabel(key(0), "Zero")), (into.makeFolder("g", "a", "f").items().single() as FolderItem).labels)
+    }
+
+    @Test fun removeFromFolderKeepsTheName() {
+        val c = cfg(FolderItem("f", Cell(0, 0), "F", listOf(key(1), key(2), key(3)), labels = listOf(FolderLabel(key(3), "Three"))))
+        val out = c.removeFromFolder("g", "f", key(3)).items()
+        assertEquals("Three", (out.last() as AppItem).label)
+        assertEquals(emptyList<FolderLabel>(), (out.first() as FolderItem).labels)
+    }
+
+    @Test fun aFolderLeftWithOneAppKeepsItsName() {
+        val c = cfg(FolderItem("f", Cell(0, 0), "F", listOf(key(1), key(2)), labels = listOf(FolderLabel(key(1), "One"))))
+        val out = c.removeFromFolder("g", "f", key(2)).items()
+        assertEquals("One", (out.first { it.id == "f" } as AppItem).label)
+    }
+
+    @Test fun folderIconSetsAndResets() {
+        val c = cfg(FolderItem("f", Cell(0, 0), "F", listOf(key(1), key(2)), FolderOptions(cover = true)))
+        val set = c.setFolderIcon("g", "f", FolderIcon(ICON_REWIND, "games"))
+        val opts = (set.items().single() as FolderItem).options
+        assertEquals(FolderIcon(ICON_REWIND, "games"), opts.icon)
+        assertEquals("other options stay", true, opts.cover)
+        val text = RewindJson.encodeToString(RewindConfig.serializer(), set)
+        assertEquals(set, RewindJson.decodeFromString(RewindConfig.serializer(), text))
+        assertNull((set.setFolderIcon("g", "f", null).items().single() as FolderItem).options.icon)
     }
 }

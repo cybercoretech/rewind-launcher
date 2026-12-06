@@ -215,4 +215,14 @@ class ConfigTest {
         val text = RewindJson.encodeToString(RewindConfig.serializer(), cfg)
         assertEquals(false, RewindJson.decodeFromString(RewindConfig.serializer(), text).listIcons)
     }
+
+    @Test fun badTileNamesAreRejected() {
+        fun grid(vararg items: GridItem) = RewindConfig(pages = listOf(Page("g", GridContent(items = items.toList()))), homePageId = "g")
+        val k1 = AppKey("a", "A", 0); val k2 = AppKey("b", "B", 0)
+        assertEquals("page 'g' item 'a' has a blank name", grid(AppItem("a", Cell(0, 0), k1, label = " ")).validationError())
+        assertEquals("page 'g' folder 'f' has a blank app name", grid(FolderItem("f", Cell(0, 0), "F", listOf(k1, k2), labels = listOf(FolderLabel(k1, "")))).validationError())
+        assertEquals("page 'g' folder 'f' names an app it doesn't hold", grid(FolderItem("f", Cell(0, 0), "F", listOf(k1, k2), labels = listOf(FolderLabel(AppKey("c", "C", 0), "C")))).validationError())
+        assertEquals("page 'g' folder 'f' names an app twice", grid(FolderItem("f", Cell(0, 0), "F", listOf(k1, k2), labels = listOf(FolderLabel(k1, "X"), FolderLabel(k1, "Y")))).validationError())
+        assertNull(grid(AppItem("a", Cell(0, 0), k1, label = "Mail"), FolderItem("f", Cell(2, 0), "F", listOf(k1, k2), labels = listOf(FolderLabel(k2, "B")))).validationError())
+    }
 }

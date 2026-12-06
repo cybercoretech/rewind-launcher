@@ -1,5 +1,8 @@
 package net.cybercoretech.rewind.pages.grid
 
+import net.cybercoretech.rewind.model.setFolderIcon
+import net.cybercoretech.rewind.model.renameInFolder
+import net.cybercoretech.rewind.model.renameApp
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.resetIcon
 import net.cybercoretech.rewind.model.Cell
@@ -53,6 +56,18 @@ sealed interface GridEditEvent {
 
     /** Long-press menu → Reset icon: [key] goes back to its normal icon. */
     data class ResetIcon(val key: AppKey) : GridEditEvent
+
+    /** Rename (or Reset name, [label] null) for app tile [itemId]. */
+    data class RenameApp(val itemId: String, val label: String?) : GridEditEvent
+
+    /** Rename (or Reset name, [label] null) for [key] inside folder [folderId]. */
+    data class RenameInFolder(val folderId: String, val key: AppKey, val label: String?) : GridEditEvent
+
+    /** A folder's menu → Change icon: the caller opens the folder icon picker. */
+    data class ChangeFolderIcon(val folderId: String) : GridEditEvent
+
+    /** A folder's menu → Reset icon: back to its previews. */
+    data class ResetFolderIcon(val folderId: String) : GridEditEvent
 }
 
 /** The config change for this event on grid page [pageId], or null for events that change nothing ([LongPressEmpty], [AppInfo]). */
@@ -68,5 +83,9 @@ fun GridEditEvent.toOp(pageId: String): ((RewindConfig) -> RewindConfig)? = when
     is GridEditEvent.MoveInFolder -> { c -> c.moveInFolder(pageId, folderId, key, toIndex) }
     is GridEditEvent.ReorderFolder -> { c -> c.setFolderOrder(pageId, folderId, apps) }
     is GridEditEvent.ResetIcon -> { c -> c.resetIcon(key) }
-    GridEditEvent.LongPressEmpty, is GridEditEvent.AppInfo, is GridEditEvent.OpenFolderOptions, is GridEditEvent.ChangeIcon -> null
+    is GridEditEvent.RenameApp -> { c -> c.renameApp(pageId, itemId, label) }
+    is GridEditEvent.RenameInFolder -> { c -> c.renameInFolder(pageId, folderId, key, label) }
+    is GridEditEvent.ResetFolderIcon -> { c -> c.setFolderIcon(pageId, folderId, null) }
+    GridEditEvent.LongPressEmpty, is GridEditEvent.AppInfo, is GridEditEvent.OpenFolderOptions, is GridEditEvent.ChangeIcon,
+    is GridEditEvent.ChangeFolderIcon -> null
 }

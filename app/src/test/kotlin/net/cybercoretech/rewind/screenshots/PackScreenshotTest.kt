@@ -1,5 +1,11 @@
 package net.cybercoretech.rewind.screenshots
 
+import net.cybercoretech.rewind.apps.icons.IconPackRepository
+import net.cybercoretech.rewind.model.ICON_REWIND
+import net.cybercoretech.rewind.model.FolderOptions
+import net.cybercoretech.rewind.model.FolderItem
+import net.cybercoretech.rewind.model.FolderLabel
+import net.cybercoretech.rewind.model.FolderIcon
 import net.cybercoretech.rewind.theme.ui.icons.RetroIcons
 import org.junit.Assume
 import net.cybercoretech.rewind.pages.modules.ModulesPage
@@ -141,7 +147,7 @@ class PackScreenshotTest(private val packId: String) {
     private fun ui(config: RewindConfig, pack: ThemePack) = HomeUiState(config, apps, entries, notice = null, pack = pack)
 
     /** Solid-colour system icons; Phone, Camera and Browser are the role apps, so they get glyphs under Rewind icons. */
-    private fun fakeIcons(pack: ThemePack, choice: IconChoice = IconChoice.Rewind): IconLoader {
+    private fun fakeIcons(pack: ThemePack, choice: IconChoice = IconChoice.Rewind, external: IconPackRepository? = null): IconLoader {
         val themed = ThemedIcons(
             system = { key, _ -> ColorDrawable(COLOURS[keys.indexOf(key).coerceAtLeast(0)]) as Drawable },
             glyphDrawable = { name ->
@@ -151,7 +157,7 @@ class PackScreenshotTest(private val packId: String) {
             },
             filter = emptyMap(),
             roles = { mapOf("phone" to keys[0].packageName, "camera" to keys[1].packageName, "browser" to keys[2].packageName) },
-            external = null,
+            external = external,
             retro = RetroIcons { path -> File("../feature/theme/src/main/assets/$path").takeIf { it.isFile }?.readText() },
         )
         val loader = ThemedIconLoader(themed)
@@ -165,6 +171,7 @@ class PackScreenshotTest(private val packId: String) {
         override fun load(key: AppKey, sizePx: Int): ImageBitmap? = inner.load(key, sizePx).also { if (it != null) loaded += key }
         override val generation: StateFlow<Int> get() = inner.generation
         override val drawsOwnTile: Boolean get() = inner.drawsOwnTile
+        override fun folderIcon(icon: FolderIcon, sizePx: Int): ImageBitmap? = inner.folderIcon(icon, sizePx)
         override fun bare(): IconLoader {
             val b = inner.bare()
             return object : IconLoader {
@@ -333,5 +340,42 @@ class PackScreenshotTest(private val packId: String) {
         Assume.assumeTrue(packId == "neon-grid")
         val icons = fakeIcons(pack())
         shoot("modules-empty", icons, dockKeys) { ModulesHome(ModulesConfig(setUp = true), icons, it) }
+    }
+
+    /** A grid with a renamed app, a renamed app in a folder, and a folder with a chosen [icon]. */
+    @Composable private fun NamedGrid(icons: IconLoader, pack: ThemePack, icon: FolderIcon) {
+        val named = Page(
+            "n",
+            GridContent(
+                columns = 4, rows = 5,
+                items = listOf(
+                    AppItem("i0", Cell(0, 0), keys[4], label = "Directions"),
+                    AppItem("i1", Cell(2, 0), keys[5]),
+                    FolderItem("f1", Cell(4, 0), "Games", listOf(keys[6], keys[7]), FolderOptions(icon = icon)),
+                    FolderItem("f2", Cell(6, 0), "Tools", listOf(keys[8], keys[9]), labels = listOf(FolderLabel(keys[9], "My files"))),
+                ),
+            ),
+        )
+        val config = RewindConfig(pages = listOf(named), homePageId = "n", dock = keys.subList(0, 4), onboarded = true, packId = packId)
+        PageHost(state = ui(config, pack), icons = icons) { page ->
+            val c = page.content as GridContent
+            GridPage(content = c, apps = apps, editing = false, onLaunch = { _, _ -> }, onOpenFolder = {}, onEditEvent = {}, icons = icons, pickerApps = entries)
+        }
+    }
+
+    @Test fun gridNamed() {
+        val pack = pack()
+        val icons = fakeIcons(pack)
+        shoot("grid-named", icons, dockKeys + keys.subList(4, 6) + keys.subList(8, 10)) { NamedGrid(icons, it, FolderIcon(ICON_REWIND, "games")) }
+    }
+
+    @Test fun gridPackFolderIcon() {
+        Assume.assumeTrue(packId == "neon-grid")
+        val pack = pack()
+        val repo = object : IconPackRepository(ctx) {
+            override fun drawable(pack: String, name: String): Drawable? = ColorDrawable(0xFFFFB300.toInt()).takeIf { name == "joystick" }
+        }
+        val icons = fakeIcons(pack, external = repo)
+        shoot("grid-pack-folder-icon", icons, dockKeys + keys.subList(4, 6) + keys.subList(8, 10)) { NamedGrid(icons, it, FolderIcon("com.fake.pack", "joystick")) }
     }
 }

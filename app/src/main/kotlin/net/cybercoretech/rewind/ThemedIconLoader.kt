@@ -86,6 +86,8 @@ class ThemedIconLoader(private val icons: ThemedIcons) : IconLoader {
         override val drawsOwnTile: Boolean get() = choice != IconChoice.System
     }
 
+    override fun folderIcon(icon: net.cybercoretech.rewind.model.FolderIcon, sizePx: Int): ImageBitmap? = icons.chosen(icon.source, icon.name, sizePx)
+
     override fun bare(): IconLoader = object : IconLoader {
         override fun load(key: AppKey, sizePx: Int): ImageBitmap? = icons.icon(key, sizePx, bare = true)
         override val generation: StateFlow<Int> get() = icons.generation

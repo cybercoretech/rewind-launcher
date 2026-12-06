@@ -204,13 +204,13 @@ fun ChangeIconSheet(
 }
 
 /** A search match: [query]'s words all appear in the name, underscores read as spaces, case ignored. */
-private fun String.matches(query: String): Boolean {
+internal fun String.matches(query: String): Boolean {
     val name = replace('_', ' ')
     return query.trim().split(' ').filter { it.isNotEmpty() }.all { name.contains(it, ignoreCase = true) }
 }
 
 @Composable
-private fun SourceChip(label: String, tag: String, selected: Boolean, onClick: () -> Unit) {
+internal fun SourceChip(label: String, tag: String, selected: Boolean, onClick: () -> Unit) {
     val tokens = RewindTheme.current.tokens
     Text(
         label,
@@ -240,7 +240,7 @@ private fun IconCell(app: AppEntry, o: IconOverride, current: IconOverride?, ico
 }
 
 /** The picker heading for a glyph group id from [REWIND_GLYPH_GROUPS]. */
-private fun glyphGroupLabel(id: String): Int = when (id) {
+internal fun glyphGroupLabel(id: String): Int = when (id) {
     "people" -> R.string.glyph_group_people
     "office" -> R.string.glyph_group_office
     "ai" -> R.string.glyph_group_ai

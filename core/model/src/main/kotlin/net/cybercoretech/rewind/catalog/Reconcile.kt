@@ -117,7 +117,7 @@ private fun Page.remapKey(old: AppKey, new: AppKey): Page = when (val c = conten
             c.items.map {
                 when (it) {
                     is AppItem -> if (it.key == old) it.copy(key = new) else it
-                    is FolderItem -> it.copy(apps = it.apps.remapped(old, new))
+                    is FolderItem -> it.copy(apps = it.apps.remapped(old, new), labels = it.labels.map { l -> if (l.key == old) l.copy(key = new) else l })
                 }
             }
         }

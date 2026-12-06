@@ -186,6 +186,7 @@
     <string name="badges_corner_bottom_left">Bottom left</string>
     <string name="badges_corner_bottom_right">Bottom right</string>
     <string name="change_icon_title">Change icon</string>
+    <string name="folder_icon_title">Folder icon</string>
     <string name="change_icon_own">Own icon</string>
     <string name="change_icon_search">Search icons</string>
     <string name="change_icon_suggested">Suggested</string>
