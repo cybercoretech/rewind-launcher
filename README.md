@@ -13,7 +13,7 @@
   <a href="docs/screenshots/live/rewind-launcher-demo.mp4">▶️ Watch the live launcher walkthrough</a>
 </p>
 
-> **Status: 0.1.0-beta.2**, a beta preview. Download the [signed GitHub release](https://github.com/cybercoretech/rewind-launcher/releases/tag/0.1.0-beta.2), see [CHANGELOG.md](CHANGELOG.md) for what's in it, and back up your setup (Settings → Backup) before updating.
+> **Status: 0.1.0**, the first stable release. Download the [signed GitHub release](https://github.com/cybercoretech/rewind-launcher/releases/tag/0.1.0), see [CHANGELOG.md](CHANGELOG.md) for what's in it, and back up your setup (Settings → Backup) before updating.
 
 ## ✨ What it does
 
@@ -27,7 +27,7 @@
 - ⚙️ **Advanced options:** lock the layout, scale icons and labels, hide apps, configure swipe gestures, and enable infinite page scrolling.
 - 💾 **Backup & restore:** save your whole setup to the phone or any cloud app, then load it back on any phone.
 - 🔒 **Private:** no INTERNET permission, no ads, no trackers, no account. Badges and Modules' auto-sort are worked out on the phone.
-- 📦 **Signed beta release:** beta.2 publishes a signed APK and AAB, checksums, and an F-Droid-compatible `rewind.apk` asset; the reproducible F-Droid metadata is tracked in [`docs/fdroid-metadata.yml`](docs/fdroid-metadata.yml).
+- 📦 **Signed stable release:** 0.1.0 publishes a signed APK and AAB, checksums, and an F-Droid-compatible `rewind.apk` asset; the reproducible F-Droid metadata is tracked in [`docs/fdroid-metadata.yml`](docs/fdroid-metadata.yml).
 
 All themes and icons are original styles inspired by an era. None copies a real product.
 

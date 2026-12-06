@@ -5,6 +5,11 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+## 0.1.0 — 2026-12-06
+
+The first stable release of Rewind. This release keeps the beta.2 feature set
+while making the signed GitHub distribution the stable public channel.
+
 ## 0.1.0-beta.2 — 2026-12-06
 
 ### 🧰 Release
