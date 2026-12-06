@@ -103,6 +103,7 @@ jobs:
           jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab >/dev/null
           mkdir -p release
           cp app/build/outputs/apk/release/app-release.apk release/rewind-${{ inputs.version_name }}.apk
+          cp app/build/outputs/apk/release/app-release.apk release/rewind.apk
           cp app/build/outputs/bundle/release/app-release.aab release/rewind-${{ inputs.version_name }}.aab
           sha256sum release/* > release/SHA256SUMS
 
@@ -129,6 +130,7 @@ jobs:
           set -euo pipefail
           gh release create "${{ inputs.tag_name }}" \
             release/rewind-${{ inputs.version_name }}.apk \
+            release/rewind.apk \
             release/rewind-${{ inputs.version_name }}.aab \
             release/SHA256SUMS \
             --target main \

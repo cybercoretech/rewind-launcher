@@ -3,12 +3,12 @@ export const product = {
   headline: "Your home screen. Your era.",
   description:
     "A retro-inspired Android launcher with modern control. Switch the look, shape your pages, organize every app, and make your phone feel like yours.",
-  version: "0.1.0-alpha",
-  releaseTag: "v0.1.0-alpha",
+  version: "0.1.0-beta.2",
+  releaseTag: "0.1.0-beta.2",
   minAndroid: "Android 11 / API 30 or newer",
   github: "https://github.com/cybercoretech/rewind-launcher",
   releases: "https://github.com/cybercoretech/rewind-launcher/releases",
-  releaseUrl: "https://github.com/cybercoretech/rewind-launcher/releases/tag/v0.1.0-alpha",
+  releaseUrl: "https://github.com/cybercoretech/rewind-launcher/releases/tag/0.1.0-beta.2",
   themes: [
     { name: "Plain", tone: "Quiet baseline", className: "plain" },
     { name: "Phosphor", tone: "Green CRT", className: "phosphor" },
