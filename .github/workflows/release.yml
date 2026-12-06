@@ -140,6 +140,7 @@ jobs:
             release/rewind.apk \
             release/rewind-${{ inputs.version_name }}.aab \
             release/SHA256SUMS \
+            release/rewind.apk.sha256 \
             --target main \
             --title "${release_icon} Rewind Launcher ${{ inputs.version_name }}" \
             --notes-file release/RELEASE-NOTES.md \
