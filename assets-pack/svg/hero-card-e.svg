@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Rewind Launcher homepage hero card</title>
+  <desc id="desc">A phone preview beside a straight neon highway fading into a dark horizon.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#090613"/><stop offset="1" stop-color="#171126"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#22e6ff"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#171126"/><stop offset="1" stop-color="#030207"/></linearGradient>
+  </defs>
+  <rect width="1200" height="760" rx="28" fill="url(#sky)"/>
+  <path d="M0 620h1200" stroke="#22e6ff" stroke-opacity=".16"/>
+  <path d="M500 760 590 435 610 435 700 760" fill="url(#road)"/>
+  <path d="M500 760 590 435" stroke="#ff2bd6" stroke-width="5" opacity=".8"/>
+  <path d="m700 760-90-325" stroke="#22e6ff" stroke-width="5" opacity=".8"/>
+  <path d="M599 755h8M600 690h6M601 635h4M602 590h3M603 555h2" stroke="#a78b59" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="600" cy="435" r="7" fill="#ff2bd6"/>
+  <rect x="54" y="70" width="420" height="620" rx="34" fill="#090613" stroke="url(#edge)" stroke-width="3"/>
+  <rect x="78" y="96" width="372" height="568" rx="22" fill="#171126"/>
+  <circle cx="264" cy="116" r="5" fill="#b8a9ce"/>
+  <text x="108" y="210" fill="#f7f2ff" font-family="Arial, Helvetica, sans-serif" font-size="56" font-weight="800">Your home</text>
+  <text x="108" y="270" fill="url(#edge)" font-family="Arial, Helvetica, sans-serif" font-size="56" font-weight="800">Your era.</text>
+  <g fill="#22e6ff"><rect x="108" y="330" width="58" height="58" rx="14"/><rect x="184" y="330" width="58" height="58" rx="14" fill="#9b6bff"/><rect x="260" y="330" width="58" height="58" rx="14" fill="#ff2bd6"/></g>
+  <path d="M108 470h210M108 500h170M108 530h200" stroke="#b8a9ce" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+  <text x="570" y="130" fill="#f7f2ff" font-family="Arial, Helvetica, sans-serif" font-size="28" letter-spacing="7">REWIND LAUNCHER</text>
+  <text x="570" y="185" fill="#22e6ff" font-family="Arial, Helvetica, sans-serif" font-size="22" letter-spacing="3">YOUR HOME SCREEN. YOUR ERA.</text>
+  <rect x="570" y="230" width="220" height="60" rx="30" fill="none" stroke="url(#edge)" stroke-width="3"/>
+  <text x="680" y="260" text-anchor="middle" dominant-baseline="middle" fill="#f7f2ff" font-family="Arial, Helvetica, sans-serif" font-size="18" letter-spacing="3">GET STARTED</text>
+</svg>

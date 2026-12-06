@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+  <title id="title">Rewind Launcher theme card</title>
+  <desc id="desc">A stacked card showing four available launcher themes.</desc>
+  <rect width="960" height="520" rx="28" fill="#090613"/>
+  <text x="54" y="74" fill="#f7f2ff" font-family="Arial, Helvetica, sans-serif" font-size="36" font-weight="800">Four ways to change the feel.</text>
+  <g font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700">
+    <rect x="54" y="120" width="390" height="150" rx="18" fill="#241933" stroke="#9b6bff"/>
+    <circle cx="95" cy="162" r="16" fill="#ff2bd6"/><text x="130" y="170" fill="#f7f2ff">Neon Grid</text><path d="M80 232h320" stroke="#ff2bd6" stroke-width="3"/>
+    <rect x="516" y="120" width="390" height="150" rx="18" fill="#071b12" stroke="#5dff9d"/>
+    <circle cx="557" cy="162" r="16" fill="#5dff9d"/><text x="592" y="170" fill="#f7f2ff">Phosphor</text><path d="M542 232h320" stroke="#5dff9d" stroke-width="3"/>
+    <rect x="54" y="314" width="390" height="150" rx="18" fill="#0b6670" stroke="#d7dce5"/>
+    <circle cx="95" cy="356" r="16" fill="#d7dce5"/><text x="130" y="364" fill="#f7f2ff">Beveled</text><path d="M80 426h320" stroke="#d7dce5" stroke-width="3"/>
+    <rect x="516" y="314" width="390" height="150" rx="18" fill="#171126" stroke="#b8a9ce"/>
+    <circle cx="557" cy="356" r="16" fill="#b8a9ce"/><text x="592" y="364" fill="#f7f2ff">Plain</text><path d="M542 426h320" stroke="#b8a9ce" stroke-width="3"/>
+  </g>
+</svg>

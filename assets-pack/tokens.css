@@ -1,0 +1,44 @@
+:root {
+  --rewind-void: #090613;
+  --rewind-surface: #171126;
+  --rewind-text: #f7f2ff;
+  --rewind-muted: #b8a9ce;
+  --rewind-cyan: #22e6ff;
+  --rewind-violet: #9b6bff;
+  --rewind-magenta: #ff2bd6;
+  --rewind-ochre: #a78b59;
+  --rewind-icon-size-sm: 16px;
+  --rewind-icon-size-md: 24px;
+  --rewind-icon-size-lg: 32px;
+  --rewind-radius-sm: 8px;
+  --rewind-radius-md: 16px;
+  --rewind-radius-lg: 28px;
+  --rewind-glow-cyan: 0 0 18px rgb(34 230 255 / 28%);
+  --rewind-glow-magenta: 0 0 18px rgb(255 43 214 / 24%);
+}
+
+.rewind-icon {
+  width: var(--rewind-icon-size-md);
+  height: var(--rewind-icon-size-md);
+  color: var(--rewind-cyan);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.rewind-icon--small {
+  width: var(--rewind-icon-size-sm);
+  height: var(--rewind-icon-size-sm);
+}
+
+.rewind-icon--large {
+  width: var(--rewind-icon-size-lg);
+  height: var(--rewind-icon-size-lg);
+}
+
+.rewind-icon--brand {
+  color: var(--rewind-magenta);
+  filter: var(--rewind-glow-magenta);
+}

@@ -1,0 +1,117 @@
+---
+import { product } from "../data/product";
+
+const links = [
+  { href: "#features", label: "Features", icon: "features" },
+  { href: "#themes", label: "Themes", icon: "themes" },
+  { href: "#live-tour", label: "Live tour", icon: "gallery" },
+  { href: "#privacy", label: "Privacy", icon: "privacy" },
+  { href: "#download", label: "Download", icon: "download" }
+];
+
+const searchItems = [
+  { href: "#features", label: "Features", detail: "Pages, icons, and launcher controls" },
+  { href: "#themes", label: "Themes", detail: "Plain, Phosphor, Neon Grid, and Beveled" },
+  { href: "#live-tour", label: "Captured on device", detail: "Live Galaxy S25 launcher screens" },
+  { href: "#privacy", label: "Privacy", detail: "Local-only data and no trackers" },
+  { href: "#download", label: "Download", detail: `Release ${product.releaseTag}` },
+  { href: product.github, label: "Source on GitHub", detail: "Read the Rewind Launcher code", external: true },
+  { href: "https://cybercoretech.github.io/cybercore/docs.html", label: "Master Docs", detail: "Cybercore Tech documentation", external: true }
+];
+---
+<header class="site-header">
+  <a class="brand" href="/" aria-label="Rewind Launcher home">
+    <img src="/assets/svg/favicon.svg" alt="" width="34" height="34" />
+    <span>REWIND <small>LAUNCHER</small></span>
+  </a>
+  <nav aria-label="Primary navigation">
+    <div class="nav-menu" data-nav-menu>
+      <button class="nav-menu-trigger" type="button" aria-expanded="false" aria-controls="nav-product-menu">
+        <svg class="nav-glyph" aria-hidden="true"><use href="/assets/svg/icons.svg#features" /></svg>
+        Product <span class="nav-caret" aria-hidden="true">▾</span>
+      </button>
+      <div class="nav-dropdown" id="nav-product-menu" role="menu">
+        {links.slice(0, 3).map((link) => (
+          <a href={link.href} role="menuitem">
+            <svg class="nav-glyph" aria-hidden="true"><use href={`/assets/svg/icons.svg#${link.icon}`} /></svg>
+            <span><strong>{link.label}</strong><small>{link.label === "Features" ? "Pages and controls" : link.label === "Themes" ? "Pick a visual era" : "Captured on device"}</small></span>
+          </a>
+        ))}
+      </div>
+    </div>
+    <div class="nav-menu" data-nav-menu>
+      <button class="nav-menu-trigger" type="button" aria-expanded="false" aria-controls="nav-system-menu">
+        <svg class="nav-glyph" aria-hidden="true"><use href="/assets/svg/icons.svg#privacy" /></svg>
+        System <span class="nav-caret" aria-hidden="true">▾</span>
+      </button>
+      <div class="nav-dropdown" id="nav-system-menu" role="menu">
+        {links.slice(3).map((link) => (
+          <a href={link.href} role="menuitem">
+            <svg class="nav-glyph" aria-hidden="true"><use href={`/assets/svg/icons.svg#${link.icon}`} /></svg>
+            <span><strong>{link.label}</strong><small>{link.label === "Privacy" ? "Local-only by design" : "Install the alpha preview"}</small></span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </nav>
+  <div class="header-utilities" aria-label="Site utilities">
+    <a class="utility-docs" href="https://cybercoretech.github.io/cybercore/docs.html" target="_blank" rel="noopener noreferrer">
+      <svg class="nav-glyph" aria-hidden="true"><use href="/assets/svg/icons.svg#docs" /></svg>
+      <span>MASTER DOCS</span><b aria-hidden="true">↗</b>
+    </a>
+    <span class="utility-version"><i aria-hidden="true"></i>{product.releaseTag}</span>
+    <button class="utility-search" type="button" data-search-open aria-haspopup="dialog">
+      <svg class="nav-glyph" aria-hidden="true"><use href="/assets/svg/icons.svg#search" /></svg>
+      <span>SEARCH</span><kbd>⌘K</kbd>
+    </button>
+    <cybercore-theme-chooser compact match=".site-header nav a"></cybercore-theme-chooser>
+    <a class="utility-discord" href="https://discord.gg/vBMcK5wAx" target="_blank" rel="noopener noreferrer" aria-label="Join Cybercore on Discord">
+      <span class="utility-discord-glyph" aria-hidden="true">DC</span>
+    </a>
+    <a class="header-source" href={product.github} target="_blank" rel="noopener noreferrer">
+      <svg class="nav-glyph" aria-hidden="true"><use href="/assets/svg/icons.svg#source" /></svg>
+      <span>SOURCE</span> <b aria-hidden="true">↗</b>
+    </a>
+  </div>
+  <details class="mobile-menu">
+    <summary aria-label="Open navigation menu">Menu</summary>
+    <div class="mobile-menu-panel">
+      {links.map((link) => (
+        <a href={link.href}>
+          <svg class="nav-glyph" aria-hidden="true"><use href={`/assets/svg/icons.svg#${link.icon}`} /></svg>
+          {link.label}
+        </a>
+      ))}
+      <a href="https://cybercoretech.github.io/cybercore/docs.html" target="_blank" rel="noopener noreferrer"><svg class="nav-glyph" aria-hidden="true"><use href="/assets/svg/icons.svg#docs" /></svg> Master docs ↗</a>
+      <a href="https://github.com/cybercoretech/rewind-launcher" target="_blank" rel="noopener noreferrer"><svg class="nav-glyph" aria-hidden="true"><use href="/assets/svg/icons.svg#source" /></svg> Source ↗</a>
+    </div>
+  </details>
+  <dialog class="search-dialog" data-search-dialog aria-labelledby="search-title">
+    <form method="dialog" class="search-dialog-shell">
+      <div class="search-dialog-heading">
+        <div>
+          <p class="eyebrow">REWIND // COMMAND PALETTE</p>
+          <h2 id="search-title">Search the signal.</h2>
+        </div>
+        <button class="dialog-close" type="submit" aria-label="Close search">×</button>
+      </div>
+      <label class="search-field">
+        <svg class="nav-glyph" aria-hidden="true"><use href="/assets/svg/icons.svg#search" /></svg>
+        <span class="visually-hidden">Search Rewind</span>
+        <input type="search" data-search-input placeholder="Search features, themes, docs..." autocomplete="off" />
+        <kbd>ESC</kbd>
+      </label>
+      <div class="search-results" data-search-results>
+        {searchItems.map((item) => (
+          <a href={item.href} data-search-item data-search-label={`${item.label} ${item.detail}`} {...(item.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+            <span>
+              <strong>{item.label}</strong>
+              <small>{item.detail}</small>
+            </span>
+            <b aria-hidden="true">↗</b>
+          </a>
+        ))}
+      </div>
+    </form>
+  </dialog>
+</header>

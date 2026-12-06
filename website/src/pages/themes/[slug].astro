@@ -1,0 +1,30 @@
+---
+import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import { themes } from "../../data/catalog";
+
+export function getStaticPaths() {
+  return themes.map((theme) => ({ params: { slug: theme.slug }, props: { theme } }));
+}
+
+const { theme } = Astro.props;
+---
+<MarketingLayout title={theme.name} description={theme.description}>
+  <section class="detail-hero shell">
+    <div>
+      <p class="eyebrow" style={`color:${theme.accent}`}>{theme.tone}</p>
+      <h1>{theme.name}</h1>
+      <p class="detail-lede">{theme.description}</p>
+      <a class="button button-primary" href="/themes/">Back to themes <span aria-hidden="true">↗</span></a>
+    </div>
+    <img src={theme.image} alt={`${theme.name} theme screenshot`} width="720" height="1280" />
+  </section>
+  <section class="detail-band">
+    <div class="shell detail-band-grid">
+      <div>
+        <p class="eyebrow">AVAILABLE NOW</p>
+        <h2>A complete look, not a wallpaper.</h2>
+      </div>
+      <p>The theme system carries the visual language through home pages, drawers, folders, badges, page indicators, and glyphs so the launcher feels intentional from every angle.</p>
+    </div>
+  </section>
+</MarketingLayout>
