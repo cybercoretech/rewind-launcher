@@ -37,7 +37,7 @@ class GlyphAssetsTest {
         val used = Regex("""drawable="([^"]+)"""").findAll(filter).map { it.groupValues[1] }.toSet()
         assertTrue(used.isNotEmpty())
         for (d in used) assertTrue("appfilter names unknown drawable $d", d.removePrefix("rw_glyph_") in names && d.startsWith("rw_glyph_"))
-        assertEquals(20, File("src/main/res/drawable").listFiles { f -> f.name.startsWith("rw_glyph_") }!!.size)
+        assertEquals("no stray glyph drawables", names.size, File("src/main/res/drawable").listFiles { f -> f.name.startsWith("rw_glyph_") }!!.size)
     }
 
     @Test

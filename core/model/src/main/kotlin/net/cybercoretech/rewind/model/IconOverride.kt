@@ -18,9 +18,9 @@ data class GlyphGroup(val id: String, val glyphs: List<String>)
 /** Rewind's glyphs by group (drawables `rw_glyph_<name>`, retro drawings `retro/<era>/<name>.txt`). */
 val REWIND_GLYPH_GROUPS: List<GlyphGroup> = listOf(
     GlyphGroup("people", listOf("phone", "messages", "contacts", "mail")),
-    GlyphGroup("office", listOf("calculator", "calendar", "notes", "files")),
-    GlyphGroup("ai", listOf()),
-    GlyphGroup("safety", listOf()),
+    GlyphGroup("office", listOf("calculator", "calendar", "notes", "files", "document", "spreadsheet", "slides", "pdf", "editor", "tasks")),
+    GlyphGroup("ai", listOf("ai", "search", "translate", "scan")),
+    GlyphGroup("safety", listOf("cloud", "vpn", "security")),
     GlyphGroup("dev", listOf()),
     GlyphGroup("automation", listOf()),
     GlyphGroup("media", listOf("music", "recorder")),
