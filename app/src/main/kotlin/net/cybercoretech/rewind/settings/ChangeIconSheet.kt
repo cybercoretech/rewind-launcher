@@ -55,6 +55,7 @@ import net.cybercoretech.rewind.model.ICON_RETRO80
 import net.cybercoretech.rewind.model.ICON_RETRO90
 import net.cybercoretech.rewind.model.IconOverride
 import net.cybercoretech.rewind.model.REWIND_GLYPHS
+import net.cybercoretech.rewind.model.REWIND_GLYPH_GROUPS
 import net.cybercoretech.rewind.pages.AppImage
 import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.theme.ui.RewindTheme
@@ -175,7 +176,7 @@ fun ChangeIconSheet(
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(CELL + 16.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth().testTag("ci-grid"),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
         ) {
             if (showSuggestion) {
@@ -185,7 +186,19 @@ fun ChangeIconSheet(
                 item { IconCell(app, IconOverride(app.key, source, suggestion!!), current, icons, onPick) }
                 item(span = { GridItemSpan(maxLineSpan) }) { Box(Modifier.heightIn(min = 8.dp)) }
             }
-            items(shown, key = { it }) { name -> IconCell(app, IconOverride(app.key, source, name), current, icons, onPick) }
+            if (source in GLYPH_SOURCES && query.isBlank()) {
+                // Rewind's glyphs by group: a heading, then its glyphs; empty groups are skipped.
+                for (group in REWIND_GLYPH_GROUPS) {
+                    val inGroup = group.glyphs.filter { it in shown }
+                    if (inGroup.isEmpty()) continue
+                    item(key = "group-${group.id}", span = { GridItemSpan(maxLineSpan) }) {
+                        Text(stringResource(glyphGroupLabel(group.id)), Modifier.padding(4.dp).testTag("ci-group-${group.id}"), color = text, fontSize = 14.sp)
+                    }
+                    items(inGroup, key = { it }) { name -> IconCell(app, IconOverride(app.key, source, name), current, icons, onPick) }
+                }
+            } else {
+                items(shown, key = { it }) { name -> IconCell(app, IconOverride(app.key, source, name), current, icons, onPick) }
+            }
         }
     }
 }
@@ -224,4 +237,19 @@ private fun IconCell(app: AppEntry, o: IconOverride, current: IconOverride?, ico
     ) {
         AppImage(app.key, CELL, remember(o) { icons.withOverride(o) })
     }
+}
+
+/** The picker heading for a glyph group id from [REWIND_GLYPH_GROUPS]. */
+private fun glyphGroupLabel(id: String): Int = when (id) {
+    "people" -> R.string.glyph_group_people
+    "office" -> R.string.glyph_group_office
+    "ai" -> R.string.glyph_group_ai
+    "safety" -> R.string.glyph_group_safety
+    "dev" -> R.string.glyph_group_dev
+    "automation" -> R.string.glyph_group_automation
+    "media" -> R.string.glyph_group_media
+    "money" -> R.string.glyph_group_money
+    "tools" -> R.string.glyph_group_tools
+    "creative" -> R.string.glyph_group_creative
+    else -> R.string.glyph_group_life
 }

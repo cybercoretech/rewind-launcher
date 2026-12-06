@@ -218,4 +218,15 @@
     <string name="backup_keep_failed">Couldn\'t keep your current setup, so nothing was changed.</string>
     <string name="backup_undone">Previous setup restored.</string>
     <string name="backup_privacy">The backup is plain text: anyone who has the file can see your layout and which apps you use. Rewind never goes online; the file goes only where you save it.</string>
+    <string name="glyph_group_people">People</string>
+    <string name="glyph_group_office">Office</string>
+    <string name="glyph_group_ai">AI and search</string>
+    <string name="glyph_group_safety">Safety</string>
+    <string name="glyph_group_dev">Dev and network</string>
+    <string name="glyph_group_automation">Automation</string>
+    <string name="glyph_group_media">Watch and listen</string>
+    <string name="glyph_group_money">Money and errands</string>
+    <string name="glyph_group_tools">Phone tools</string>
+    <string name="glyph_group_creative">Creative</string>
+    <string name="glyph_group_life">Life</string>
 </resources>
