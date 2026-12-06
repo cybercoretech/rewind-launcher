@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.model.drawerReachable
 import net.cybercoretech.rewind.model.hasModulesPage
 import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.pages.swallowHorizontalDrags
@@ -69,6 +70,12 @@ fun PageEditSheet(
     onTheme: () -> Unit = {},
     /** Starts "Add folder" on that page (grid pages only). */
     onAddFolder: () -> Unit = {},
+    /** Opens Advanced options. */
+    onAdvanced: () -> Unit = {},
+    /** Opens the drawer; offered only while neither swipe does. */
+    onOpenDrawer: () -> Unit = {},
+    /** Called after Unlock layout turns the lock off (the caller says so). */
+    onUnlocked: () -> Unit = {},
 ) {
     BackHandler(onBack = onDismiss)
     val page = config.pages.firstOrNull { it.id == pageId } ?: return
@@ -87,6 +94,12 @@ fun PageEditSheet(
         PackPanel(Modifier.testTag("page-edit-sheet").navigationBarsPadding().padding(12.dp).fillMaxWidth(), title = title) {
             Column(Modifier.padding(vertical = 12.dp).verticalScroll(rememberScrollState())) {
                 PanelTitle(title)
+                // A locked layout offers only what doesn't change the home screen, Unlock layout first.
+                if (config.layoutLocked) SheetRow(stringResource(R.string.sheet_unlock), "sheet-unlock") {
+                    apply { it.copy(layoutLocked = false) }
+                    onUnlocked()
+                }
+                if (!config.layoutLocked) {
                 if (isGrid) SheetRow(stringResource(R.string.sheet_add_app), "sheet-add-app") { onAddApp(); onDismiss() }
                 if (isGrid) SheetRow(stringResource(R.string.sheet_add_folder), "sheet-add-folder") { onAddFolder(); onDismiss() }
                 // The Modules page has no other form to change into.
@@ -116,9 +129,12 @@ fun PageEditSheet(
                 SheetRow(
                     stringResource(if (page.showDock) R.string.sheet_hide_dock else R.string.sheet_show_dock), "sheet-dock",
                 ) { apply { it.setShowDock(pageId, !page.showDock) } }
+                }
                 SheetRow(stringResource(R.string.sheet_wallpaper), "sheet-wallpaper") { onWallpaper(); onDismiss() }
                 SheetRow(stringResource(R.string.sheet_theme), "sheet-theme") { onTheme(); onDismiss() }
+                SheetRow(stringResource(R.string.sheet_advanced), "sheet-advanced") { onAdvanced(); onDismiss() }
                 SheetRow(stringResource(R.string.sheet_settings), "sheet-settings") { onSettings(); onDismiss() }
+                if (!config.drawerReachable) SheetRow(stringResource(R.string.sheet_drawer), "sheet-drawer") { onOpenDrawer(); onDismiss() }
             }
         }
     }

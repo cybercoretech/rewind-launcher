@@ -95,7 +95,7 @@ fun Dock(
                     AppIcon(
                         key = key,
                         label = apps[key]?.label ?: key.packageName.substringAfterLast('.'),
-                        iconSize = DOCK_ICON,
+                        iconSize = DOCK_ICON * LocalHomeScale.current.icon,
                         showLabel = false,
                         // Before the first catalog snapshot nothing is known, so nothing is dimmed.
                         available = apps.isEmpty() || key in apps,

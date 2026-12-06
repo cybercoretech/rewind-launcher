@@ -38,6 +38,7 @@ import net.cybercoretech.rewind.data.ConfigStore
 import net.cybercoretech.rewind.home.HomeActions
 import net.cybercoretech.rewind.home.HomeScreen
 import net.cybercoretech.rewind.home.HomeViewModel
+import net.cybercoretech.rewind.home.NotificationShade
 import net.cybercoretech.rewind.home.openWallpaperChooser
 import net.cybercoretech.rewind.onboarding.PlatformAccess
 import net.cybercoretech.rewind.onboarding.isPreviewListenerEnabled
@@ -157,6 +158,7 @@ class MainActivity : ComponentActivity() {
                     importBackup = viewModel::importConfig,
                     undoImport = viewModel::undoImport,
                     canUndoImport = viewModel.canUndoImport,
+                    openShade = { NotificationShade.open(this) },
                 )
             }
             // The window shows the system wallpaper; HomeScreen puts a subtle scrim over it.

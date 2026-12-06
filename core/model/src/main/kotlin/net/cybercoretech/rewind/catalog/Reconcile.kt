@@ -65,7 +65,8 @@ fun RewindConfig.pruneUninstalled(
  * list, dock, folder or grid page: where the replacement is already present the stale key is dropped.
  */
 fun RewindConfig.resolveStale(state: CatalogState): RewindConfig {
-    val stale = allAppKeys().filter { it !in state.entries && it.userSerial !in state.unavailableUsers }
+    // Hidden apps aren't placed anywhere, so they're checked here too.
+    val stale = (allAppKeys() + hiddenApps).filter { it !in state.entries && it.userSerial !in state.unavailableUsers }
     return stale.fold(this) { config, key ->
         val candidates = state.entries.keys.filter { it.packageName == key.packageName && it.userSerial == key.userSerial }
         if (candidates.size == 1) config.remapKey(key, candidates.single()) else config
@@ -82,6 +83,7 @@ private fun RewindConfig.removeKeys(match: (AppKey) -> Boolean): RewindConfig = 
     },
     dock = dock.filterNot(match),
     modules = modules.mapRowLists { rows -> rows.filterNot { it is AppModuleRow && match(it.key) } },
+    hiddenApps = hiddenApps.filterNot(match),
 )
 
 private fun GridItem.withoutKeys(match: (AppKey) -> Boolean): GridItem? = when (this) {
@@ -93,6 +95,7 @@ private fun RewindConfig.remapKey(old: AppKey, new: AppKey): RewindConfig = copy
     pages = pages.map { page -> page.remapKey(old, new) },
     dock = dock.remapped(old, new),
     modules = modules.mapRowLists { rows -> rows.remappedRows(old, new) },
+    hiddenApps = hiddenApps.remapped(old, new),
 )
 
 /** Applies [edit] to every Modules row list: each category's and each sub-folder's. */

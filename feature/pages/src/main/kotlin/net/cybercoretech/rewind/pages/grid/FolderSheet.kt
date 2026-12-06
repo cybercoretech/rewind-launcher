@@ -143,7 +143,8 @@ internal fun FolderTile(
                 Text(
                     folder.title,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
-                    style = homeLabelStyle(color = RewindTheme.current.tokens.text, density = LocalDensity.current.density),
+                    style = homeLabelStyle(color = RewindTheme.current.tokens.text, density = LocalDensity.current.density)
+                        .let { it.copy(fontSize = it.fontSize * net.cybercoretech.rewind.pages.LocalHomeScale.current.label) },
                     fontFamily = RewindTheme.current.body,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 )
@@ -413,7 +414,7 @@ internal fun FolderSheet(
                             add(CustomAccessibilityAction(removeLabel) { onRemove(app.key); true })
                         }
                         AppIcon(
-                            key = app.key, label = app.label, iconSize = 48.dp, showLabel = true, available = true,
+                            key = app.key, label = app.label, iconSize = 48.dp * net.cybercoretech.rewind.pages.LocalHomeScale.current.icon, showLabel = true, available = true,
                             icons = icons, onTap = { onLaunch(app.key, it) },
                             labelColor = tokens.surfaceText,
                             onPanel = true,

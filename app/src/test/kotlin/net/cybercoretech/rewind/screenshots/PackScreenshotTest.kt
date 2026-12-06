@@ -38,6 +38,7 @@ import net.cybercoretech.rewind.ThemedIconLoader
 import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.catalog.ProfileKind
 import net.cybercoretech.rewind.home.PageEditSheet
+import net.cybercoretech.rewind.settings.AdvancedOptionsSheet
 import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.model.AppItem
 import net.cybercoretech.rewind.model.AppKey
@@ -50,6 +51,7 @@ import net.cybercoretech.rewind.model.ModuleCategory
 import net.cybercoretech.rewind.model.ModulesConfig
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.IconChoice
+import net.cybercoretech.rewind.model.IconScale
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.Page
 import net.cybercoretech.rewind.model.RewindConfig
@@ -218,8 +220,14 @@ class PackScreenshotTest(private val packId: String) {
         rule.onRoot().captureRoboImage("src/test/screenshots/$packId-$screen.png", roborazziOptions = OPTIONS)
     }
 
-    @Composable private fun HomePages(home: String, icons: IconLoader, pack: ThemePack, listIcons: Boolean = true) {
-        val config = config(home)
+    @Composable private fun HomePages(
+        home: String,
+        icons: IconLoader,
+        pack: ThemePack,
+        listIcons: Boolean = true,
+        iconScale: IconScale = IconScale.M,
+    ) {
+        val config = config(home).copy(iconScale = iconScale)
         PageHost(state = ui(config, pack), icons = icons) { page ->
             when (val c = page.content) {
                 is ListContent -> ListPage(
@@ -259,6 +267,25 @@ class PackScreenshotTest(private val packId: String) {
         val pack = pack()
         val icons = fakeIcons(pack)
         shoot("grid", icons, dockKeys + keys.take(8)) { HomePages("g", icons, it) }
+    }
+
+    @Test fun gridPageXL() {
+        val pack = pack()
+        val icons = fakeIcons(pack)
+        shoot("grid-xl", icons, dockKeys + keys.take(8)) { HomePages("g", icons, it, iconScale = IconScale.XL) }
+    }
+
+    @Test fun advancedOptions() {
+        val pack = pack()
+        val icons = fakeIcons(pack)
+        shoot("advanced-options", icons, emptySet()) {
+            AdvancedOptionsSheet(
+                config = config("l"),
+                onApply = {},
+                onHiddenApps = {},
+                onClose = {},
+            )
+        }
     }
 
     @Test fun drawer() {

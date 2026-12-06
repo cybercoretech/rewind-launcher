@@ -856,4 +856,46 @@ class GridEditTest {
         rule.waitForIdle()
         rule.onAllNodes(hasTestTag("folder-name-field")).assertCountEquals(0)
     }
+
+    // ---- Layout lock ----
+
+    private var unlocks = 0
+    private fun showLocked(c: GridContent) = rule.setContent {
+        GridPage(c, apps, false, { _, _ -> }, {}, { events += it }, gridSize, locked = true, onUnlock = { unlocks++ })
+    }
+
+    @Test fun lockedAppMenuIsAppInfoAndUnlock() {
+        showLocked(content(a))
+        holdAndDrag(from = Offset(30f, 30f))
+        for (t in listOf("menu-remove", "menu-rename-app", "menu-change-icon")) rule.onAllNodes(hasTestTag(t)).assertCountEquals(0)
+        rule.onNodeWithTag("menu-app-info").assertExists()
+        rule.onNodeWithTag("menu-unlock").performClick()
+        assertEquals(1, unlocks)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test fun lockedFolderMenuIsOpenAndUnlock() {
+        showLocked(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))))
+        holdAndDrag(from = Offset(30f, 30f))
+        for (t in listOf("menu-remove", "menu-rename", "menu-folder-options", "menu-folder-change-icon")) rule.onAllNodes(hasTestTag(t)).assertCountEquals(0)
+        rule.onNodeWithTag("menu-open-folder").performClick()
+        rule.onNodeWithTag("folder-sheet").assertExists()
+    }
+
+    @Test fun lockedHoldAndDragMovesNothing() {
+        showLocked(content(a))
+        holdAndDrag(from = Offset(30f, 30f), to = Offset(150f, 150f))
+        assertTrue("no edit: $events", events.none { it is GridEditEvent.Move || it is GridEditEvent.MakeFolder })
+    }
+
+    @Test fun lockedFolderSheetHasNoMoves() {
+        showLocked(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))))
+        rule.onNodeWithContentDescription("Folder Tools, 2 apps").performClick()
+        rule.onNode(hasTestTag(maps.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(800)
+        rule.onNode(hasTestTag(maps.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet"))).performTouchInput { up() }
+        rule.waitForIdle()
+        for (t in listOf("menu-move-left", "menu-move-right", "menu-remove-from-folder", "menu-rename-app", "menu-change-icon")) rule.onAllNodes(hasTestTag(t)).assertCountEquals(0)
+        rule.onNodeWithTag("menu-unlock").assertExists()
+    }
 }

@@ -4,6 +4,7 @@
 // from Ghostdeck's home/edit/*, see pages/grid/edit/.
 package net.cybercoretech.rewind.pages.grid
 
+import androidx.compose.ui.unit.Dp
 import android.graphics.Rect
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -77,6 +78,12 @@ import kotlinx.coroutines.launch
 private val MaxIcon = 56.dp
 private const val IconFraction = 0.6f
 
+/** A grid tile's icon: today's share of the cell times [scale], never above 0.8 of the cell nor [MaxIcon] × [scale]. */
+internal fun gridIconSize(w: Dp, h: Dp, scale: Float): Dp {
+    val share = minOf(IconFraction * scale, 0.8f)
+    return minOf(w * share, h * share, MaxIcon * scale)
+}
+
 /** Compose's default minimum touch target, which a tile's tap area is widened to. */
 private val MinTouchTarget = 48.dp
 
@@ -123,7 +130,11 @@ fun GridPage(
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
     /** Apps with a custom icon: their menu also offers Reset icon. */
     customIcons: Set<AppKey> = emptySet(),
+    /** Advanced options → Layout lock: nothing moves or changes; menus offer only App info / Open and [onUnlock]. */
+    locked: Boolean = false,
+    onUnlock: () -> Unit = {},
 ) {
+    val homeScale = net.cybercoretech.rewind.pages.LocalHomeScale.current
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     val openFolder = content.items.filterIsInstance<FolderItem>().firstOrNull { it.id == openFolderId }
     // A folder that left the content must not pop open again if its id comes back.
@@ -189,7 +200,7 @@ fun GridPage(
                         .minByOrNull { (it.cell.rect(subW, subH).center - at).getDistance() }?.id
                 },
                 onHold = { heldId = it },
-                onDragStart = { id, at -> heldId = null; dragId = id; pointer = at },
+                onDragStart = { id, at -> heldId = null; if (!locked) { dragId = id; pointer = at } },
                 onDragMove = { pointer = it },
                 onDragEnd = { at ->
                     val id = dragId
@@ -238,7 +249,7 @@ fun GridPage(
                             selected = item.id == dragId || item.id == heldId
                             customActions = listOfNotNull(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true }, coverOpen)
                         }
-                    val iconSize = minOf(w * IconFraction, h * IconFraction, MaxIcon)
+                    val iconSize = gridIconSize(w, h, homeScale.icon)
                     when (item) {
                         is AppItem -> apps[item.key]?.let { app ->
                             val name = item.label ?: app.label
@@ -314,13 +325,16 @@ fun GridPage(
                 },
                 onDismiss = { openFolderId = null },
                 onAppLongPress = { folderMenuKey = it },
-                onMove = ::move,
-                onRemove = ::removeOut,
+                onMove = { k, t -> if (!locked) move(k, t) },
+                onRemove = { k -> if (!locked) removeOut(k) },
             )
             folderMenuKey?.let { key ->
                 ItemMenu(
                     title = shown.firstOrNull { it.key == key }?.label ?: apps[key]?.label ?: "",
-                    actions = buildList {
+                    actions = if (locked) listOf(MenuAction(stringResource(R.string.menu_unlock_layout), "menu-unlock") {
+                        folderMenuKey = null
+                        onUnlock()
+                    }) else buildList {
                         val i = shown.indexOfFirst { it.key == key }
                         if (i > 0) add(MenuAction(stringResource(R.string.grid_menu_move_left), "menu-move-left") {
                             folderMenuKey = null
@@ -368,7 +382,27 @@ fun GridPage(
             }
         }
         menuItem?.let { item ->
-            val actions = when (item) {
+            val unlock = MenuAction(stringResource(R.string.menu_unlock_layout), "menu-unlock") {
+                menuItemId = null
+                onUnlock()
+            }
+            val actions = if (locked) when (item) {
+                is AppItem -> listOf(
+                    MenuAction(stringResource(R.string.grid_menu_app_info), "menu-app-info") {
+                        menuItemId = null
+                        currentOnEditEvent(GridEditEvent.AppInfo(item.key))
+                    },
+                    unlock,
+                )
+                is FolderItem -> listOf(
+                    MenuAction(openFolderLabel, "menu-open-folder") {
+                        menuItemId = null
+                        openFolderId = item.id
+                        onOpenFolder(item.id)
+                    },
+                    unlock,
+                )
+            } else when (item) {
                 is AppItem -> listOfNotNull(
                     MenuAction(stringResource(R.string.grid_menu_remove), "menu-remove") {
                         menuItemId = null

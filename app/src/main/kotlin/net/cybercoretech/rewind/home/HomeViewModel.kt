@@ -199,10 +199,13 @@ class HomeViewModel(
                 _state.value = _state.value?.copy(pack = pack, notice = shownNotice())
             }
         }
+        val available = catalogState.visibleApps(Locale.getDefault())
+        val hiddenKeys = config.hiddenApps.toSet()
         _state.value = HomeUiState(
             config = config,
             apps = catalogState.entries,
-            visible = catalogState.visibleApps(Locale.getDefault()),
+            visible = available.filterNot { it.key in hiddenKeys },
+            hidden = available.filter { it.key in hiddenKeys },
             notice = shownNotice(),
             pack = pack,
         )

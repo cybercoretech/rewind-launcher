@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.model
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -224,5 +225,46 @@ class ConfigTest {
         assertEquals("page 'g' folder 'f' names an app it doesn't hold", grid(FolderItem("f", Cell(0, 0), "F", listOf(k1, k2), labels = listOf(FolderLabel(AppKey("c", "C", 0), "C")))).validationError())
         assertEquals("page 'g' folder 'f' names an app twice", grid(FolderItem("f", Cell(0, 0), "F", listOf(k1, k2), labels = listOf(FolderLabel(k1, "X"), FolderLabel(k1, "Y")))).validationError())
         assertNull(grid(AppItem("a", Cell(0, 0), k1, label = "Mail"), FolderItem("f", Cell(2, 0), "F", listOf(k1, k2), labels = listOf(FolderLabel(k2, "B")))).validationError())
+    }
+
+    // ---- Advanced options ----
+
+    private val bare = RewindConfig(pages = listOf(Page("l", ListContent(emptyList()))), homePageId = "l")
+
+    @Test fun advancedDefaultsAreToday() {
+        assertEquals(false, bare.layoutLocked)
+        assertEquals(IconScale.M, bare.iconScale)
+        assertEquals(LabelScale.M, bare.labelScale)
+        assertEquals(false, bare.infiniteScroll)
+        assertEquals(emptyList<AppKey>(), bare.hiddenApps)
+        assertEquals(false, bare.showHiddenRow)
+        assertEquals(GestureAction.DRAWER, bare.swipeUp)
+        assertEquals(GestureAction.SEARCH, bare.swipeDown)
+    }
+
+    @Test fun defaultAdvancedFieldsAreNotWritten() {
+        val json = RewindJson.encodeToString(RewindConfig.serializer(), bare)
+        for (k in listOf("layoutLocked", "iconScale", "labelScale", "infiniteScroll", "hiddenApps", "showHiddenRow", "swipeUp", "swipeDown"))
+            assertFalse("$k written: $json", json.contains("\"$k\""))
+    }
+
+    @Test fun advancedFieldsRoundTrip() {
+        val c = bare.copy(
+            layoutLocked = true, iconScale = IconScale.XL, labelScale = LabelScale.S, infiniteScroll = true,
+            hiddenApps = listOf(AppKey("p", "A", 0)), showHiddenRow = true,
+            swipeUp = GestureAction.SEARCH, swipeDown = GestureAction.NOTIFICATIONS,
+        )
+        assertEquals(c, RewindJson.decodeFromString(RewindConfig.serializer(), RewindJson.encodeToString(RewindConfig.serializer(), c)))
+    }
+
+    @Test fun drawerReachableOnlyWhenASwipeOpensIt() {
+        assertFalse(bare.copy(swipeUp = GestureAction.NOTHING, swipeDown = GestureAction.NOTHING).drawerReachable)
+        assertTrue(bare.copy(swipeUp = GestureAction.SEARCH, swipeDown = GestureAction.DRAWER).drawerReachable)
+        assertTrue(bare.drawerReachable)
+    }
+
+    @Test fun setHiddenDropsRepeats() {
+        val a = AppKey("p", "A", 0); val b = AppKey("q", "B", 0)
+        assertEquals(listOf(a, b), bare.setHidden(listOf(a, b, a)).hiddenApps)
     }
 }

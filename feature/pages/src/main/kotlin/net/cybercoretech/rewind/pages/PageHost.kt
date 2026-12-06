@@ -1,5 +1,8 @@
 package net.cybercoretech.rewind.pages
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,13 +45,50 @@ import kotlin.math.ceil
 /** Index of the home page in [RewindConfig.pages]; 0 if the id is somehow missing. */
 fun RewindConfig.homeIndex(): Int = pages.indexOfFirst { it.id == homePageId }.coerceAtLeast(0)
 
-/** The pager state for [config], starting on its home page. The caller owns it so it can scroll the pager. */
-@Composable
-fun rememberPageHostState(config: RewindConfig): PagerState =
-    rememberPagerState(initialPage = config.homeIndex()) { config.pages.size }
+/** Copies of the pages an infinite pager lays out; it starts in the middle one, so either way runs a long while. */
+private const val INFINITE_COPIES = 1000
 
-/** Scrolls back to the home page (what pressing Home while on home does). */
-suspend fun PagerState.animateToHome(config: RewindConfig) = animateScrollToPage(config.homeIndex())
+/** Infinite scroll applies only with more than one page. */
+private val RewindConfig.wraps: Boolean get() = infiniteScroll && pages.size > 1
+
+/**
+ * The pager state for [config], starting on its home page. The caller owns it so it can scroll the pager. With
+ * Infinite scroll the pager lays out [INFINITE_COPIES] copies of the pages; [realPage] maps back to a page index.
+ */
+@Composable
+fun rememberPageHostState(config: RewindConfig): PagerState {
+    val latest by rememberUpdatedState(config)
+    val wraps = config.wraps
+    val state = rememberPagerState(initialPage = startPage(config)) {
+        if (latest.wraps) latest.pages.size * INFINITE_COPIES else latest.pages.size
+    }
+    // Turning Infinite scroll on or off keeps the same page on screen.
+    LaunchedEffect(wraps) {
+        val size = latest.pages.size.coerceAtLeast(1)
+        val real = state.currentPage.mod(size)
+        val target = if (wraps) size * (INFINITE_COPIES / 2) + real else real
+        if (target != state.currentPage) state.scrollToPage(target)
+    }
+    return state
+}
+
+private fun startPage(config: RewindConfig): Int =
+    if (config.wraps) config.pages.size * (INFINITE_COPIES / 2) + config.homeIndex() else config.homeIndex()
+
+/** The page index (into [RewindConfig.pages], [size] pages) the pager shows; the same as currentPage without wrapping. */
+fun PagerState.realPage(size: Int): Int = if (size <= 0) 0 else currentPage.mod(size)
+
+/** Like [realPage], for the settled page. */
+fun PagerState.realSettledPage(size: Int): Int = if (size <= 0) 0 else settledPage.mod(size)
+
+/** Scrolls back to the home page (what pressing Home while on home does); with wrapping, by the shortest way. */
+suspend fun PagerState.animateToHome(config: RewindConfig) {
+    if (!config.wraps) return animateScrollToPage(config.homeIndex())
+    val size = config.pages.size
+    val diff = config.homeIndex() - realPage(size)
+    val step = listOf(diff, diff - size, diff + size).minBy { kotlin.math.abs(it) }
+    animateScrollToPage(currentPage + step)
+}
 
 /**
  * The pages in a pager, the page indicator and, when the current page shows it, the dock. Owns no state: the
@@ -85,9 +125,13 @@ fun PageHost(
             state = pagerState,
             modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars),
             userScrollEnabled = pagingEnabled,
-            key = { config.pages.getOrNull(it)?.id ?: it },
+            // A wrapping pager shows each page in many copies: each copy needs its own key.
+            key = { i ->
+                val id = config.pages.getOrNull(i.mod(config.pages.size.coerceAtLeast(1)))?.id
+                if (config.wraps) "${i / config.pages.size}:$id" else id ?: i
+            },
         ) { index ->
-            val page = config.pages[index]
+            val page = config.pages[index.mod(config.pages.size)]
             val transition = RewindTheme.current.pageTransition()
             Box(
                 Modifier.fillMaxSize().then(
@@ -105,9 +149,9 @@ fun PageHost(
         }
         Column(Modifier.navigationBarsPadding()) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                PageIndicator(count = config.pages.size, current = pagerState.currentPage, style = RewindTheme.current.pack.indicator)
+                PageIndicator(count = config.pages.size, current = pagerState.realPage(config.pages.size), style = RewindTheme.current.pack.indicator)
             }
-            if (config.pages.getOrNull(pagerState.currentPage)?.showDock == true) {
+            if (config.pages.getOrNull(pagerState.realPage(config.pages.size))?.showDock == true) {
                 Dock(config.shownDock, state.apps, icons, onLaunch, onMove = onMoveDock, onOptions = onDockOptions)
             }
         }

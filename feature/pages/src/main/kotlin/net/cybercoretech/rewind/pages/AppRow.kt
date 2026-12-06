@@ -41,7 +41,7 @@ fun AppRow(
         modifier.then(if (count > 0) Modifier.semantics { stateDescription = badgeState(count, badges.settings.content) } else Modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BadgedImage(key, AppRowIconSize, icons, count)
+        BadgedImage(key, AppRowIconSize * LocalHomeScale.current.icon, icons, count)
         Spacer(Modifier.width(16.dp))
         Text(
             label, color = textColor, fontFamily = RewindTheme.current.body, fontSize = 18.sp, fontWeight = FontWeight.Normal,

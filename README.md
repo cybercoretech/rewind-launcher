@@ -9,6 +9,9 @@
   <img src="docs/screenshots/s25/retro90.png" width="200" alt="Retro 90s icons in the dock">
 </p>
 <p align="center"><sub>Running on a Galaxy S25 in the Neon Grid theme. The last shot uses the Retro 90s icons.</sub></p>
+<p align="center">
+  <a href="docs/screenshots/live/rewind-launcher-demo.mp4">▶️ Watch the live launcher walkthrough</a>
+</p>
 
 > **Status: 0.1.0-alpha**, an early preview. See [CHANGELOG.md](CHANGELOG.md) for what's in it, and back up your setup (Settings → Backup) before updating.
 
@@ -21,6 +24,7 @@
 - 🗄️ **A drawer three ways:** an A–Z list with a wave scroller, a grid, or **Modules**, your own categories of apps.
 - 🔴 **Notification badges:** dots or counts in the theme's style, Heat up, your own colour and shape, or retro LED digits.
 - 📐 **Layout control:** desktop grid from 3×3 to 8×10, drawer columns, dock size.
+- ⚙️ **Advanced options:** lock the layout, scale icons and labels, hide apps, configure swipe gestures, and enable infinite page scrolling.
 - 💾 **Backup & restore:** save your whole setup to the phone or any cloud app, then load it back on any phone.
 - 🔒 **Private:** no INTERNET permission, no ads, no trackers, no account. Badges and Modules' auto-sort are worked out on the phone.
 
@@ -115,6 +119,18 @@ Hold an app for **Rename** (that tile only; **Reset name** puts the app's own na
 - ⚓ **Dock apps:** 3–7. A smaller dock hides the extra apps without forgetting them; raise it and they come back.
 
 Making the grid smaller never removes an app: items that still fit stay put, the rest move to the first free spot, and if a page is full they go onto a new page right after it.
+
+## ⚙️ Advanced options
+
+Open **Settings → Advanced** to:
+
+- 🔒 Lock the layout while keeping apps launchable.
+- 🔍 Choose icon sizes from Small through XL and label sizes from Small through Large.
+- 🕶️ Hide apps from the drawer, search and pickers without removing them from pages or folders. Hidden apps remain launchable from the optional **Hidden apps** drawer row.
+- 👆 Set swipe-up and swipe-down actions to open the drawer, focus search, open notifications, or do nothing.
+- ♾️ Enable infinite page scrolling so swiping past the last page wraps to the first.
+
+The hidden-app picker explains that hiding is an organization feature, not an access-control feature.
 
 ## 🗂️ Modules drawer
 
@@ -223,7 +239,9 @@ The file is plain text: anyone who has it can see your layout and which apps you
 - Badges design: [`docs/superpowers/specs/2026-12-04-notification-badges-design.md`](docs/superpowers/specs/2026-12-04-notification-badges-design.md)
 - Retro packs design: [`docs/superpowers/specs/2026-12-05-retro-packs-design.md`](docs/superpowers/specs/2026-12-05-retro-packs-design.md)
 - Backup design: [`docs/superpowers/specs/2026-12-05-backup-restore-design.md`](docs/superpowers/specs/2026-12-05-backup-restore-design.md)
-- Site (coming): https://rewind-launcher.pages.dev
+- Website: https://rewind-launcher.pages.dev
+- Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Security: [`SECURITY.md`](SECURITY.md)
 
 ## 🧱 Built with
 

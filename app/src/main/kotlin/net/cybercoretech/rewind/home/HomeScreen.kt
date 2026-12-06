@@ -1,7 +1,13 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.pages.LocalHomeScale
+import net.cybercoretech.rewind.pages.HomeScale
+import net.cybercoretech.rewind.settings.AdvancedOptionsSheet
+import net.cybercoretech.rewind.settings.HiddenAppsLaunchSheet
+import net.cybercoretech.rewind.settings.HiddenAppsSheet
 import net.cybercoretech.rewind.settings.FolderIconSheet
 import net.cybercoretech.rewind.model.setFolderIcon
+import net.cybercoretech.rewind.model.setHidden
 import net.cybercoretech.rewind.pages.modules.ModulesPage
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,6 +76,7 @@ import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.Side
+import net.cybercoretech.rewind.model.GestureAction
 import net.cybercoretech.rewind.model.addFavourite
 import net.cybercoretech.rewind.model.dockFull
 import net.cybercoretech.rewind.model.firstFreeCell
@@ -85,6 +92,8 @@ import net.cybercoretech.rewind.pages.HomeUiState
 import net.cybercoretech.rewind.pages.IconLoader
 import net.cybercoretech.rewind.pages.PageHost
 import net.cybercoretech.rewind.pages.animateToHome
+import net.cybercoretech.rewind.pages.realPage
+import net.cybercoretech.rewind.pages.realSettledPage
 import net.cybercoretech.rewind.pages.drawer.AppDrawer
 import net.cybercoretech.rewind.model.applyModules
 import net.cybercoretech.rewind.pages.grid.GridEditEvent
@@ -146,6 +155,8 @@ class HomeActions(
     val undoImport: suspend () -> Boolean = { false },
     /** Whether a setup from before an import is kept. */
     val canUndoImport: StateFlow<Boolean> = MutableStateFlow(false),
+    /** Opens the system notification shade; returns false when the platform rejects the request. */
+    val openShade: () -> Boolean = { false },
 )
 
 /**
@@ -196,6 +207,8 @@ private fun HomeContent(
     val config = ui.config
     val onboarding = access != null && !config.onboarded
     val pager = rememberPageHostState(config)
+    val realPage = pager.realPage(config.pages.size)
+    val realSettledPage = pager.realSettledPage(config.pages.size)
     val latestConfig by rememberUpdatedState(config)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -211,6 +224,9 @@ private fun HomeContent(
     var iconsOpen by remember { mutableStateOf(false) }
     var badgesOpen by remember { mutableStateOf(false) }
     var foldersOpen by remember { mutableStateOf(false) }
+    var advancedOpen by remember { mutableStateOf(false) }
+    var hiddenAppsOpen by remember { mutableStateOf(false) }
+    var hiddenAppsLaunchOpen by remember { mutableStateOf(false) }
     var backupOpen by remember { mutableStateOf(false) }
     var backupPicked by remember { mutableStateOf<BackupRead?>(null) }
     var backupSummary by remember { mutableStateOf<BackupSummary?>(null) }
@@ -235,16 +251,16 @@ private fun HomeContent(
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || folderAddPageId != null || drawerOpen || onboarding ||
         sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen || badgesOpen ||
-        folderOptions != null || changeIconFor != null || folderIconFor != null
+        folderOptions != null || changeIconFor != null || folderIconFor != null || advancedOpen || hiddenAppsOpen || hiddenAppsLaunchOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
 
     // A picker belongs to one page: once the pager has settled elsewhere it is stale.
-    LaunchedEffect(pager.settledPage) {
+    LaunchedEffect(realSettledPage) {
         val id = pickerPageId
-        if (id != null && latestConfig.pages.indexOfFirst { it.id == id } != pager.settledPage) pickerPageId = null
+        if (id != null && latestConfig.pages.indexOfFirst { it.id == id } != realSettledPage) pickerPageId = null
         val folderId = folderAddPageId
-        if (folderId != null && latestConfig.pages.indexOfFirst { it.id == folderId } != pager.settledPage) folderAddPageId = null
+        if (folderId != null && latestConfig.pages.indexOfFirst { it.id == folderId } != realSettledPage) folderAddPageId = null
     }
 
     // A page that went away (or is no longer a grid) takes its sheet and picker with it.
@@ -289,12 +305,31 @@ private fun HomeContent(
     val pageRemoved = stringResource(R.string.page_removed)
     val pageChanged = stringResource(R.string.page_changed)
     val undoLabel = stringResource(R.string.undo)
+    // Layout lock backstop: an edit from a sheet that was already open when the lock went on is dropped here.
+    val lockedNow by rememberUpdatedState(config.layoutLocked)
+    fun edit(op: (RewindConfig) -> RewindConfig) { if (!lockedNow) actions.apply(op) }
+    val unlockedMessage = stringResource(R.string.layout_unlocked)
+    fun unlock() {
+        actions.apply { it.copy(layoutLocked = false) }
+        say(unlockedMessage)
+    }
+
     fun openDrawer(search: Boolean) {
         drawerSearch = search
         drawerGeneration++
         drawerOpen = true
     }
 
+    fun performSwipe(action: GestureAction) {
+        when (action) {
+            GestureAction.DRAWER -> openDrawer(search = false)
+            GestureAction.SEARCH -> openDrawer(search = true)
+            GestureAction.NOTIFICATIONS -> actions.openShade()
+            GestureAction.NOTHING -> Unit
+        }
+    }
+
+    CompositionLocalProvider(LocalHomeScale provides HomeScale(config.iconScale.factor, config.labelScale.factor)) {
     Box(modifier.fillMaxSize().testTag("home-root").packBackdrop(RewindTheme.current)) {
         PageHost(
             state = ui,
@@ -302,11 +337,11 @@ private fun HomeContent(
             icons = icons,
             onLaunch = actions.launch,
             onDismissNotice = actions.dismissNotice,
-            onSwipeUp = { openDrawer(search = false) },
-            onSwipeDown = { openDrawer(search = true) },
+            onSwipeUp = { performSwipe(config.swipeUp) },
+            onSwipeDown = { performSwipe(config.swipeDown) },
             swipeEnabled = !overlayOpen,
             pagingEnabled = !overlayOpen,
-            onMoveDock = { from, to -> actions.apply { it.moveInDock(from, to) } },
+            onMoveDock = { from, to -> edit { it.moveInDock(from, to) } },
             onDockOptions = { dockMenu = it },
             // The see-through drawer shows the wallpaper, not the pages: hidden (and silent to TalkBack) while it
             // is fully open, kept composed so pager and widget state survive, shown again as it starts to close.
@@ -332,10 +367,10 @@ private fun HomeContent(
                     leftHanded = config.scrollerSide == Side.LEFT,
                     onLongPressEmpty = { sheetPageId = page.id },
                     onRowOptions = { favMenu = page.id to it },
-                    onMoveFavourite = { from, to -> actions.apply { it.moveFavourite(page.id, from, to) } },
+                    onMoveFavourite = { from, to -> edit { it.moveFavourite(page.id, from, to) } },
                     onDismissPreview = actions.dismissPreview,
                     onOverlayChange = { pageOverlay(page.id, it) },
-                    active = page.id == config.pages.getOrNull(pager.currentPage)?.id,
+                    active = page.id == config.pages.getOrNull(realPage)?.id,
                     icons = icons,
                     showIcons = config.listIcons,
                 )
@@ -352,13 +387,15 @@ private fun HomeContent(
                             is GridEditEvent.ChangeIcon -> changeIconFor = event.key
                             is GridEditEvent.ChangeFolderIcon -> folderIconFor = page.id to event.folderId
                             GridEditEvent.LongPressEmpty -> sheetPageId = page.id
-                            else -> event.toOp(page.id)?.let(actions.apply)
+                            else -> event.toOp(page.id)?.let(::edit)
                         }
                     },
                     showLabels = config.showGridLabels,
                     customIcons = config.iconOverrides.mapTo(HashSet()) { it.app },
+                    locked = config.layoutLocked,
+                    onUnlock = ::unlock,
                     icons = icons,
-                    active = pager.settledPage == config.pages.indexOfFirst { it.id == page.id },
+                    active = realSettledPage == config.pages.indexOfFirst { it.id == page.id },
                     closeFolderSignal = closeFolderSignal,
                     pickerApps = ui.visible,
                     pickerOpen = pickerPageId == page.id,
@@ -373,13 +410,15 @@ private fun HomeContent(
                     visible = ui.visible,
                     icons = icons,
                     onLaunch = actions.launch,
-                    onEdit = { edit -> actions.apply { it.applyModules(edit) } },
+                    onEdit = { e -> edit { it.applyModules(e) } },
                     onChangeIcon = { changeIconFor = it },
                     onLongPressEmpty = { sheetPageId = page.id },
                     onOverlayChange = { pageOverlay(page.id, it) },
                     selected = config.modulesPageSelected,
                     onSelect = { id -> actions.apply { it.copy(modulesPageSelected = id) } },
                     showLabels = config.showGridLabels,
+                    locked = config.layoutLocked,
+                    onUnlock = ::unlock,
                 )
             }
         }
@@ -404,13 +443,19 @@ private fun HomeContent(
                         modules = config.modules,
                         onModulesEdit = { edit -> actions.apply { it.applyModules(edit) } },
                         gridColumns = config.drawerColumns,
+                        hiddenRow = if (config.showHiddenRow && ui.hidden.isNotEmpty()) {
+                            {
+                                drawerOpen = false
+                                hiddenAppsLaunchOpen = true
+                            }
+                        } else null,
                     )
                 }
             }
         }
 
         drawerMenuKey?.let { key ->
-            val current = config.pages.getOrNull(pager.currentPage)
+            val current = config.pages.getOrNull(realPage)
             val currentGrid = current?.takeIf { it.content is GridContent }
             // Favourites go to the page you are on if it is a list, else the home list, else the first list.
             val favouritePage = listOfNotNull(current, config.pages.firstOrNull { it.id == config.homePageId })
@@ -456,7 +501,13 @@ private fun HomeContent(
         favMenu?.let { (pageId, key) ->
             ItemMenu(
                 title = ui.apps[key]?.label ?: "",
-                actions = listOfNotNull(
+                actions = if (config.layoutLocked) listOf(
+                    MenuAction(stringResource(R.string.menu_app_info), "fav-menu-info") {
+                        actions.appInfo(key)
+                        favMenu = null
+                    },
+                    MenuAction(stringResource(R.string.menu_unlock), "fav-menu-unlock") { favMenu = null; unlock() },
+                ) else listOfNotNull(
                     MenuAction(stringResource(R.string.menu_remove_favourite), "fav-menu-remove") {
                         actions.apply { it.removeFavourite(pageId, key) }
                         favMenu = null
@@ -481,7 +532,13 @@ private fun HomeContent(
         dockMenu?.let { key ->
             ItemMenu(
                 title = ui.apps[key]?.label ?: "",
-                actions = listOfNotNull(
+                actions = if (config.layoutLocked) listOf(
+                    MenuAction(stringResource(R.string.menu_app_info), "dock-menu-info") {
+                        actions.appInfo(key)
+                        dockMenu = null
+                    },
+                    MenuAction(stringResource(R.string.menu_unlock), "dock-menu-unlock") { dockMenu = null; unlock() },
+                ) else listOfNotNull(
                     MenuAction(stringResource(R.string.menu_remove_dock), "dock-menu-remove") {
                         actions.apply { it.removeFromDock(key) }
                         dockMenu = null
@@ -523,6 +580,9 @@ private fun HomeContent(
                 onWallpaper = { if (!actions.openWallpaperChooser()) say(wallpaperFailed) },
                 onSettings = { settingsOpen = true },
                 onTheme = { themeOpen = true },
+                onAdvanced = { advancedOpen = true },
+                onOpenDrawer = { openDrawer(search = false) },
+                onUnlocked = { say(unlockedMessage) },
                 onDismiss = { sheetPageId = null },
             )
         }
@@ -539,6 +599,7 @@ private fun HomeContent(
             onOpenBadges = { badgesOpen = true },
             onOpenFolders = { foldersOpen = true },
             onOpenBackup = { backupOpen = true },
+            onOpenAdvanced = { advancedOpen = true },
         )
 
         if (themeOpen) ThemePicker(
@@ -610,6 +671,36 @@ private fun HomeContent(
                 onClose = { folderOptions = null },
             )
         }
+        if (advancedOpen) AdvancedOptionsSheet(
+            config = config,
+            onApply = actions.apply,
+            onHiddenApps = {
+                advancedOpen = false
+                hiddenAppsOpen = true
+            },
+            onClose = { advancedOpen = false },
+        )
+        if (hiddenAppsOpen) HiddenAppsSheet(
+            apps = (ui.visible + ui.hidden).sortedBy { it.label.lowercase() },
+            hidden = config.hiddenApps,
+            showRow = config.showHiddenRow,
+            icons = icons,
+            onSave = { keys -> actions.apply { it.setHidden(keys) } },
+            onShowRow = { show -> actions.apply { it.copy(showHiddenRow = show) } },
+            onClose = {
+                hiddenAppsOpen = false
+                advancedOpen = true
+            },
+        )
+        if (hiddenAppsLaunchOpen) HiddenAppsLaunchSheet(
+            apps = ui.hidden,
+            icons = icons,
+            onLaunch = { key, bounds ->
+                hiddenAppsLaunchOpen = false
+                actions.launch(key, bounds)
+            },
+            onClose = { hiddenAppsLaunchOpen = false },
+        )
         if (foldersOpen) FolderSettingsScreen(
             look = config.folders,
             onApply = { change -> actions.apply { it.copy(folders = change(it.folders)) } },
@@ -674,5 +765,6 @@ private fun HomeContent(
         )
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp))
+    }
     }
 }

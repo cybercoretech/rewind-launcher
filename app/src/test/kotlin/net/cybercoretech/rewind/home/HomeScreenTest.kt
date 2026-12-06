@@ -1,5 +1,8 @@
 package net.cybercoretech.rewind.home
 
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.performTextReplacement
+import org.junit.Assert.assertFalse
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +86,7 @@ class HomeScreenTest {
     private val home = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     private var access: PlatformAccess? = null
+    private var shades = 0
 
     private fun show(config: RewindConfig? = null, list: List<AppEntry> = entries) {
         if (config != null) ui = state(config, list)
@@ -100,6 +104,7 @@ class HomeScreenTest {
                     dismissNotice = {},
                     openPreview = {},
                     openWallpaperChooser = { wallpaperCalls++; wallpaperOk },
+                    openShade = { shades++; true },
                 ),
             )
         }
@@ -801,5 +806,116 @@ class HomeScreenTest {
         rule.waitForIdle()
         rule.onAllNodesWithTag("backup-screen").assertCountEquals(0)
         rule.onAllNodesWithTag("settings-screen").assertCountEquals(0)
+    }
+
+    // ---- Advanced options ----
+
+    @Test fun thisPageOpensAdvancedOptions() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-advanced").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("advanced-options").assertExists()
+        rule.onNodeWithTag("adv-lock").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.config.layoutLocked)
+    }
+
+    @Test fun settingsOpensAdvancedOptions() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-advanced").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("advanced-options").assertExists()
+    }
+
+    // ---- Layout lock ----
+
+    private fun folderHome() = RewindConfig(
+        pages = listOf(Page("g", GridContent(items = listOf(FolderItem("f", Cell(0, 0), "Tools", listOf(key("maps"), key("mail")))))), listPage),
+        homePageId = "g",
+    )
+
+    @Test fun unlockFromAMenuUnlocks() {
+        show(folderHome().copy(layoutLocked = true))
+        rule.onNodeWithTag("folder-f").performTouchInput { longClick(center) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("menu-unlock").performClick()
+        rule.waitForIdle()
+        assertFalse(ui.config.layoutLocked)
+        rule.onNodeWithText("Layout unlocked").assertExists()
+    }
+
+    @Test fun lockedDropsEditOpsFromAnOpenSheet() {
+        show(folderHome())
+        rule.onNodeWithTag("folder-f").performTouchInput { longClick(center) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("menu-rename").performClick()
+        rule.waitForIdle()
+        ui = ui.copy(config = ui.config.copy(layoutLocked = true))
+        rule.waitForIdle()
+        rule.onNodeWithTag("folder-name-field").performTextReplacement("Changed")
+        rule.onNodeWithTag("folder-name-save").performClick()
+        rule.waitForIdle()
+        assertEquals("Tools", ((ui.config.pages[0].content as GridContent).items.single() as FolderItem).title)
+    }
+
+    @Test fun lockedFavouriteMenuIsAppInfoAndUnlock() {
+        show(RewindConfig(pages = listOf(listPage), homePageId = "l", layoutLocked = true))
+        rule.onNodeWithText("Phone").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("fav-menu-remove").assertCountEquals(0)
+        rule.onNodeWithTag("fav-menu-info").assertExists()
+        rule.onNodeWithTag("fav-menu-unlock").assertExists()
+    }
+
+    // ---- Infinite scroll and gestures ----
+
+    @Test fun infiniteScrollSurvivesAPageRemoval() {
+        val third = Page("x", ListContent(listOf(key("mail"))))
+        show(RewindConfig(pages = listOf(listPage, gridPage, third), homePageId = "l", infiniteScroll = true))
+        rule.onNodeWithTag("home-root").performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        ui = state(ui.config.copy(pages = listOf(listPage, third)))
+        rule.waitForIdle()
+        rule.onNodeWithTag("home-root").assertExists()
+    }
+
+    private fun swipeUpHome() = rule.onNodeWithTag("home-root").performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.3f) }
+    private fun swipeDownHome() = rule.onNodeWithTag("home-root").performTouchInput { swipeDown(startY = height * 0.3f, endY = height * 0.7f) }
+
+    @Test fun swipeUpSearchOpensSearch() {
+        show(gridHome().copy(swipeUp = net.cybercoretech.rewind.model.GestureAction.SEARCH))
+        swipeUpHome()
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-drawer").assertExists()
+        rule.onNodeWithTag("drawer-search").assertIsFocused()
+    }
+
+    @Test fun swipeDownDrawerOpensTheDrawerWithoutSearch() {
+        show(gridHome().copy(swipeDown = net.cybercoretech.rewind.model.GestureAction.DRAWER))
+        swipeDownHome()
+        rule.waitForIdle()
+        rule.onNodeWithTag("app-drawer").assertExists()
+        rule.onNodeWithTag("drawer-search").assertIsNotFocused()
+    }
+
+    @Test fun swipeNothingOpensNothing() {
+        show(gridHome().copy(swipeUp = net.cybercoretech.rewind.model.GestureAction.NOTHING, swipeDown = net.cybercoretech.rewind.model.GestureAction.NOTHING))
+        swipeUpHome(); rule.waitForIdle()
+        swipeDownHome(); rule.waitForIdle()
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
+    }
+
+    @Test fun swipeNotificationsCallsTheShade() {
+        show(gridHome().copy(swipeDown = net.cybercoretech.rewind.model.GestureAction.NOTIFICATIONS))
+        swipeDownHome()
+        rule.waitForIdle()
+        assertEquals(1, shades)
+        rule.onAllNodesWithTag("app-drawer").assertCountEquals(0)
     }
 }

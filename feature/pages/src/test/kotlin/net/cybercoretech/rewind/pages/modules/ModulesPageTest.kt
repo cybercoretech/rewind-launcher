@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.pages.modules
 
+import org.junit.Assert.assertFalse
 import android.content.Context
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -225,5 +226,23 @@ class ModulesPageTest {
         assertEquals(true, tab.getOrNull(SemanticsProperties.Selected))
         val app = rule.onNodeWithTag("modules-page-app-r1").fetchSemanticsNode().config
         assertEquals(6, app.getOrNull(SemanticsActions.CustomActions)?.size)
+    }
+
+    @Test fun lockedModulesPageOffersOnlyUnlock() {
+        var unlocks = 0
+        modules = tree
+        rule.setContent {
+            ModulesPage(
+                modules = modules, visible = visible, icons = IconLoader.None,
+                onLaunch = { k, _ -> launched += k }, onEdit = { edits += it }, onChangeIcon = { iconFor += it },
+                onLongPressEmpty = { emptyPresses++ }, onOverlayChange = { overlays += it },
+                selected = selected, onSelect = { selected = it }, locked = true, onUnlock = { unlocks++ },
+            )
+        }
+        longPress("modules-page-app-r1")
+        for (a in listOf("add-apps", "also-add", "move-to", "change-icon", "rename", "remove")) assertFalse(a, exists("modules-page-action-$a"))
+        rule.onNodeWithTag("modules-page-action-unlock").performClick()
+        assertEquals(1, unlocks)
+        assertTrue(edits.isEmpty())
     }
 }
