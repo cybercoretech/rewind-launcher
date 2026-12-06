@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.model.ModulesContent
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -193,5 +194,40 @@ class PageEditSheetTest {
         assertEquals(1, wallpaper)
         assertEquals(1, settings)
         assertTrue(ops.isEmpty())
+    }
+
+    private val modulesPage = Page("m", ModulesContent)
+    private val withModules = RewindConfig(pages = listOf(list, modulesPage, grid), homePageId = "l")
+
+    @Test fun modulesPageHasNoConvertRow() {
+        show(withModules, "m")
+        rule.onAllNodesWithTag("sheet-convert").assertCountEquals(0)
+    }
+
+    @Test fun addPageOnModulesPageAddsAGrid() {
+        show(withModules, "m")
+        rule.onNodeWithTag("sheet-add-page").performClick()
+        assertEquals(GridContent(items = emptyList()), ops.single()(withModules).pages[2].content)
+    }
+
+    @Test fun addModulesPageShowsOnlyWhenThereIsNone() {
+        show(two, "g")
+        rule.onNodeWithTag("sheet-add-modules").performClick()
+        val out = ops.single()(two)
+        assertEquals(listOf("l", "g"), out.pages.take(2).map { it.id })
+        assertEquals(ModulesContent, out.pages[2].content)
+    }
+
+    @Test fun noAddModulesPageRowWhenOneExists() {
+        show(withModules, "l")
+        rule.onAllNodesWithTag("sheet-add-modules").assertCountEquals(0)
+    }
+
+    @Test fun onlyModulesPageStillHasThisPage() {
+        val only = RewindConfig(pages = listOf(modulesPage), homePageId = "m")
+        show(only, "m")
+        rule.onNodeWithTag("sheet-remove").assertIsNotEnabled()
+        rule.onNodeWithTag("sheet-add-page").performClick()
+        assertEquals(GridContent(items = emptyList()), ops.single()(only).pages[1].content)
     }
 }

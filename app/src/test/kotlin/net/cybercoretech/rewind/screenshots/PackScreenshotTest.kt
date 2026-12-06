@@ -1,5 +1,8 @@
 package net.cybercoretech.rewind.screenshots
 
+import org.junit.Assume
+import net.cybercoretech.rewind.pages.modules.ModulesPage
+import net.cybercoretech.rewind.model.ModuleFolder
 import android.content.Context
 import android.graphics.Color as AColor
 import android.graphics.drawable.ColorDrawable
@@ -64,7 +67,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Every built-in pack x {list page, grid page, drawer, page sheet}: 16 goldens under `src/test/screenshots`
+ * Every built-in pack x {list page, grid page, drawer, page sheet, Modules page}, plus the Modules page's first-run and
+ * empty states in Neon Grid: 22 goldens under `src/test/screenshots`
  * (`<pack>-<screen>.png`), compared with a 1 % pixel threshold (`roborazzi.test.verify=true`; record with
  * `./gradlew :app:recordRoborazziDebug`).
  *
@@ -263,5 +267,47 @@ class PackScreenshotTest(private val packId: String) {
                 onDismiss = {}, onTheme = {},
             )
         }
+    }
+
+    private val modulesSet = ModulesConfig(
+        setUp = true,
+        categories = listOf(
+            ModuleCategory("ai", "AI", glyph = "ai", rows = keys.subList(4, 8).mapIndexed { i, k -> AppModuleRow("r$i", k) },
+                folders = listOf(ModuleFolder("f1", "Tools", rows = listOf(AppModuleRow("r8", keys[8]), AppModuleRow("r9", keys[9]))))),
+            ModuleCategory("music", "Music", glyph = "music"),
+            ModuleCategory("games", "Games", glyph = "games"),
+        ),
+    )
+
+    /** The Modules page on its own config (List + Modules), so the List and Grid goldens keep their two page dots. */
+    @Composable private fun ModulesHome(modules: ModulesConfig, icons: IconLoader, pack: ThemePack) {
+        val config = RewindConfig(
+            pages = listOf(list, Page("m", ModulesContent)), homePageId = "m", dock = keys.subList(0, 4),
+            onboarded = true, packId = packId, modules = modules,
+        )
+        PageHost(state = ui(config, pack), icons = icons) { page ->
+            if (page.content is ModulesContent) ModulesPage(
+                modules = modules, visible = entries, icons = icons, onLaunch = { _, _ -> }, onEdit = {}, onChangeIcon = {},
+                onLongPressEmpty = {}, onOverlayChange = {}, selected = "ai", onSelect = {},
+            )
+        }
+    }
+
+    @Test fun modulesPage() {
+        val pack = pack()
+        val icons = fakeIcons(pack)
+        shoot("modules", icons, dockKeys + keys.subList(4, 10)) { ModulesHome(modulesSet, icons, it) }
+    }
+
+    @Test fun modulesPageFirstRun() {
+        Assume.assumeTrue(packId == "neon-grid")
+        val icons = fakeIcons(pack())
+        shoot("modules-first-run", icons, dockKeys) { ModulesHome(ModulesConfig(), icons, it) }
+    }
+
+    @Test fun modulesPageEmpty() {
+        Assume.assumeTrue(packId == "neon-grid")
+        val icons = fakeIcons(pack())
+        shoot("modules-empty", icons, dockKeys) { ModulesHome(ModulesConfig(setUp = true), icons, it) }
     }
 }
