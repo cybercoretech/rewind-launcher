@@ -1,0 +1,56 @@
+name: "🐛 Bug report"
+description: Report a reproducible problem in Rewind Launcher or the website.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Rewind. Please remove private device or account details before submitting.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Android launcher
+        - Website
+        - Documentation
+        - Build or CI
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+      placeholder: I expected..., but...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open...
+        2. Tap...
+        3. Observe...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Rewind version or commit
+      placeholder: "0.1.0-alpha or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: "Galaxy S25, Android 16"
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots, logs, or links
+      description: Remove secrets and personal information before attaching files.
