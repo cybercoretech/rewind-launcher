@@ -29,7 +29,7 @@ For apps with no glyph, the owner chose **A**: the app's one-colour icon in the 
 
 1. **Custom icon** (long-press → Change icon). Unchanged.
 2. **Rewind's app list** (`rewind_appfilter.xml`): exact component, then package. It grows from 10 entries to several hundred.
-3. **Role match, all apps:** every app that handles a role intent gets that role's glyph, not just the default. For example, all three gallery apps on the S25 get `gallery`. A glyph's single default app still wins any tie with the list.
+3. **Role match, all apps:** every app that handles a role intent gets that role's glyph, not just the default. For example, all three gallery apps on the S25 get `gallery`. The list (step 2) still wins over any role, as today; among roles, the default app's role comes first, then `ROLE_INTENTS` order.
 4. **Android category:** GAME → `games`, AUDIO → `music`, VIDEO → `video`, IMAGE → `gallery`, SOCIAL → `social`, NEWS → `news`, MAPS → `maps`. PRODUCTIVITY, ACCESSIBILITY and UNDEFINED give nothing.
 5. **Fallback A:**
    - On Android 13+, if the app's adaptive icon has a monochrome layer, crop it to the 72/108 safe zone and draw it exactly as a glyph is drawn (the pack's glyph colours, plus scanlines where the pack has them), inside the frame.
