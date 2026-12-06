@@ -38,6 +38,8 @@ class ConfigStore(
     private val mover: (Path, Path) -> Unit = { from, to -> Files.move(from, to) },
     /** Reads the config file; injectable so tests can make an existing file unreadable. */
     private val reader: (File) -> String = File::readText,
+    /** Writes the setup kept before an import; injectable so tests can make it fail. */
+    private val keeper: (File, String) -> Unit = { target, text -> writeAtomically(target, File(target.path + ".tmp"), text) },
 ) {
     val file: File = File(dir, "config.json")
     private val tmp: File = File(dir, "config.json.tmp")
@@ -72,11 +74,34 @@ class ConfigStore(
 
     fun save(config: RewindConfig) {
         dir.mkdirs()
-        FileOutputStream(tmp).use { out ->
-            out.write(RewindJson.encodeToString(RewindConfig.serializer(), config).toByteArray())
-            out.flush()
-            out.fd.sync()
-        }
-        Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        writeAtomically(file, tmp, RewindJson.encodeToString(RewindConfig.serializer(), config))
     }
+
+    /** The setup in use before the last import, for Undo. */
+    val keptFile: File = File(dir, "config.before-import.json")
+
+    /** Keeps [config] for Undo before an import replaces it; throws if it can't be written (the import must not go ahead). */
+    fun keep(config: RewindConfig) {
+        dir.mkdirs()
+        keeper(keptFile, RewindJson.encodeToString(RewindConfig.serializer(), config))
+    }
+
+    /** The kept setup, or null if there is none or it can't be read or used. */
+    fun kept(): RewindConfig? = runCatching {
+        if (!keptFile.exists()) return null
+        RewindJson.decodeFromString(RewindConfig.serializer(), keptFile.readText()).takeIf { it.schema == 1 && it.validationError() == null }
+    }.getOrNull()
+
+    fun dropKept() {
+        keptFile.delete()
+    }
+}
+
+private fun writeAtomically(target: File, tmp: File, text: String) {
+    FileOutputStream(tmp).use { out ->
+        out.write(text.toByteArray())
+        out.flush()
+        out.fd.sync()
+    }
+    Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
 }

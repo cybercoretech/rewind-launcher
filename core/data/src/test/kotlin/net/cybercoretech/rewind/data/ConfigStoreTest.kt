@@ -139,4 +139,18 @@ class ConfigStoreTest {
         assertNull("nothing was moved", (r as LoadResult.Corrupt).movedTo)
         assertTrue(s.file.exists())
     }
+
+    @Test fun keptRoundTripsAndDrops() {
+        val s = store()
+        assertEquals(null, s.kept())
+        s.keep(config())
+        assertEquals(config(), s.kept())
+        s.dropKept()
+        assertEquals(null, s.kept())
+    }
+
+    @Test fun keptIgnoresAGarbageFile() {
+        java.io.File(tmp.root, "config.before-import.json").writeText("x")
+        assertEquals(null, store().kept())
+    }
 }
