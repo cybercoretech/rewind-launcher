@@ -247,7 +247,7 @@ private fun ModuleApps(
                     },
                 ) {
                     AppIcon(
-                        key = app.key, label = app.label, iconSize = TILE, showLabel = showLabels, available = true, icons = icons,
+                        key = app.key, label = app.label, iconSize = TILE * net.cybercoretech.rewind.pages.LocalHomeScale.current.icon, showLabel = showLabels, available = true, icons = icons,
                         onTap = { onLaunch(app.key, it) },
                         onLongPress = { state.open = ModulesOverlay.Actions(app.label, actions) },
                         modifier = Modifier.fillMaxWidth().padding(4.dp),

@@ -191,7 +191,7 @@ private fun DrawerGrid(
     LazyVerticalGrid(GridCells.Fixed(columns), Modifier.fillMaxSize().testTag("drawer-grid")) {
         items(apps, key = { it.key.drawerRowTag() }) { app ->
             AppIcon(
-                key = app.key, label = app.label, iconSize = 48.dp, showLabel = true, available = true, icons = icons,
+                key = app.key, label = app.label, iconSize = 48.dp * net.cybercoretech.rewind.pages.LocalHomeScale.current.icon, showLabel = true, available = true, icons = icons,
                 labelColor = RewindTheme.current.tokens.surfaceText,
                 onPanel = true,
                 onTap = { launch(app.key, it) },

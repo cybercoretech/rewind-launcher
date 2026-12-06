@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.pages.LocalHomeScale
+import net.cybercoretech.rewind.pages.HomeScale
 import net.cybercoretech.rewind.settings.AdvancedOptionsSheet
 import net.cybercoretech.rewind.settings.FolderIconSheet
 import net.cybercoretech.rewind.model.setFolderIcon
@@ -306,6 +308,7 @@ private fun HomeContent(
         drawerOpen = true
     }
 
+    CompositionLocalProvider(LocalHomeScale provides HomeScale(config.iconScale.factor, config.labelScale.factor)) {
     Box(modifier.fillMaxSize().testTag("home-root").packBackdrop(RewindTheme.current)) {
         PageHost(
             state = ui,
@@ -711,5 +714,6 @@ private fun HomeContent(
         )
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp))
+    }
     }
 }

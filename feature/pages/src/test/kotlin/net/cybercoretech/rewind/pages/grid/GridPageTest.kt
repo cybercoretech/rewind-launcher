@@ -558,6 +558,32 @@ class GridPageTest {
         rule.onNodeWithTag("folder-f").performClick()
         assertEquals(listOf(many[0]), launched)
     }
+
+    @Test fun labelScaleChangesLabelSize() {
+        val c = content(AppItem("a", Cell(0, 0), many[0]))
+        var scale by androidx.compose.runtime.mutableStateOf(net.cybercoretech.rewind.pages.HomeScale())
+        rule.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(net.cybercoretech.rewind.pages.LocalHomeScale provides scale) {
+                GridPage(c, manyApps, false, { _, _ -> }, {}, {}, gridSize)
+            }
+        }
+        val before = run {
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            rule.onNodeWithText("App 1", useUnmergedTree = true).fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            layouts.first().layoutInput.style.fontSize.value
+        }
+        scale = net.cybercoretech.rewind.pages.HomeScale(label = 1.15f)
+        rule.waitForIdle()
+        val after = run {
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            rule.onNodeWithText("App 1", useUnmergedTree = true).fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+            layouts.first().layoutInput.style.fontSize.value
+        }
+        assertTrue("label grew: $before -> $after", after > before)
+    }
+
 }
 
 private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTagCount(tag: String, n: Int) =

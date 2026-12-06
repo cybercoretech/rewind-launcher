@@ -217,4 +217,12 @@ class DockEditTest {
         rule.waitForIdle()
         assertEquals(false, ui.config.layoutLocked)
     }
+
+    @Test fun iconScaleReachesTheDock() {
+        show(listOf("a", "b"))
+        val before = tile("a").fetchSemanticsNode().size.height
+        ui = ui.copy(config = ui.config.copy(iconScale = net.cybercoretech.rewind.model.IconScale.XL))
+        rule.waitForIdle()
+        assertTrue(tile("a").fetchSemanticsNode().size.height > before)
+    }
 }

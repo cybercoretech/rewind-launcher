@@ -120,7 +120,8 @@ fun AppIcon(
                 Text(
                     label,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 2.dp),
-                    style = homeLabelStyle(color = labelColor, density = LocalDensity.current.density, halo = !onPanel),
+                    style = homeLabelStyle(color = labelColor, density = LocalDensity.current.density, halo = !onPanel)
+                        .let { it.copy(fontSize = it.fontSize * LocalHomeScale.current.label) },
                     fontFamily = RewindTheme.current.body,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
