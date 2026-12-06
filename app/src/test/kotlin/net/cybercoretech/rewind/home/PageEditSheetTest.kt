@@ -1,5 +1,9 @@
 package net.cybercoretech.rewind.home
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.performScrollTo
 import net.cybercoretech.rewind.model.ModulesContent
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -229,5 +233,22 @@ class PageEditSheetTest {
         rule.onNodeWithTag("sheet-remove").assertIsNotEnabled()
         rule.onNodeWithTag("sheet-add-page").performClick()
         assertEquals(GridContent(items = emptyList()), ops.single()(only).pages[1].content)
+    }
+
+    @Test fun advancedEntryOpensIt() {
+        var advanced = 0
+        rule.setContent { PageEditSheet(config = two, pageId = "g", onApply = {}, onAddApp = {}, onWallpaper = {}, onSettings = {}, onDismiss = {}, onAdvanced = { advanced++ }) }
+        rule.onNodeWithTag("sheet-advanced").performScrollTo().performClick()
+        assertEquals(1, advanced)
+    }
+
+    @Test fun appDrawerEntryWhenNoSwipeOpensIt() {
+        var drawer = 0
+        var cfg by mutableStateOf(two)
+        rule.setContent { PageEditSheet(config = cfg, pageId = "g", onApply = {}, onAddApp = {}, onWallpaper = {}, onSettings = {}, onDismiss = {}, onOpenDrawer = { drawer++ }) }
+        rule.onAllNodesWithTag("sheet-drawer").assertCountEquals(0)
+        cfg = two.copy(swipeUp = net.cybercoretech.rewind.model.GestureAction.NOTHING, swipeDown = net.cybercoretech.rewind.model.GestureAction.NOTHING)
+        rule.onNodeWithTag("sheet-drawer").performScrollTo().performClick()
+        assertEquals(1, drawer)
     }
 }

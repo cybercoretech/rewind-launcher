@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.settings.AdvancedOptionsSheet
 import net.cybercoretech.rewind.settings.FolderIconSheet
 import net.cybercoretech.rewind.model.setFolderIcon
 import net.cybercoretech.rewind.pages.modules.ModulesPage
@@ -211,6 +212,7 @@ private fun HomeContent(
     var iconsOpen by remember { mutableStateOf(false) }
     var badgesOpen by remember { mutableStateOf(false) }
     var foldersOpen by remember { mutableStateOf(false) }
+    var advancedOpen by remember { mutableStateOf(false) }
     var backupOpen by remember { mutableStateOf(false) }
     var backupPicked by remember { mutableStateOf<BackupRead?>(null) }
     var backupSummary by remember { mutableStateOf<BackupSummary?>(null) }
@@ -235,7 +237,7 @@ private fun HomeContent(
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || folderAddPageId != null || drawerOpen || onboarding ||
         sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen || badgesOpen ||
-        folderOptions != null || changeIconFor != null || folderIconFor != null
+        folderOptions != null || changeIconFor != null || folderIconFor != null || advancedOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
 
@@ -523,6 +525,8 @@ private fun HomeContent(
                 onWallpaper = { if (!actions.openWallpaperChooser()) say(wallpaperFailed) },
                 onSettings = { settingsOpen = true },
                 onTheme = { themeOpen = true },
+                onAdvanced = { advancedOpen = true },
+                onOpenDrawer = { openDrawer(search = false) },
                 onDismiss = { sheetPageId = null },
             )
         }
@@ -539,6 +543,7 @@ private fun HomeContent(
             onOpenBadges = { badgesOpen = true },
             onOpenFolders = { foldersOpen = true },
             onOpenBackup = { backupOpen = true },
+            onOpenAdvanced = { advancedOpen = true },
         )
 
         if (themeOpen) ThemePicker(
@@ -610,6 +615,12 @@ private fun HomeContent(
                 onClose = { folderOptions = null },
             )
         }
+        if (advancedOpen) AdvancedOptionsSheet(
+            config = config,
+            onApply = actions.apply,
+            onHiddenApps = { /* Task 6: the hidden apps picker */ },
+            onClose = { advancedOpen = false },
+        )
         if (foldersOpen) FolderSettingsScreen(
             look = config.folders,
             onApply = { change -> actions.apply { it.copy(folders = change(it.folders)) } },

@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.model.drawerReachable
 import net.cybercoretech.rewind.model.hasModulesPage
 import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.pages.swallowHorizontalDrags
@@ -69,6 +70,10 @@ fun PageEditSheet(
     onTheme: () -> Unit = {},
     /** Starts "Add folder" on that page (grid pages only). */
     onAddFolder: () -> Unit = {},
+    /** Opens Advanced options. */
+    onAdvanced: () -> Unit = {},
+    /** Opens the drawer; offered only while neither swipe does. */
+    onOpenDrawer: () -> Unit = {},
 ) {
     BackHandler(onBack = onDismiss)
     val page = config.pages.firstOrNull { it.id == pageId } ?: return
@@ -118,7 +123,9 @@ fun PageEditSheet(
                 ) { apply { it.setShowDock(pageId, !page.showDock) } }
                 SheetRow(stringResource(R.string.sheet_wallpaper), "sheet-wallpaper") { onWallpaper(); onDismiss() }
                 SheetRow(stringResource(R.string.sheet_theme), "sheet-theme") { onTheme(); onDismiss() }
+                SheetRow(stringResource(R.string.sheet_advanced), "sheet-advanced") { onAdvanced(); onDismiss() }
                 SheetRow(stringResource(R.string.sheet_settings), "sheet-settings") { onSettings(); onDismiss() }
+                if (!config.drawerReachable) SheetRow(stringResource(R.string.sheet_drawer), "sheet-drawer") { onOpenDrawer(); onDismiss() }
             }
         }
     }

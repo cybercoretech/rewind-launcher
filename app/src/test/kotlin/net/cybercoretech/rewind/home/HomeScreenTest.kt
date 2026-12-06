@@ -802,4 +802,29 @@ class HomeScreenTest {
         rule.onAllNodesWithTag("backup-screen").assertCountEquals(0)
         rule.onAllNodesWithTag("settings-screen").assertCountEquals(0)
     }
+
+    // ---- Advanced options ----
+
+    @Test fun thisPageOpensAdvancedOptions() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-advanced").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("advanced-options").assertExists()
+        rule.onNodeWithTag("adv-lock").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.config.layoutLocked)
+    }
+
+    @Test fun settingsOpensAdvancedOptions() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-advanced").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("advanced-options").assertExists()
+    }
 }
