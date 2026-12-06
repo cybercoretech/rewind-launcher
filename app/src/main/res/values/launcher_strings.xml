@@ -7,6 +7,7 @@
     <string name="sheet_to_list">Change to List</string>
     <string name="sheet_to_grid">Change to Grid</string>
     <string name="sheet_add_page">Add page</string>
+    <string name="sheet_add_modules">Add Modules page</string>
     <string name="sheet_remove_page">Remove page</string>
     <string name="sheet_make_home">Make home</string>
     <string name="sheet_move_left">Move page left</string>

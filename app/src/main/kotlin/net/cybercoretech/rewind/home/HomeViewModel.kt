@@ -1,6 +1,7 @@
 package net.cybercoretech.rewind.home
 
 import net.cybercoretech.rewind.catalog.resolveStale
+import net.cybercoretech.rewind.model.withModulesPage
 import net.cybercoretech.rewind.model.BackupSummary
 import net.cybercoretech.rewind.model.backupSummary
 import net.cybercoretech.rewind.model.encodeBackup
@@ -148,6 +149,10 @@ class HomeViewModel(
                 LoadResult.Missing -> Startup(defaultConfig(defaults.resolve()), null, save = true)
                 is LoadResult.Corrupt -> Startup(defaultConfig(defaults.resolve()), CORRUPT_NOTICE, save = true)
                 is LoadResult.Unreadable -> Startup(defaultConfig(defaults.resolve()), UNREADABLE_NOTICE, save = false, persist = false)
+            }.let { s ->
+                // The one-time Modules page upgrade; saved when it changed anything (and the file may be written).
+                val upgraded = s.config.withModulesPage()
+                s.copy(config = upgraded, save = s.save || (upgraded != s.config && s.persist))
             }.let { it.copy(pack = packs(it.config.packId)) }
         }
         persist = loaded.persist
@@ -253,7 +258,7 @@ class HomeViewModel(
         }
         if (!ok) return false
         val cleaned = withContext(io) {
-            config.resolveStale(state).pruneUninstalled(state) { pkg, user -> installed.isInstalled(pkg, user) }
+            config.withModulesPage().resolveStale(state).pruneUninstalled(state) { pkg, user -> installed.isInstalled(pkg, user) }
         }
         persist = true
         publish(cleaned)

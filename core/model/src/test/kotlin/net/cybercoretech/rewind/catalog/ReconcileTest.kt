@@ -5,6 +5,7 @@ import net.cybercoretech.rewind.model.AppModuleRow
 import net.cybercoretech.rewind.model.ModuleCategory
 import net.cybercoretech.rewind.model.ModuleFolder
 import net.cybercoretech.rewind.model.ModulesConfig
+import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.Cell
 import net.cybercoretech.rewind.model.FolderItem
@@ -281,5 +282,14 @@ class ReconcileTest {
         val gone = AppKey("p", "A", 0)
         val out = modulesWith(listOf(gone)).pruneUninstalled(CatalogState()) { _, _ -> false }
         assertEquals(emptyList<AppKey>(), keysIn(out.modules.categories[0].rows))
+    }
+
+    @Test fun reconcileLeavesTheModulesPageAlone() {
+        val gone = AppKey("p", "A", 0)
+        val cfg = RewindConfig(pages = listOf(Page("l", ListContent(listOf(gone))), Page("m", ModulesContent)), homePageId = "l")
+        val event = CatalogEvent.PackageRemoved(0, "p")
+        val out = cfg.reconcile(event, CatalogState().reduce(event))
+        assertEquals(ModulesContent, out.pages[1].content)
+        assertEquals(ListContent(emptyList()), out.pages[0].content)
     }
 }

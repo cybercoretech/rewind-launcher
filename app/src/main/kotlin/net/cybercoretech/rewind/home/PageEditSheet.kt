@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.model.hasModulesPage
+import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.pages.swallowHorizontalDrags
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -71,6 +73,7 @@ fun PageEditSheet(
     BackHandler(onBack = onDismiss)
     val page = config.pages.firstOrNull { it.id == pageId } ?: return
     val isGrid = page.content is GridContent
+    val isModules = page.content is ModulesContent
     val closeLabel = stringResource(R.string.sheet_close)
     fun apply(op: (RewindConfig) -> RewindConfig) { onApply(op); onDismiss() }
     val title = stringResource(R.string.sheet_title)
@@ -86,11 +89,15 @@ fun PageEditSheet(
                 PanelTitle(title)
                 if (isGrid) SheetRow(stringResource(R.string.sheet_add_app), "sheet-add-app") { onAddApp(); onDismiss() }
                 if (isGrid) SheetRow(stringResource(R.string.sheet_add_folder), "sheet-add-folder") { onAddFolder(); onDismiss() }
-                SheetRow(
+                // The Modules page has no other form to change into.
+                if (!isModules) SheetRow(
                     stringResource(if (isGrid) R.string.sheet_to_list else R.string.sheet_to_grid), "sheet-convert",
                 ) { onUndoable(PageChange.CONVERTED); apply { it.convertPage(pageId, if (isGrid) PageType.LIST else PageType.GRID) } }
                 SheetRow(stringResource(R.string.sheet_add_page), "sheet-add-page") {
-                    apply { it.addPage(if (isGrid) PageType.GRID else PageType.LIST, after = pageId) }
+                    apply { it.addPage(if (isGrid || isModules) PageType.GRID else PageType.LIST, after = pageId) }
+                }
+                if (!config.hasModulesPage) SheetRow(stringResource(R.string.sheet_add_modules), "sheet-add-modules") {
+                    apply { it.addPage(PageType.MODULES, after = pageId) }
                 }
                 SheetRow(stringResource(R.string.sheet_remove_page), "sheet-remove", enabled = config.pages.size > 1) {
                     onUndoable(PageChange.REMOVED)

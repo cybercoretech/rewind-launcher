@@ -167,3 +167,13 @@ Each item: `[S25]`. Settings → Backup & restore.
 - [ ] An app with no list entry shows its one-colour icon drawn like a glyph, or a two-tone icon in the pack's colours.
 - [ ] Retro 80s and 90s show art for the new glyphs (AI, terminal, bank, games ...).
 - [ ] Change icon → Rewind shows group headings with an empty search, and none while searching.
+
+## Modules page
+
+- [ ] After updating, a Modules page sits right after the List page (once only).
+- [ ] Remove it from This page, restart Rewind: it stays gone. This page → Add Modules page brings it back.
+- [ ] Tapping module names switches the apps on the right; sub-folder apps show under their heading.
+- [ ] An app added on the page (Add apps or Also add to) shows in the Modules drawer, and the other way round.
+- [ ] Swiping sideways changes pages and swiping up opens the drawer, from either column.
+- [ ] TalkBack reads module names as tabs (selected or not) and offers each menu as actions.
+- [ ] After a reboot the page, its modules and apps, and the selected module are unchanged.

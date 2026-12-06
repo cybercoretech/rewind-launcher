@@ -1,5 +1,8 @@
 package net.cybercoretech.rewind.home
 
+import androidx.compose.ui.test.longClick
+import net.cybercoretech.rewind.model.ModuleCategory
+import net.cybercoretech.rewind.model.ModulesContent
 import android.content.Context
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -139,5 +142,56 @@ class HomeModulesTest {
         rule.waitForIdle()
         rule.onAllNodesWithTag("item-menu").assertCountEquals(0)
         rule.onNodeWithTag("app-drawer").assertExists()
+    }
+
+    private val ai = ModuleCategory("ai", "AI")
+    private val music = ModuleCategory("music", "Music", rows = listOf(AppModuleRow("r1", spotify.key)))
+
+    private fun showPage(modules: ModulesConfig = ModulesConfig(setUp = true, categories = listOf(ai, music))) {
+        state = ui(state.config.copy(pages = listOf(Page("l", ListContent(emptyList())), Page("m", ModulesContent)), homePageId = "m"))
+        show(modules)
+    }
+
+    @Test fun modulesPageIsDrawnOnHome() {
+        showPage()
+        rule.onNodeWithTag("modules-page").assertExists()
+        rule.onNodeWithTag("modules-page-tab-music").assertExists()
+    }
+
+    @Test fun editOnThePageShowsInTheDrawer() {
+        showPage()
+        rule.onNodeWithTag("modules-page-add-apps").performClick()
+        rule.onNodeWithTag("modules-pick-com.maps/Main/0").performClick()
+        rule.onNodeWithTag("modules-pick-done").performClick()
+        rule.waitForIdle()
+        val row = config.modules.categories.single { it.id == "ai" }.rows.single() as AppModuleRow
+        assertEquals(maps.key, row.key)
+        openDrawer()
+        rule.onNodeWithTag("modules-category-ai").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("modules-row-${row.id}").assertExists()
+    }
+
+    @Test fun swipeUpOnModulesPageOpensTheDrawer() {
+        showPage()
+        openDrawer()
+        rule.onNodeWithTag("app-drawer").assertExists()
+    }
+
+    @Test fun selectingAModuleIsSaved() {
+        showPage()
+        rule.onNodeWithTag("modules-page-tab-music").performClick()
+        rule.waitForIdle()
+        assertEquals("music", config.modulesPageSelected)
+        rule.onNodeWithTag("modules-page-app-r1").assertExists()
+    }
+
+    @Test fun changeIconOnThePageOpensTheSheet() {
+        showPage()
+        rule.onNodeWithTag("modules-page-tab-music").performClick()
+        rule.onNodeWithTag("modules-page-app-r1").performTouchInput { longClick() }
+        rule.onNodeWithTag("modules-page-action-change-icon").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("change-icon").assertExists()
     }
 }

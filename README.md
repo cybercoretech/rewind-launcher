@@ -12,7 +12,7 @@
 
 ## ✨ What it does
 
-- 📃 **Mixed pages:** a one-handed **List** page with a big clock and your favourites, and free-placement **Grid** pages. Every page picks its own layout.
+- 📃 **Mixed pages:** a one-handed **List** page with a big clock and your favourites, and free-placement **Grid** pages, and a **Modules** page with your categories down the side. Every page picks its own layout.
 - 🕹️ **Four theme packs:** Plain, Phosphor (green CRT), Neon Grid (synthwave) and Beveled (90s desktop). Each pack changes colours, fonts, panels, page dots, backdrop and icon frames together.
 - 🧩 **Icons your way:** 85 original glyphs, and every app is themed: a glyph by what the app does, or else its one-colour icon or a two-tone version in the pack's colours. Or pick the Retro 80s and 90s pixel packs, the system's icons, or any installed icon pack. You can also change the icon of a single app.
 - 📁 **Folders with style:** eight looks, plus per-folder colour, shape, cover mode, A–Z sorting and hidden labels.
@@ -27,13 +27,13 @@ All themes and icons are original styles inspired by an era. None copies a real 
 ## 🛣️ On the way
 
 ✅ **Glyph coverage** is done: 85 original glyphs and every app themed in every pack.
+✅ **Modules page** is done: your modules on a page of their own, right after the favourites.
 
 1. 🧩 **Pixel glyph designer:** draw your own glyphs on a 16, 24 or 32 grid, starting from any of Rewind's, with live previews in every pack (first in Rewind Labs).
-2. 🗂️ **Modules page:** a page right after the favourites, with module names (AI, Development, Music …) down the left side and their apps beside them.
-3. 🎯 **Favourites icons:** the List page shows each favourite's icon, without its frame, before its name.
-4. ✏️ **Rename and Change icon** for apps and folders on Grid pages.
-5. ⚙️ **Advanced options and Rewind Labs:** layout lock, icon and label size, hidden apps, gestures, infinite scroll, and an opt-in Labs corner for experiments.
-6. ⏱️ **Automatic backups** to a folder you choose.
+2. 🎯 **Favourites icons:** the List page shows each favourite's icon, without its frame, before its name.
+3. ✏️ **Rename and Change icon** for apps and folders on Grid pages.
+4. ⚙️ **Advanced options and Rewind Labs:** layout lock, icon and label size, hidden apps, gestures, infinite scroll, and an opt-in Labs corner for experiments.
+5. ⏱️ **Automatic backups** to a folder you choose.
 
 Further out: Widget board and Showcase pages, more theme packs (Memphis, Y2K Chrome, VHS, Arcade, LCD Pocket, Mall Rat), a retro widget pack, sound packs and live wallpapers.
 
@@ -131,7 +131,15 @@ A drawer that works as your own directory of quick-access categories: AI, Music,
 <tr><td><img src="docs/screenshots/m3/plain-modules.png" width="170" alt="Plain Modules drawer"></td><td><img src="docs/screenshots/m3/phosphor-modules.png" width="170" alt="Phosphor Modules drawer"></td><td><img src="docs/screenshots/m3/neon-grid-modules.png" width="170" alt="Neon Grid Modules drawer"></td><td><img src="docs/screenshots/m3/beveled-modules.png" width="170" alt="Beveled Modules drawer"></td></tr>
 </table>
 
-Coming next: a **Modules page** right after the favourites, sharing these modules (see On the way).
+### 🗂️ Modules page
+
+The same modules on a page of their own, one swipe from the favourites. Module names run down the left, with the one you picked highlighted and **+ New** at the bottom; its apps sit on the right, sub-folders under small headings, then an **Add apps** tile. Changes are shared with the drawer both ways, and everything (the page, its modules and apps, and the module you picked) stays put across restarts.
+
+- **Long-press an app:** Add apps to the module, Also add to (keeps it here too), Move to, Change icon, Rename (inside the module only), Remove from the module.
+- **Long-press a module name:** Rename, Add apps, Move up, Move down, Delete (asks first; apps go back to Other).
+- **Where it lives:** updating adds it once, right after your List page. Remove it from **This page** and it stays gone; **Add Modules page** in This page brings it back. Swiping sideways and up works as on every page. "Other" stays in the drawer.
+
+<p align="center"><img src="docs/screenshots/modules/page-neon-grid.png" width="240" alt="Modules page in Neon Grid: AI selected, its apps and a Tools sub-folder on the right"></p>
 
 ## 🔴 Notification badges
 
@@ -207,7 +215,7 @@ The file is plain text: anyone who has it can see your layout and which apps you
 ## 📚 Docs
 
 - Design spec: [`docs/superpowers/specs/2026-12-02-rewind-launcher-design.md`](docs/superpowers/specs/2026-12-02-rewind-launcher-design.md)
-- Modules design: [`docs/superpowers/specs/2026-12-04-modules-drawer-design.md`](docs/superpowers/specs/2026-12-04-modules-drawer-design.md)
+- Modules design: [`docs/superpowers/specs/2026-12-04-modules-drawer-design.md`](docs/superpowers/specs/2026-12-04-modules-drawer-design.md); Modules page: [`docs/superpowers/specs/2026-12-05-modules-page-design.md`](docs/superpowers/specs/2026-12-05-modules-page-design.md)
 - Badges design: [`docs/superpowers/specs/2026-12-04-notification-badges-design.md`](docs/superpowers/specs/2026-12-04-notification-badges-design.md)
 - Retro packs design: [`docs/superpowers/specs/2026-12-05-retro-packs-design.md`](docs/superpowers/specs/2026-12-05-retro-packs-design.md)
 - Backup design: [`docs/superpowers/specs/2026-12-05-backup-restore-design.md`](docs/superpowers/specs/2026-12-05-backup-restore-design.md)

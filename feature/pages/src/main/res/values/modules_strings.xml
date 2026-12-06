@@ -39,4 +39,12 @@
     <string name="modules_done">Done (%1$d)</string>
     <string name="modules_pick_target">Choose a category</string>
     <string name="modules_close">Close</string>
+    <string name="modules_page_new">+ New</string>
+    <string name="modules_page_new_title">New module</string>
+    <string name="modules_page_empty">No modules yet</string>
+    <string name="modules_page_add_apps_to">Add apps to %1$s</string>
+    <string name="modules_page_also_add_to">Also add to…</string>
+    <string name="modules_page_remove_from">Remove from %1$s</string>
+    <string name="modules_page_change_icon">Change icon</string>
+    <string name="modules_page_label">Modules</string>
 </resources>

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.catalog.ProfileKind
+import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.ListContent
@@ -68,6 +69,7 @@ class DrawerGesturesTest {
                         onRowOptions = { options++ }, onMoveFavourite = { _, _ -> },
                     )
                     is GridContent -> GridPage(c, state.apps, editing = false, onLaunch = { _, _ -> }, onOpenFolder = {}, onEditEvent = {})
+                    ModulesContent -> Unit // not exercised here
                 }
             }
         }

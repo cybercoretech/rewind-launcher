@@ -1,8 +1,10 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.pages.modules.ModulesPage
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.model.BackupRead
 import net.cybercoretech.rewind.model.BackupSummary
 import net.cybercoretech.rewind.model.backupSummary
@@ -359,6 +361,19 @@ private fun HomeContent(
                     onFolderAddOpenChange = { open -> folderAddPageId = if (open) page.id else null },
                     onOverlayChange = { pageOverlay(page.id, it) },
                     snackbarHost = remember(page.id) { SnackbarHostState() },
+                )
+                ModulesContent -> ModulesPage(
+                    modules = config.modules,
+                    visible = ui.visible,
+                    icons = icons,
+                    onLaunch = actions.launch,
+                    onEdit = { edit -> actions.apply { it.applyModules(edit) } },
+                    onChangeIcon = { changeIconFor = it },
+                    onLongPressEmpty = { sheetPageId = page.id },
+                    onOverlayChange = { pageOverlay(page.id, it) },
+                    selected = config.modulesPageSelected,
+                    onSelect = { id -> actions.apply { it.copy(modulesPageSelected = id) } },
+                    showLabels = config.showGridLabels,
                 )
             }
         }

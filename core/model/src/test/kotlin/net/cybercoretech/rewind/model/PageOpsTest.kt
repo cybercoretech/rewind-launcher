@@ -193,4 +193,55 @@ class PageOpsTest {
         assertEquals(listOf(d[1], d[2], d[3]), c.removeFromDock(d[0]).shownDock)
         assertEquals(7, c.setDock((0 until 9).map(::key)).dock.size)
     }
+
+    private fun modules(id: String) = Page(id, ModulesContent)
+
+    @Test fun addModulesPageAddsOneAfterTheGivenPage() {
+        val out = cfg(list("a"), grid("b")).addPage(PageType.MODULES, "a")
+        assertEquals(ModulesContent, out.pages[1].content)
+        assertTrue(out.hasModulesPage)
+    }
+
+    @Test fun addModulesPageDoesNothingWhenOneExists() {
+        val c = cfg(list("a"), modules("m"))
+        assertSame(c, c.addPage(PageType.MODULES, "a"))
+    }
+
+    @Test fun convertLeavesAModulesPageAlone() {
+        val c = cfg(list("a"), modules("m"), grid("g"))
+        assertSame(c, c.convertPage("m", PageType.LIST))
+        assertSame(c, c.convertPage("m", PageType.GRID))
+        assertSame(c, c.convertPage("a", PageType.MODULES))
+        assertSame(c, c.convertPage("g", PageType.MODULES))
+    }
+
+    @Test fun upgradeInsertsAfterTheFirstListPage() {
+        val out = cfg(grid("g1"), list("l"), grid("g2")).withModulesPage()
+        assertEquals(ModulesContent, out.pages[2].content)
+        assertEquals(listOf("g1", "l"), out.pages.take(2).map { it.id })
+        assertTrue(out.modulesPageAdded)
+    }
+
+    @Test fun upgradeWithoutAListPageInsertsAtIndexOne() {
+        val out = cfg(grid("g1"), grid("g2")).withModulesPage()
+        assertEquals(ModulesContent, out.pages[1].content)
+        assertEquals(3, out.pages.size)
+    }
+
+    @Test fun upgradeRunsOnce() {
+        val c = cfg(list("a"), grid("g")).copy(modulesPageAdded = true)
+        assertSame(c, c.withModulesPage())
+    }
+
+    @Test fun upgradeKeepsAnExistingModulesPage() {
+        val out = cfg(list("a"), modules("m")).withModulesPage()
+        assertEquals(listOf("a", "m"), out.pages.map { it.id })
+        assertTrue(out.modulesPageAdded)
+    }
+
+    @Test fun aLoneModulesPageIsKeptAndCanGainAGridPage() {
+        val c = cfg(modules("m"))
+        assertSame(c, c.removePage("m"))
+        assertEquals(GridContent(items = emptyList()), c.addPage(PageType.GRID, "m").pages[1].content)
+    }
 }
