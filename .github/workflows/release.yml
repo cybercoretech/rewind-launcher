@@ -1,0 +1,137 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Release version name, for example 0.1.0-beta.1"
+        required: true
+        type: string
+      version_code:
+        description: "Monotonically increasing Android version code"
+        required: true
+        type: number
+      tag_name:
+        description: "Git tag and GitHub release name"
+        required: true
+        type: string
+      prerelease:
+        description: "Mark the GitHub release as a prerelease"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and publish signed release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Validate release inputs
+        env:
+          RELEASE_VERSION_NAME: ${{ inputs.version_name }}
+          RELEASE_VERSION_CODE: ${{ inputs.version_code }}
+          RELEASE_TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          [[ "$RELEASE_VERSION_CODE" =~ ^[1-9][0-9]*$ ]]
+          [[ "$RELEASE_TAG_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          [[ "$RELEASE_TAG_NAME" == "$RELEASE_VERSION_NAME" ]]
+
+      - name: Materialize signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.REWIND_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          signing_dir="$RUNNER_TEMP/rewind-signing"
+          mkdir -p "$signing_dir"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$signing_dir/rewind-release.p12"
+          chmod 600 "$signing_dir/rewind-release.p12"
+          test -s "$signing_dir/rewind-release.p12"
+
+      - name: Build signed APK and AAB
+        env:
+          REWIND_RELEASE_STORE_FILE: ${{ runner.temp }}/rewind-signing/rewind-release.p12
+          REWIND_RELEASE_STORE_PASSWORD: ${{ secrets.REWIND_RELEASE_STORE_PASSWORD }}
+          REWIND_RELEASE_KEY_ALIAS: ${{ secrets.REWIND_RELEASE_KEY_ALIAS }}
+          REWIND_RELEASE_KEY_PASSWORD: ${{ secrets.REWIND_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$REWIND_RELEASE_STORE_PASSWORD"
+          test -n "$REWIND_RELEASE_KEY_ALIAS"
+          test -n "$REWIND_RELEASE_KEY_PASSWORD"
+          ./gradlew clean assembleRelease bundleRelease \
+            -PrewindVersionCode="${{ inputs.version_code }}" \
+            -PrewindVersionName="${{ inputs.version_name }}"
+
+      - name: Verify signed artifacts
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+          jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab >/dev/null
+          mkdir -p release
+          cp app/build/outputs/apk/release/app-release.apk release/rewind-${{ inputs.version_name }}.apk
+          cp app/build/outputs/bundle/release/app-release.aab release/rewind-${{ inputs.version_name }}.aab
+          sha256sum release/* > release/SHA256SUMS
+
+      - name: Run release privacy gates
+        run: |
+          set -euo pipefail
+          tools/privacy-gate.sh apk app/build/outputs/apk/release/app-release.apk
+          tools/privacy-gate.sh mapping < app/build/outputs/mapping/release/mapping.txt
+          tools/privacy-gate.sh gradle releaseRuntimeClasspath
+
+      - name: Write release notes
+        run: |
+          cat > release/RELEASE-NOTES.md <<'EOF'
+          See CHANGELOG.md for the complete release history.
+
+          This release contains signed Android APK and AAB artifacts. Verify
+          downloads with SHA256SUMS before installing.
+          EOF
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "${{ inputs.tag_name }}" \
+            release/rewind-${{ inputs.version_name }}.apk \
+            release/rewind-${{ inputs.version_name }}.aab \
+            release/SHA256SUMS \
+            --target main \
+            --title "Rewind Launcher ${{ inputs.version_name }}" \
+            --notes-file release/RELEASE-NOTES.md \
+            ${{ inputs.prerelease && '--prerelease' || '' }}

@@ -1,0 +1,25 @@
+# Submission draft for the F-Droid fdroiddata repository.
+# Validate this file with fdroid lint after copying it to metadata/.
+Categories:
+  - Launcher
+License: GPL-3.0-only
+AuthorName: Cybercore Tech
+WebSite: https://rewind-launcher.pages.dev/
+SourceCode: https://github.com/cybercoretech/rewind-launcher
+IssueTracker: https://github.com/cybercoretech/rewind-launcher/issues
+Changelog: https://github.com/cybercoretech/rewind-launcher/blob/main/CHANGELOG.md
+
+RepoType: git
+Repo: https://github.com/cybercoretech/rewind-launcher.git
+
+Builds:
+  - versionName: 0.1.0-alpha
+    versionCode: 1
+    commit: 1b474979d02d7a83928a0783a0d44fd05d40db98
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.0-alpha
+CurrentVersionCode: 1
