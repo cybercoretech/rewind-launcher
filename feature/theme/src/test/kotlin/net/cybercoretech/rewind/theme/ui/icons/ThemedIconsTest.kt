@@ -62,7 +62,8 @@ class ThemedIconsTest {
         val glyph = t.icon(pKey, 96)!!
         val unmatched = t.icon(qKey, 96)!!
         assertTrue("glyph icon must not show the system colour", glyph.px(48, 48) != SENTINEL && glyph.px(40, 40) != SENTINEL)
-        assertEquals("system icon is framed at 72 %", SENTINEL, unmatched.px(48, 48))
+        assertTrue("an app without a glyph is drawn in the pack's style, not raw", unmatched.px(48, 48) != SENTINEL)
+        assertTrue("and is not the glyph", unmatched.px(48, 48) != glyph.px(48, 48))
         assertEquals("the frame is transparent at the corner", 0, Color.alpha(unmatched.px(0, 0)))
     }
 
@@ -114,8 +115,8 @@ class ThemedIconsTest {
         assertEquals(Color.MAGENTA, bmp.px(48, 48))
         assertEquals(Color.MAGENTA, bmp.px(14, 48)) // 72 % of 96 = 69 px wide, from x = 13
         assertTrue(bmp.px(8, 48) != Color.MAGENTA)
-        // An app the pack does not cover renders the Rewind way (system icon, framed).
-        assertEquals(SENTINEL, t.icon(qKey, 96)!!.px(48, 48))
+        // An app the pack does not cover renders the Rewind way (fallback A, never raw).
+        assertFalse(t.icon(qKey, 96)!!.hasPixel(SENTINEL))
     }
 
     @Test
@@ -250,15 +251,16 @@ class ThemedIconsTest {
         var roles = mapOf("phone" to "p")
         val t = ThemedIcons({ _, _ -> ColorDrawable(SENTINEL) }, { ColorDrawable(Color.WHITE) }, emptyMap(), { roles }, null)
         t.select(neon, IconChoice.Rewind)
-        assertEquals("q is not the dialer yet", SENTINEL, t.icon(qKey, 96)!!.px(48, 48))
+        val phoneGlyph = t.icon(pKey, 96)!!.px(48, 48)
+        assertTrue("q is not the dialer yet", t.icon(qKey, 96)!!.px(48, 48) != phoneGlyph)
         val before = t.generation.value
 
         roles = mapOf("phone" to "q")
         assertTrue(t.refreshRoles())
 
         assertTrue("on-screen icons are told to reload", t.generation.value > before)
-        assertTrue("q now gets the phone glyph", t.icon(qKey, 96)!!.px(48, 48) != SENTINEL)
-        assertEquals("p lost it", SENTINEL, t.icon(pKey, 96)!!.px(48, 48))
+        assertEquals("q now gets the phone glyph", phoneGlyph, t.icon(qKey, 96)!!.px(48, 48))
+        assertTrue("p lost it", t.icon(pKey, 96)!!.px(48, 48) != phoneGlyph)
     }
 
     @Test
@@ -480,5 +482,93 @@ class ThemedIconsTest {
         val bmp = t.icon(pKey, 72)!!
         assertEquals(RETRO80_PALETTE.getValue('c'), bmp.px(36, 36))
         assertEquals(RETRO80_BORDER, bmp.px(0, 0))
+    }
+
+    private fun ImageBitmap.hasPixel(c: Int): Boolean {
+        val b = asAndroidBitmap()
+        for (y in 0 until b.height) for (x in 0 until b.width) if (b.getPixel(x, y) == c) return true
+        return false
+    }
+
+    private fun ImageBitmap.opaqueAt(x: Int, y: Int) = Color.alpha(px(x, y)) > 0
+
+    @Test
+    fun unmatchedAppIsNoLongerItsOwnColours() {
+        val t = icons(roles = emptyMap()).apply { select(neon, IconChoice.Rewind) }
+        val icon = t.icon(qKey, 96)!!
+        assertFalse("raw system colour must not show", icon.hasPixel(SENTINEL))
+        assertTrue(icon.opaqueAt(48, 48))
+    }
+
+    @Test
+    fun monochromeLayerDrawsAsAGlyph() {
+        systemResult = { android.graphics.drawable.AdaptiveIconDrawable(ColorDrawable(Color.RED), ColorDrawable(Color.RED), ColorDrawable(Color.WHITE)) }
+        val t = icons().apply { select(neon, IconChoice.Rewind) }
+        val glyph = t.icon(pKey, 96)!!
+        val mono = t.icon(qKey, 96)!!
+        assertFalse(mono.hasPixel(Color.RED))
+        assertEquals("a full monochrome layer draws like a full glyph", glyph.px(48, 48), mono.px(48, 48))
+    }
+
+    @Test
+    fun blankMonochromeFallsToDuotone() {
+        systemResult = { android.graphics.drawable.AdaptiveIconDrawable(ColorDrawable(Color.RED), ColorDrawable(Color.RED), ColorDrawable(Color.TRANSPARENT)) }
+        val t = icons(roles = emptyMap()).apply { select(neon, IconChoice.Rewind) }
+        val icon = t.icon(qKey, 96)!!
+        assertTrue("not a blank tile", icon.opaqueAt(48, 48))
+        assertFalse(icon.hasPixel(Color.RED))
+    }
+
+    @Test
+    fun anyRoleAppGetsTheRoleGlyph() {
+        val t = ThemedIcons(
+            system = { _, _ -> ColorDrawable(SENTINEL) },
+            glyphDrawable = { ColorDrawable(Color.WHITE) },
+            filter = emptyMap(),
+            roles = { mapOf("gallery" to "p") },
+            external = null,
+            anyRole = { mapOf("gallery" to setOf("p", "q")) },
+        ).apply { select(neon, IconChoice.Rewind) }
+        assertEquals(t.icon(pKey, 96)!!.px(48, 48), t.icon(qKey, 96)!!.px(48, 48))
+        assertEquals(t.icon(pKey, 96)!!.px(30, 30), t.icon(qKey, 96)!!.px(30, 30))
+    }
+
+    @Test
+    fun categoryAppGetsTheCategoryGlyph() {
+        val asked = mutableListOf<String>()
+        val t = ThemedIcons(
+            system = { _, _ -> ColorDrawable(SENTINEL) },
+            glyphDrawable = { asked += it; ColorDrawable(Color.WHITE) },
+            filter = emptyMap(),
+            roles = { emptyMap() },
+            external = null,
+            category = { net.cybercoretech.rewind.catalog.AppCategory.MAPS },
+        ).apply { select(neon, IconChoice.Rewind) }
+        assertNotNull(t.icon(qKey, 96))
+        assertEquals(listOf("maps"), asked)
+    }
+
+    @Test
+    fun failingLookupsStillDraw() {
+        val t = ThemedIcons(
+            system = { _, _ -> ColorDrawable(SENTINEL) },
+            glyphDrawable = { ColorDrawable(Color.WHITE) },
+            filter = emptyMap(),
+            roles = { emptyMap() },
+            external = null,
+            anyRole = { error("gone") },
+            category = { error("gone") },
+        ).apply { select(neon, IconChoice.Rewind) }
+        assertNotNull(t.icon(qKey, 96))
+    }
+
+    @Test
+    fun externalPackMissForAppUsesFallbackA() {
+        val repo = object : IconPackRepository(ctx) {
+            override fun load(pack: String) = mapOf(("other" to "other.Main") to "x")
+            override fun drawable(pack: String, name: String): Drawable? = ColorDrawable(Color.BLUE)
+        }
+        val t = icons(roles = emptyMap(), external = repo).apply { select(neon, IconChoice.External("some.pack")) }
+        assertFalse(t.icon(qKey, 96)!!.hasPixel(SENTINEL))
     }
 }

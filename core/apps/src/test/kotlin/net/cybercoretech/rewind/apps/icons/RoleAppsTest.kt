@@ -58,4 +58,34 @@ class RoleAppsTest {
             ROLE_INTENTS.map { it.first },
         )
     }
+
+    @Test
+    fun resolveAllListsEveryRoleApp() {
+        val gallery = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY)
+        register("com.example.gallery", "com.example.gallery.Main", gallery)
+        register("com.example.photos", "com.example.photos.Main", gallery)
+        register("android", "com.android.internal.app.ResolverActivity", gallery)
+
+        val apps = AndroidRoleApps(ctx)
+        assertEquals(setOf("com.example.gallery", "com.example.photos"), apps.resolveAll()["gallery"])
+        assertEquals(apps.resolve()["gallery"], "com.example.gallery")
+    }
+
+    @Test
+    fun defaultResolveAllWrapsResolve() {
+        val fixed = RoleApps { mapOf("phone" to "com.d") }
+        assertEquals(mapOf("phone" to setOf("com.d")), fixed.resolveAll())
+    }
+
+    @Test
+    fun categoriesReadTheAppTag() {
+        val pm = shadowOf(ctx.packageManager)
+        pm.installPackage(android.content.pm.PackageInfo().apply {
+            packageName = "com.example.game"
+            applicationInfo = ApplicationInfo().apply { packageName = "com.example.game"; category = ApplicationInfo.CATEGORY_GAME }
+        })
+        val cats = net.cybercoretech.rewind.apps.AndroidAppCategories(ctx)
+        assertEquals(net.cybercoretech.rewind.catalog.AppCategory.GAME, cats.of(net.cybercoretech.rewind.model.AppKey("com.example.game", "M", 0)))
+        assertEquals(null, cats.of(net.cybercoretech.rewind.model.AppKey("com.gone", "M", 0)))
+    }
 }

@@ -20,10 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "mdpi")
 class GlyphAssetsTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val names = listOf(
-        "phone", "messages", "contacts", "camera", "gallery", "browser", "settings", "clock", "calendar", "mail",
-        "maps", "music", "files", "store", "calculator", "notes", "recorder", "wallet", "health", "devices",
-    )
+    private val names = net.cybercoretech.rewind.model.REWIND_GLYPHS
 
     @Suppress("DiscouragedApi")
     private fun drawableId(glyph: String) = ctx.resources.getIdentifier("rw_glyph_$glyph", "drawable", ctx.packageName)
@@ -40,7 +37,7 @@ class GlyphAssetsTest {
         val used = Regex("""drawable="([^"]+)"""").findAll(filter).map { it.groupValues[1] }.toSet()
         assertTrue(used.isNotEmpty())
         for (d in used) assertTrue("appfilter names unknown drawable $d", d.removePrefix("rw_glyph_") in names && d.startsWith("rw_glyph_"))
-        assertEquals(20, File("src/main/res/drawable").listFiles { f -> f.name.startsWith("rw_glyph_") }!!.size)
+        assertEquals("no stray glyph drawables", names.size, File("src/main/res/drawable").listFiles { f -> f.name.startsWith("rw_glyph_") }!!.size)
     }
 
     @Test

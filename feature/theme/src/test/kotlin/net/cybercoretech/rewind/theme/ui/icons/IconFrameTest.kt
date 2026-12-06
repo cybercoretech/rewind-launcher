@@ -124,4 +124,23 @@ class IconFrameTest {
         assertEquals(255, Color.alpha(bmp.getPixel(10, 40)))
         assertEquals(0, Color.alpha(bmp.getPixel(80, 40)))
     }
+
+    @Test
+    fun duotoneUsesOnlyTheTwoTones() {
+        val dark = Color.rgb(20, 0, 60)
+        val light = Color.rgb(255, 120, 220)
+        val src = android.graphics.Bitmap.createBitmap(4, 1, android.graphics.Bitmap.Config.ARGB_8888)
+        src.setPixel(0, 0, Color.RED); src.setPixel(1, 0, Color.GREEN); src.setPixel(2, 0, Color.WHITE)
+        src.setPixel(3, 0, Color.argb(128, 0, 0, 255))
+        val out = duotone(src, dark, light)
+        for (x in 0 until 4) {
+            val c = out.getPixel(x, 0)
+            val t = (Color.red(c) - Color.red(dark)).toDouble() / (Color.red(light) - Color.red(dark))
+            val expG = Color.green(dark) + t * (Color.green(light) - Color.green(dark))
+            val expB = Color.blue(dark) + t * (Color.blue(light) - Color.blue(dark))
+            assertTrue("pixel $x off the tone line", Math.abs(Color.green(c) - expG) <= 3 && Math.abs(Color.blue(c) - expB) <= 3)
+        }
+        assertEquals(light, out.getPixel(2, 0))
+        assertEquals(128, Color.alpha(out.getPixel(3, 0)))
+    }
 }

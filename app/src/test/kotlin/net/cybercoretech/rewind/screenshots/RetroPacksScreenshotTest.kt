@@ -33,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Both retro packs' 20 drawings, then three apps without a drawing in each era's treatment: the README's picture. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w411dp-h150dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "w520dp-h440dp-xxhdpi")
 class RetroPacksScreenshotTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -46,7 +46,7 @@ class RetroPacksScreenshotTest {
             Column(Modifier.fillMaxSize().background(Color(0xFF14102A)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (era in RetroEra.entries) {
                     val bitmaps = REWIND_GLYPHS.map { icons.art(era, it, px)!! } + others.map { icons.treated(era, it, px) }
-                    bitmaps.chunked(12).forEach { row ->
+                    bitmaps.chunked(16).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             row.forEach { Image(it.asImageBitmap(), null, Modifier.size(28.dp)) }
                         }

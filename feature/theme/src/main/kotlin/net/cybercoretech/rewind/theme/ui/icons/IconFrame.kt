@@ -139,3 +139,29 @@ fun drawGlyph(canvas: Canvas, rect: Rect, glyph: Drawable, stops: List<Int>, sca
     canvas.drawBitmap(layer, rect.left.toFloat(), rect.top.toFloat(), null)
     layer.recycle()
 }
+
+/**
+ * [src] in two tones: each pixel's luminance (0.299 r + 0.587 g + 0.114 b) picks a colour between [dark] and [light];
+ * alpha is kept. Used for apps that have no glyph and no monochrome layer.
+ */
+fun duotone(src: Bitmap, dark: Int, light: Int): Bitmap {
+    val w = src.width
+    val h = src.height
+    val px = IntArray(w * h)
+    src.getPixels(px, 0, w, 0, 0, w, h)
+    val dr = Color.red(dark); val dg = Color.green(dark); val db = Color.blue(dark)
+    val lr = Color.red(light); val lg = Color.green(light); val lb = Color.blue(light)
+    for (i in px.indices) {
+        val c = px[i]
+        val a = Color.alpha(c)
+        if (a == 0) continue
+        val t = (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f
+        px[i] = Color.argb(
+            a,
+            (dr + t * (lr - dr) + 0.5f).toInt(),
+            (dg + t * (lg - dg) + 0.5f).toInt(),
+            (db + t * (lb - db) + 0.5f).toInt(),
+        )
+    }
+    return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+}

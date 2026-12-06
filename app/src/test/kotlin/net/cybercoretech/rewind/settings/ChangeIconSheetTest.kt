@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTextInput
 import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.catalog.AppEntry
@@ -52,6 +53,7 @@ class ChangeIconSheetTest {
     @Test fun rewindGlyphPicks() {
         show()
         rule.onNodeWithTag("ci-source-rewind").performClick()
+        rule.onNodeWithTag("ci-grid").performScrollToKey("camera") // under its group heading, below the fold
         rule.onNodeWithTag("ci-icon-camera").performClick()
         assertEquals(listOf(IconOverride(key, ICON_REWIND, "camera")), picks)
     }
@@ -96,5 +98,37 @@ class ChangeIconSheetTest {
         rule.onNodeWithTag("ci-source-retro80").performClick()
         rule.onNodeWithTag("ci-icon-phone").performClick()
         assertEquals(listOf(IconOverride(key, "retro80", "phone")), picks)
+    }
+
+    private val anyGroupHeading = androidx.compose.ui.test.SemanticsMatcher("ci-group-*") { node ->
+        node.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }?.startsWith("ci-group-") == true
+    }
+
+    @Test fun glyphsShowUnderGroupHeadings() {
+        show()
+        rule.onNodeWithTag("ci-source-rewind").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("ci-group-people").assertExists()
+        rule.onNodeWithTag("ci-icon-phone").assertExists()
+        if (net.cybercoretech.rewind.model.REWIND_GLYPH_GROUPS.first { it.id == "ai" }.glyphs.isEmpty()) {
+            rule.onAllNodesWithTag("ci-group-ai").assertCountEquals(0)
+        }
+    }
+
+    @Test fun searchHidesGroupHeadings() {
+        show()
+        rule.onNodeWithTag("ci-source-rewind").performClick()
+        rule.onNodeWithTag("ci-search").performTextInput("ca")
+        rule.waitForIdle()
+        rule.onAllNodes(anyGroupHeading).assertCountEquals(0)
+        rule.onNodeWithTag("ci-icon-camera").assertExists()
+        rule.onNodeWithTag("ci-icon-calendar").assertExists()
+    }
+
+    @Test fun packSourceHasNoHeadings() {
+        show()
+        rule.onNodeWithTag("ci-source-com.pack").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodes(hasTestTag("ci-icon-camera")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(anyGroupHeading).assertCountEquals(0)
     }
 }

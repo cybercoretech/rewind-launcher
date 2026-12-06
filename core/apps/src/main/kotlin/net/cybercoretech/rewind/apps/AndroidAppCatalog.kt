@@ -141,6 +141,14 @@ class AndroidAppCatalog(
     }
 }
 
+/** Reads an app's Android category tag; null when the package can't be read. */
+class AndroidAppCategories(context: Context) {
+    private val pm = context.applicationContext.packageManager
+
+    fun of(key: AppKey): AppCategory? =
+        runCatching { appCategoryOf(pm.getApplicationInfo(key.packageName, 0).category) }.getOrNull()
+}
+
 /** Android's app category tag as Rewind's [AppCategory]; anything unknown or unset is UNDEFINED. */
 @SuppressLint("InlinedApi") // CATEGORY_ACCESSIBILITY (API 31) is a plain int; older systems simply never report it
 internal fun appCategoryOf(category: Int): AppCategory = when (category) {

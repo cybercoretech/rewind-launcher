@@ -8,7 +8,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import net.cybercoretech.rewind.apps.icons.IconPackRepository
+import net.cybercoretech.rewind.catalog.AppCategory
 import net.cybercoretech.rewind.catalog.CatalogEvent
 import net.cybercoretech.rewind.icons.matchDrawable
 import net.cybercoretech.rewind.icons.matchGlyph
@@ -61,6 +64,10 @@ class ThemedIcons(
     maxBytes: Int = CACHE_BYTES,
     /** Draws the Retro 80s and 90s styles; null draws them as Rewind. */
     private val retro: RetroIcons? = null,
+    /** Every app that can play each role (glyph -> packages); asked lazily, like [roles]. */
+    private val anyRole: () -> Map<String, Set<String>> = { emptyMap() },
+    /** An app's Android category, for category glyphs; null when unknown. */
+    private val category: (AppKey) -> AppCategory? = { null },
 ) {
     constructor(
         system: (AppKey, Int) -> Drawable?,
@@ -70,14 +77,17 @@ class ThemedIcons(
         external: IconPackRepository?,
         maxBytes: Int = CACHE_BYTES,
         retro: RetroIcons? = null,
-    ) : this(system, glyphDrawable, lazyOf(filter), roles, external, maxBytes, retro)
+        anyRole: () -> Map<String, Set<String>> = { emptyMap() },
+        category: (AppKey) -> AppCategory? = { null },
+    ) : this(system, glyphDrawable, lazyOf(filter), roles, external, maxBytes, retro, anyRole, category)
 
     private class Selection(
         val pack: ThemePack,
         val choice: IconChoice,
         val roles: Lazy<Map<String, String>>,
         val packFilter: Lazy<Map<Pair<String, String>, String>>,
-        val overrides: Map<AppKey, IconOverride> = emptyMap(),
+        val overrides: Map<AppKey, IconOverride>,
+        val anyRole: Lazy<Map<String, Set<String>>>,
     ) {
         val glyphColors: List<Int> by lazy { pack.icons.glyph.map(Color::parseColor) }
     }
@@ -97,6 +107,7 @@ class ThemedIcons(
     @Volatile private var selection = newSelection(BuiltInPacks.PLAIN, IconChoice.Rewind)
 
     private fun resolveRoles(): Map<String, String> = runCatching { roles() }.getOrDefault(emptyMap())
+    private fun resolveAnyRole(): Map<String, Set<String>> = runCatching { anyRole() }.getOrDefault(emptyMap())
 
     private fun newSelection(pack: ThemePack, choice: IconChoice, overrides: Map<AppKey, IconOverride> = emptyMap()) = Selection(
         pack,
@@ -108,6 +119,7 @@ class ThemedIcons(
             else emptyMap()
         },
         overrides,
+        lazy { resolveAnyRole() },
     )
 
     /**
@@ -119,7 +131,7 @@ class ThemedIcons(
             val now = selection
             if (selected && now.pack == pack && now.choice == choice && now.overrides == overrides) return
             selection = if (selected && now.pack == pack && now.choice == choice) {
-                Selection(now.pack, now.choice, now.roles, now.packFilter, overrides) // keep the pack index already read
+                Selection(now.pack, now.choice, now.roles, now.packFilter, overrides, now.anyRole) // keep the pack index already read
             } else {
                 newSelection(pack, choice, overrides)
             }
@@ -137,14 +149,17 @@ class ThemedIcons(
      */
     fun refreshRoles(): Boolean {
         val fresh = resolveRoles()
+        val freshAny = resolveAnyRole()
         synchronized(cache) {
             val now = selection
-            if (!now.roles.isInitialized()) {
-                selection = Selection(now.pack, now.choice, lazyOf(fresh), now.packFilter, now.overrides)
+            if (!now.roles.isInitialized() && !now.anyRole.isInitialized()) {
+                selection = Selection(now.pack, now.choice, lazyOf(fresh), now.packFilter, now.overrides, lazyOf(freshAny))
                 return false
             }
-            if (now.roles.value == fresh) return false
-            selection = Selection(now.pack, now.choice, lazyOf(fresh), now.packFilter, now.overrides)
+            val sameRoles = !now.roles.isInitialized() || now.roles.value == fresh
+            val sameAny = !now.anyRole.isInitialized() || now.anyRole.value == freshAny
+            if (sameRoles && sameAny) return false
+            selection = Selection(now.pack, now.choice, lazyOf(fresh), now.packFilter, now.overrides, lazyOf(freshAny))
             cache.evictAll()
             version.incrementAndGet()
         }
@@ -164,8 +179,8 @@ class ThemedIcons(
         val now = selection
         val sel = if (choice == now.choice) now else {
             val memo = previewSelections[choice]?.takeIf { it.pack == now.pack }
-            val base = memo ?: Selection(now.pack, choice, now.roles, newSelection(now.pack, choice).packFilter).also { previewSelections[choice] = it }
-            Selection(base.pack, base.choice, base.roles, base.packFilter, now.overrides)
+            val base = memo ?: Selection(now.pack, choice, now.roles, newSelection(now.pack, choice).packFilter, emptyMap(), now.anyRole).also { previewSelections[choice] = it }
+            Selection(base.pack, base.choice, base.roles, base.packFilter, now.overrides, now.anyRole)
         }
         val drawable = system(key, size) ?: return null
         return render(sel, key, drawable, size).asImageBitmap()
@@ -175,7 +190,7 @@ class ThemedIcons(
     fun custom(o: IconOverride, key: AppKey, sizePx: Int): ImageBitmap? {
         val size = sizePx.coerceAtLeast(1)
         val now = selection
-        val sel = Selection(now.pack, now.choice, now.roles, now.packFilter, now.overrides + (key to o))
+        val sel = Selection(now.pack, now.choice, now.roles, now.packFilter, now.overrides + (key to o), now.anyRole)
         val drawable = system(key, size) ?: return null
         return render(sel, key, drawable, size).asImageBitmap()
     }
@@ -265,19 +280,59 @@ class ThemedIcons(
     /** A retro style: the era's drawing for an app matched like Rewind's glyphs, else the app's own icon in the era's style. */
     private fun renderRetro(sel: Selection, era: RetroEra, key: AppKey, systemIcon: Drawable, size: Int): Bitmap {
         val r = retro ?: return renderRewind(sel, key, systemIcon, size)
-        val glyph = matchGlyph(key.packageName, key.className, filter.value, sel.roles.value)
+        val glyph = glyphFor(sel, key)
         return glyph?.let { r.art(era, it, size) } ?: r.treated(era, systemIcon, size)
     }
 
     private fun renderRewind(sel: Selection, key: AppKey, systemIcon: Drawable, size: Int): Bitmap {
-        val glyph = matchGlyph(key.packageName, key.className, filter.value, sel.roles.value)?.let(glyphDrawable)
+        val glyph = glyphFor(sel, key)?.let(glyphDrawable)
         return if (glyph != null) {
             renderFramed(sel.pack.icons, size, GLYPH_INNER) { canvas, rect ->
                 drawGlyph(canvas, rect, glyph, sel.glyphColors, sel.pack.icons.scanlines)
             }
         } else {
-            framed(sel, systemIcon, size)
+            fallbackA(sel, systemIcon, size)
         }
+    }
+
+    /** The app list, default role, any role, then category; a lookup that throws counts as no answer. */
+    private fun glyphFor(sel: Selection, key: AppKey): String? = matchGlyph(
+        key.packageName,
+        key.className,
+        filter.value,
+        sel.roles.value,
+        sel.anyRole.value,
+        runCatching { category(key) }.getOrNull(),
+    )
+
+    /**
+     * An app with no glyph, in the pack's style: its monochrome layer drawn as a glyph (Android 13+, when the layer
+     * draws anything), else a two-tone version of its icon (an adaptive icon's foreground only, so its background
+     * doesn't become a solid block).
+     */
+    private fun fallbackA(sel: Selection, systemIcon: Drawable, size: Int): Bitmap {
+        val adaptive = systemIcon as? AdaptiveIconDrawable
+        val mono = if (adaptive != null && Build.VERSION.SDK_INT >= 33) adaptive.monochrome else null
+        if (mono != null && drawsSomething(mono)) {
+            return renderFramed(sel.pack.icons, size, GLYPH_INNER) { canvas, rect ->
+                drawGlyph(canvas, rect, SafeZone(mono), sel.glyphColors, sel.pack.icons.scanlines)
+            }
+        }
+        val content: Drawable = adaptive?.foreground?.let(::SafeZone) ?: systemIcon
+        return renderFramed(sel.pack.icons, size, GLYPH_INNER) { canvas, rect ->
+            if (rect.width() <= 0 || rect.height() <= 0) return@renderFramed
+            val src = Bitmap.createBitmap(rect.width(), rect.height(), Bitmap.Config.ARGB_8888)
+            drawInto(Canvas(src), content, Rect(0, 0, rect.width(), rect.height()))
+            canvas.drawBitmap(duotone(src, sel.glyphColors.first(), sel.glyphColors.last()), rect.left.toFloat(), rect.top.toFloat(), null)
+        }
+    }
+
+    private fun drawsSomething(d: Drawable): Boolean {
+        val probe = Bitmap.createBitmap(PROBE, PROBE, Bitmap.Config.ARGB_8888)
+        drawInto(Canvas(probe), SafeZone(d), Rect(0, 0, PROBE, PROBE))
+        val px = IntArray(PROBE * PROBE)
+        probe.getPixels(px, 0, PROBE, 0, 0, PROBE, PROBE)
+        return px.any { Color.alpha(it) > 0 }
     }
 
     private fun renderExternal(sel: Selection, choice: IconChoice.External, key: AppKey, size: Int): Bitmap? {
@@ -304,6 +359,29 @@ class ThemedIcons(
         content.draw(canvas)
         content.bounds = saved
     }
+}
+
+private const val PROBE = 24
+
+/** Draws an adaptive-icon layer so its 72/108 safe zone fills the bounds (the outer ring is cut off). */
+private class SafeZone(private val layer: Drawable) : Drawable() {
+    override fun draw(canvas: Canvas) {
+        val b = bounds
+        val dx = b.width() / 4
+        val dy = b.height() / 4
+        val saved = Rect(layer.bounds)
+        canvas.save()
+        canvas.clipRect(b)
+        layer.setBounds(b.left - dx, b.top - dy, b.right + dx, b.bottom + dy)
+        layer.draw(canvas)
+        layer.bounds = saved
+        canvas.restore()
+    }
+
+    override fun setAlpha(alpha: Int) = layer.setAlpha(alpha)
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) = layer.setColorFilter(colorFilter)
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
 }
 
 private fun eraOf(source: String): RetroEra? = when (source) {

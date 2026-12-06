@@ -12,11 +12,26 @@ const val ICON_REWIND = "rewind"
 const val ICON_RETRO80 = "retro80"
 const val ICON_RETRO90 = "retro90"
 
-/** Rewind's glyph names (drawables `rw_glyph_<name>`). */
-val REWIND_GLYPHS: List<String> = listOf(
-    "browser", "calculator", "calendar", "camera", "clock", "contacts", "devices", "files", "gallery", "health",
-    "mail", "maps", "messages", "music", "notes", "phone", "recorder", "settings", "store", "wallet",
+/** A heading in the Change icon picker and the glyphs under it, in order. */
+data class GlyphGroup(val id: String, val glyphs: List<String>)
+
+/** Rewind's glyphs by group (drawables `rw_glyph_<name>`, retro drawings `retro/<era>/<name>.txt`). */
+val REWIND_GLYPH_GROUPS: List<GlyphGroup> = listOf(
+    GlyphGroup("people", listOf("phone", "messages", "contacts", "mail", "forum", "social", "private_chat", "news", "voicemail")),
+    GlyphGroup("office", listOf("calculator", "calendar", "notes", "files", "document", "spreadsheet", "slides", "pdf", "editor", "tasks")),
+    GlyphGroup("ai", listOf("ai", "search", "translate", "scan")),
+    GlyphGroup("safety", listOf("cloud", "vpn", "security", "passwords", "authenticator")),
+    GlyphGroup("dev", listOf("terminal", "code", "server", "network", "wifi", "speed", "battery", "device_info")),
+    GlyphGroup("automation", listOf("automation", "notifications")),
+    GlyphGroup("media", listOf("music", "recorder", "video", "tv", "movies", "video_call", "radio", "headphones", "sound")),
+    GlyphGroup("money", listOf("wallet", "shopping", "food", "delivery", "bank", "money", "card", "charts", "coffee", "utility", "carrier", "id", "heart")),
+    GlyphGroup("tools", listOf("browser", "clock", "settings", "store", "devices", "keyboard", "games", "launcher", "theme", "help", "find", "transfer", "downloads", "private_browser")),
+    GlyphGroup("creative", listOf("camera", "gallery", "drawing", "adjust")),
+    GlyphGroup("life", listOf("health", "maps", "weather", "books", "travel", "car", "learning")),
 )
+
+/** Rewind's glyph names, in picker order. */
+val REWIND_GLYPHS: List<String> = REWIND_GLYPH_GROUPS.flatMap { it.glyphs }
 
 /**
  * One app's custom icon (long-press → Change icon). [source] is [ICON_OWN], [ICON_REWIND] or an icon pack's package
