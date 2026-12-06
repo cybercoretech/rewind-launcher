@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to Rewind. Versions follow [Semantic Versioning](https://semver.org/); `-alpha` builds are early
+previews: expect rough edges, and back up your setup (Settings → Backup) before updating.
+
+## 0.1.0-alpha — 2026-12-06
+
+The first preview release. A private, offline retro launcher with no INTERNET permission, no ads, no trackers and no
+account.
+
+### 🏠 Home
+- **Mixed pages:** a one-handed **List** page with a big clock and favourites, free-placement **Grid** pages, and a
+  **Modules** page with your categories down the side. Add, remove, move and convert pages from **This page** (#4, #6, #22).
+- **Dock** of 3–7 apps, reorderable (#6, #14).
+- **Grid folders:** add, rename, rearrange, add several apps at once (#13).
+- **Layout settings:** desktop grid 3×3 to 8×10, drawer columns, dock size (#14).
+- First-run onboarding (#4).
+
+### 🗄️ Drawer
+- Three styles: an A–Z **list** with a wave scroller, a **grid**, or **Modules**, your own categories, with auto-sort
+  worked out on the phone (#4, #11, #12).
+- See-through drawer with icon rows; search by swiping down (#11).
+- Sees every app with a home-screen icon (#9).
+
+### 🗂️ Modules page
+- Module names on the left, the selected module's apps on the right; shared with the Modules drawer; everything,
+  including the selected module, kept across restarts (#22).
+
+### 🎨 Themes and icons
+- **Four theme packs:** Plain, Phosphor (green CRT), Neon Grid (synthwave), Beveled (90s desktop) (#6).
+- **85 original glyphs**, and every app is themed: a glyph by what the app does, or else its one-colour icon or a
+  two-tone version in the pack's colours (#6, #21).
+- **Retro 80s and 90s** pixel icon packs (#19), any installed ADW/Nova icon pack, or the system's icons, with previews
+  on your own apps (#17).
+- **Change icon** for a single app (#18).
+- **Folder looks:** shape, colour, opacity, outline, effects, preview style, open style, blur (#15), plus per-folder
+  options: own shape and colour, cover mode, A–Z, hidden label (#16).
+
+### 🔴 Notification badges
+- Dots or counts in the theme's style, Heat up, your own colour and shape, or retro styles (#10).
+
+### 💾 Backup & restore
+- Export your whole setup to the phone or any cloud app and import it on any phone, with a summary first and Undo (#20).
+
+### 🔒 Privacy
+- No INTERNET permission; a privacy gate in CI checks every APK for network permission and tracker code (#3).
+
+### 🧰 Build
+- Benchmark build type for on-device frame timing (#8).
