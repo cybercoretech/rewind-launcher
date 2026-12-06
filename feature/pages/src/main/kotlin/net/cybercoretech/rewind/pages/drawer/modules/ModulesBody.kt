@@ -245,7 +245,7 @@ private fun NodeRow(
 
 /** A category's tile: a dark tile with a glowing accent outline, holding its glyph or the first letter of its name. */
 @Composable
-private fun GlyphTile(name: String, glyph: String?, size: Dp) {
+internal fun GlyphTile(name: String, glyph: String?, size: Dp) {
     val theme = RewindTheme.current
     val tokens = theme.tokens
     val shape = RoundedCornerShape(size * 0.22f)
@@ -298,7 +298,7 @@ private fun LeafRow(
 }
 
 @Composable
-private fun FirstRun(onChoose: (autoSort: Boolean) -> Unit, modifier: Modifier) {
+internal fun FirstRun(onChoose: (autoSort: Boolean) -> Unit, modifier: Modifier) {
     val theme = RewindTheme.current
     val tokens = theme.tokens
     Column(modifier.fillMaxWidth().padding(24.dp).testTag("modules-first-run")) {

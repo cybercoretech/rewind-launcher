@@ -64,6 +64,8 @@ internal sealed interface ModulesOverlay {
     data class Target(val onPick: (targetId: String) -> Unit) : ModulesOverlay
     data class Picker(val targetId: String) : ModulesOverlay
     data class Confirm(val id: String, val name: String) : ModulesOverlay
+    /** A ready-made menu (the Modules page's own app and module menus). */
+    data class Actions(val title: String, val actions: List<MenuAction>) : ModulesOverlay
 }
 
 /** Which Modules menu or sheet is open. [show] opens a hold menu, [showOptions] the ⋮ menu. */
@@ -179,6 +181,7 @@ internal fun ModulesOverlays(
         is ModulesOverlay.Name -> NameSheet(open.title, open.initial, onSave = { state.close(); onEdit(open.save(it)) }, onDismiss = state::close)
         is ModulesOverlay.Target -> TargetSheet(modules, onPick = open.onPick, onDismiss = state::close)
         is ModulesOverlay.Picker -> PickerSheet(visible, icons, onDone = { keys -> state.close(); onEdit(ModulesEdit.AddApps(open.targetId, keys)) }, onDismiss = state::close)
+        is ModulesOverlay.Actions -> ItemMenu(title = open.title, actions = open.actions, onDismiss = state::close)
         is ModulesOverlay.Confirm -> ItemMenu(
             title = stringResource(R.string.modules_delete_confirm, open.name),
             actions = listOf(

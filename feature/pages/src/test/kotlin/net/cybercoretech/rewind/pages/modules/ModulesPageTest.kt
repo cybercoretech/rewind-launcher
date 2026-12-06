@@ -1,0 +1,229 @@
+package net.cybercoretech.rewind.pages.modules
+
+import android.content.Context
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import net.cybercoretech.rewind.catalog.AppEntry
+import net.cybercoretech.rewind.catalog.ProfileKind
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.AppModuleRow
+import net.cybercoretech.rewind.model.ModuleCategory
+import net.cybercoretech.rewind.model.ModuleFolder
+import net.cybercoretech.rewind.model.ModulesConfig
+import net.cybercoretech.rewind.model.ModulesEdit
+import net.cybercoretech.rewind.pages.IconLoader
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ModulesPageTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+
+    @Before fun animationsOff() {
+        Settings.Global.putFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+    }
+
+    private fun key(name: String) = AppKey("com.$name", "Main", 0)
+    private fun pickTag(k: AppKey) = "modules-pick-${k.packageName}/${k.className}/${k.userSerial}"
+    private val visible = listOf("Claude", "Codex", "Termux", "Spotify").map { AppEntry(key(it.lowercase()), it, ProfileKind.PERSONAL) }
+    private val tree = ModulesConfig(
+        setUp = true,
+        categories = listOf(
+            ModuleCategory(
+                "ai", "AI",
+                rows = listOf(AppModuleRow("r1", key("claude")), AppModuleRow("r2", key("codex"))),
+                folders = listOf(ModuleFolder("f1", "Dev", rows = listOf(AppModuleRow("r3", key("termux"))))),
+            ),
+            ModuleCategory("music", "Music", rows = listOf(AppModuleRow("r4", key("spotify")))),
+        ),
+    )
+    private val launched = mutableListOf<AppKey>()
+    private val edits = mutableListOf<ModulesEdit>()
+    private val iconFor = mutableListOf<AppKey>()
+    private val overlays = mutableListOf<Boolean>()
+    private var emptyPresses = 0
+    private var modules by mutableStateOf(tree)
+    private var selected by mutableStateOf<String?>(null)
+
+    private fun show(start: ModulesConfig = tree, pick: String? = null) {
+        modules = start
+        selected = pick
+        rule.setContent {
+            ModulesPage(
+                modules = modules, visible = visible, icons = IconLoader.None,
+                onLaunch = { k, _ -> launched += k }, onEdit = { edits += it }, onChangeIcon = { iconFor += it },
+                onLongPressEmpty = { emptyPresses++ }, onOverlayChange = { overlays += it },
+                selected = selected, onSelect = { selected = it },
+            )
+        }
+    }
+
+    private fun exists(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun longPress(tag: String) = rule.onNodeWithTag(tag).performTouchInput { longClick() }
+
+    @Test fun firstRunAsksBeforeShowingModules() {
+        show(ModulesConfig())
+        rule.onNodeWithTag("modules-first-run").assertExists()
+        rule.onNodeWithTag("modules-first-sort").performClick()
+        assertEquals(listOf(ModulesEdit.SetUp(true, visible)), edits)
+    }
+
+    @Test fun firstModuleIsSelectedAndItsAppsShow() {
+        show()
+        assertTrue(exists("modules-page-app-r1"))
+        assertTrue(exists("modules-page-app-r2"))
+        assertTrue(!exists("modules-page-app-r4"))
+    }
+
+    @Test fun tappingAModuleShowsItsAppsAndSavesTheChoice() {
+        show()
+        rule.onNodeWithTag("modules-page-tab-music").performClick()
+        rule.waitForIdle()
+        assertEquals("music", selected)
+        assertTrue(exists("modules-page-app-r4"))
+        assertTrue(!exists("modules-page-app-r1"))
+    }
+
+    @Test fun folderAppsShowUnderTheirHeading() {
+        show()
+        assertTrue(exists("modules-page-heading-f1"))
+        assertTrue(exists("modules-page-app-r3"))
+    }
+
+    @Test fun tappingAnAppLaunchesIt() {
+        show()
+        rule.onNodeWithTag("modules-page-app-r1").performClick()
+        assertEquals(listOf(key("claude")), launched)
+    }
+
+    @Test fun newAsksForANameAndAddsAModule() {
+        show()
+        rule.onNodeWithTag("modules-page-new").performClick()
+        rule.onNodeWithTag("modules-name-field").performTextInput("Games")
+        rule.onNodeWithTag("modules-name-save").performClick()
+        assertEquals(listOf(ModulesEdit.AddCategory("Games")), edits)
+    }
+
+    @Test fun addAppsTileOpensThePickerForTheSelectedModule() {
+        show(pick = "music")
+        rule.onNodeWithTag("modules-page-add-apps").performClick()
+        rule.onNodeWithTag(pickTag(key("claude"))).performClick()
+        rule.onNodeWithTag("modules-pick-done").performClick()
+        assertEquals(listOf(ModulesEdit.AddApps("music", listOf(key("claude")))), edits)
+    }
+
+    @Test fun appMenuHasTheSixEntries() {
+        show()
+        longPress("modules-page-app-r1")
+        for (a in listOf("add-apps", "also-add", "move-to", "change-icon", "rename", "remove")) {
+            assertTrue(a, exists("modules-page-action-$a"))
+        }
+    }
+
+    @Test fun alsoAddToKeepsTheAppHere() {
+        show()
+        longPress("modules-page-app-r1")
+        rule.onNodeWithTag("modules-page-action-also-add").performClick()
+        rule.onNodeWithTag("modules-target-music").performClick()
+        assertEquals(listOf(ModulesEdit.AddApps("music", listOf(key("claude")))), edits)
+    }
+
+    @Test fun moveToMovesTheRow() {
+        show()
+        longPress("modules-page-app-r1")
+        rule.onNodeWithTag("modules-page-action-move-to").performClick()
+        rule.onNodeWithTag("modules-target-music").performClick()
+        assertEquals(listOf(ModulesEdit.MoveRow("r1", "music")), edits)
+    }
+
+    @Test fun removeFromModuleSendsDelete() {
+        show()
+        longPress("modules-page-app-r1")
+        rule.onNodeWithTag("modules-page-action-remove").performClick()
+        assertEquals(listOf(ModulesEdit.Delete("r1")), edits)
+    }
+
+    @Test fun changeIconCallsOnChangeIcon() {
+        show()
+        longPress("modules-page-app-r2")
+        rule.onNodeWithTag("modules-page-action-change-icon").performClick()
+        assertEquals(listOf(key("codex")), iconFor)
+    }
+
+    @Test fun moduleMenuHasRenameAddAppsMoveDelete() {
+        show()
+        longPress("modules-page-tab-ai")
+        for (a in listOf("rename", "add-apps", "move-up", "move-down", "delete")) assertTrue(a, exists("modules-action-$a"))
+        assertTrue(!exists("modules-action-add-folder"))
+        rule.onNodeWithTag("modules-action-delete").performClick()
+        assertTrue(edits.isEmpty())
+        rule.onNodeWithTag("modules-delete-confirm").performClick()
+        assertEquals(listOf(ModulesEdit.Delete("ai")), edits)
+    }
+
+    @Test fun deletingTheSelectedModuleSelectsTheFirst() {
+        show(pick = "music")
+        assertTrue(exists("modules-page-app-r4"))
+        modules = tree.copy(categories = tree.categories.take(1))
+        rule.waitForIdle()
+        assertTrue(exists("modules-page-app-r1"))
+    }
+
+    @Test fun noModulesShowsTheEmptyState() {
+        show(ModulesConfig(setUp = true))
+        rule.onNodeWithTag("modules-page-empty").assertExists()
+        rule.onNodeWithTag("modules-page-new").assertExists()
+    }
+
+    @Test fun otherNeverShows() {
+        show()
+        rule.onAllNodesWithTag("modules-page-tab-other").assertCountEquals(0)
+    }
+
+    @Test fun longPressOnEmptySpaceCallsOnLongPressEmpty() {
+        show()
+        rule.onNodeWithTag("modules-page").performTouchInput { longClick(bottomCenter.copy(y = bottom - 40.dp.toPx())) }
+        assertEquals(1, emptyPresses)
+    }
+
+    @Test fun openMenusStopThePager() {
+        show()
+        longPress("modules-page-app-r1")
+        rule.waitForIdle()
+        assertEquals(true, overlays.last())
+    }
+
+    @Test fun talkBackSeesTabsAndCustomActions() {
+        show()
+        val tab = rule.onNodeWithTag("modules-page-tab-ai").fetchSemanticsNode().config
+        assertEquals(Role.Tab, tab.getOrNull(SemanticsProperties.Role))
+        assertEquals(true, tab.getOrNull(SemanticsProperties.Selected))
+        val app = rule.onNodeWithTag("modules-page-app-r1").fetchSemanticsNode().config
+        assertEquals(6, app.getOrNull(SemanticsActions.CustomActions)?.size)
+    }
+}
