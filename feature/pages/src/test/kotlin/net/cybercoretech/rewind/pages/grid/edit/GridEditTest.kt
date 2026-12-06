@@ -1,5 +1,8 @@
 package net.cybercoretech.rewind.pages.grid.edit
 
+import net.cybercoretech.rewind.model.setFolderIcon
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.semantics.getOrNull
 import android.content.Context
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -747,5 +750,91 @@ class GridEditTest {
         rule.onNodeWithTag("menu-reset-icon").performClick()
         assertEquals(listOf<GridEditEvent>(GridEditEvent.ResetIcon(phone)), events)
         assertEquals(net.cybercoretech.rewind.model.RewindConfig(pages = emptyList(), homePageId = "g"), GridEditEvent.ResetIcon(phone).toOp("g")!!(net.cybercoretech.rewind.model.RewindConfig(pages = emptyList(), homePageId = "g")))
+    }
+
+    // ---- Rename and Change icon on Grid pages ----
+
+    @Test fun appMenuOffersRenameAndSavesIt() {
+        show(content(a))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onAllNodes(hasTestTag("menu-reset-name")).assertCountEquals(0)
+        rule.onNodeWithTag("menu-rename-app").performClick()
+        rule.onNodeWithText("Rename app").assertIsDisplayed()
+        rule.onNodeWithTag("folder-name-field").assertTextContains("Phone")
+        nameFolder("Calls")
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.RenameApp("a", "Calls")), events)
+    }
+
+    @Test fun savingTheRealNameClearsIt() {
+        show(content(a.copy(label = "Calls")))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onNodeWithTag("menu-rename-app").performClick()
+        nameFolder("Phone")
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.RenameApp("a", null)), events)
+    }
+
+    @Test fun renamedTileShowsItsNameAndResetNameClearsIt() {
+        show(content(a.copy(label = "Calls")))
+        rule.onNodeWithText("Calls").assertIsDisplayed()
+        rule.onAllNodes(hasText("Phone")).assertCountEquals(0)
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onNodeWithTag("menu-reset-name").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.RenameApp("a", null)), events)
+    }
+
+    @Test fun folderAppMenuOffersRenameAndChangeIcon() {
+        openFolderAndLongPress(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))), maps)
+        rule.onNodeWithTag("menu-change-icon").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.ChangeIcon(maps)), events)
+    }
+
+    @Test fun folderAppRenameIsSaved() {
+        openFolderAndLongPress(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))), maps)
+        rule.onNodeWithTag("menu-rename-app").performClick()
+        nameFolder("Directions")
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.RenameInFolder("f", maps, "Directions")), events)
+    }
+
+    @Test fun folderAppNameShowsInTheSheetAndCanBeReset() {
+        openFolderAndLongPress(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps), labels = listOf(net.cybercoretech.rewind.model.FolderLabel(maps, "Directions")))), maps)
+        rule.onNode(hasText("Directions") and hasAnyAncestor(hasTestTag("folder-sheet")), useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("menu-reset-name").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.RenameInFolder("f", maps, null)), events)
+    }
+
+    @Test fun folderMenuOffersChangeIconAndResetOnlyWhenSet() {
+        show(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps))))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onAllNodes(hasTestTag("menu-folder-reset-icon")).assertCountEquals(0)
+        rule.onNodeWithTag("menu-folder-change-icon").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.ChangeFolderIcon("f")), events)
+    }
+
+    @Test fun folderMenuResetsItsIcon() {
+        val icon = net.cybercoretech.rewind.model.FolderIcon(net.cybercoretech.rewind.model.ICON_REWIND, "games")
+        show(content(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps), net.cybercoretech.rewind.model.FolderOptions(icon = icon))))
+        holdAndDrag(from = Offset(30f, 30f))
+        rule.onNodeWithTag("menu-folder-reset-icon").performClick()
+        assertEquals(listOf<GridEditEvent>(GridEditEvent.ResetFolderIcon("f")), events)
+    }
+
+    @Test fun talkBackReadsTheTileName() {
+        show(content(a.copy(label = "Calls")))
+        val node = rule.onNode(hasTestTag(phone.tileTag())).fetchSemanticsNode()
+        assertTrue(node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().contains("Calls"))
+    }
+
+    @Test fun renameAndFolderIconEventsMapToTheirOps() {
+        val cfg = net.cybercoretech.rewind.model.RewindConfig(
+            pages = listOf(net.cybercoretech.rewind.model.Page("g", content(a, FolderItem("f", Cell(2, 0), "Tools", listOf(maps, mail))))), homePageId = "g",
+        )
+        val renamed = GridEditEvent.RenameApp("a", "Calls").toOp("g")!!(cfg)
+        assertEquals("Calls", ((renamed.pages[0].content as GridContent).items[0] as AppItem).label)
+        val inFolder = GridEditEvent.RenameInFolder("f", maps, "Go").toOp("g")!!(cfg)
+        assertEquals("Go", ((inFolder.pages[0].content as GridContent).items[1] as FolderItem).labelOf(maps))
+        val icon = net.cybercoretech.rewind.model.FolderIcon(net.cybercoretech.rewind.model.ICON_REWIND, "games")
+        val withIcon = cfg.setFolderIcon("g", "f", icon)
+        assertEquals(null, ((GridEditEvent.ResetFolderIcon("f").toOp("g")!!(withIcon).pages[0].content as GridContent).items[1] as FolderItem).options.icon)
+        assertEquals(null, GridEditEvent.ChangeFolderIcon("f").toOp("g"))
     }
 }

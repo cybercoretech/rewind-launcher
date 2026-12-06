@@ -150,6 +150,8 @@ fun GridPage(
     var menuItemId by remember { mutableStateOf<String?>(null) }
     var folderMenuKey by remember { mutableStateOf<AppKey?>(null) }
     var renameFolderId by remember { mutableStateOf<String?>(null) }
+    var renameAppId by remember { mutableStateOf<String?>(null) }
+    var renameInFolderKey by remember { mutableStateOf<AppKey?>(null) }
     var heldId by remember { mutableStateOf<String?>(null) }
     var dragId by remember { mutableStateOf<String?>(null) }
     var pointer by remember { mutableStateOf(Offset.Zero) }
@@ -238,12 +240,13 @@ fun GridPage(
                     val iconSize = minOf(w * IconFraction, h * IconFraction, MaxIcon)
                     when (item) {
                         is AppItem -> apps[item.key]?.let { app ->
+                            val name = item.label ?: app.label
                             AppIcon(
-                                key = app.key, label = app.label, iconSize = iconSize, showLabel = showLabels,
+                                key = app.key, label = name, iconSize = iconSize, showLabel = showLabels,
                                 available = true, icons = icons, onTap = { onLaunch(app.key, it) },
                                 modifier = tile.semantics {
                                     role = Role.Button
-                                    if (showLabels) contentDescription = app.label
+                                    if (showLabels) contentDescription = name
                                 },
                             )
                         }
@@ -280,7 +283,9 @@ fun GridPage(
             }
         }
         openFolder?.let { folder ->
-            val shown = folder.apps.mapNotNull { apps[it] }.inFolderOrder(folder.options.sortAz)
+            // Apps show their name in this folder, where one was given; the order (A–Z included) follows what's shown.
+            val shown = folder.apps.mapNotNull { k -> apps[k]?.let { e -> folder.labelOf(k)?.let { e.copy(label = it) } ?: e } }
+                .inFolderOrder(folder.options.sortAz)
             // Moves are between the apps on show; the position is in the folder's full order, hidden apps included.
             fun move(key: AppKey, target: AppKey) {
                 if (key == target) return
@@ -313,7 +318,7 @@ fun GridPage(
             )
             folderMenuKey?.let { key ->
                 ItemMenu(
-                    title = apps[key]?.label ?: "",
+                    title = shown.firstOrNull { it.key == key }?.label ?: apps[key]?.label ?: "",
                     actions = buildList {
                         val i = shown.indexOfFirst { it.key == key }
                         if (i > 0) add(MenuAction(stringResource(R.string.grid_menu_move_left), "menu-move-left") {
@@ -328,8 +333,36 @@ fun GridPage(
                             folderMenuKey = null
                             removeOut(key)
                         })
+                        add(MenuAction(stringResource(R.string.grid_menu_rename), "menu-rename-app") {
+                            folderMenuKey = null
+                            renameInFolderKey = key
+                        })
+                        if (folder.labelOf(key) != null) add(MenuAction(stringResource(R.string.grid_menu_reset_name), "menu-reset-name") {
+                            folderMenuKey = null
+                            currentOnEditEvent(GridEditEvent.RenameInFolder(folder.id, key, null))
+                        })
+                        add(MenuAction(stringResource(R.string.grid_menu_change_icon), "menu-change-icon") {
+                            folderMenuKey = null
+                            currentOnEditEvent(GridEditEvent.ChangeIcon(key))
+                        })
+                        if (key in customIcons) add(MenuAction(stringResource(R.string.grid_menu_reset_icon), "menu-reset-icon") {
+                            folderMenuKey = null
+                            currentOnEditEvent(GridEditEvent.ResetIcon(key))
+                        })
                     },
                     onDismiss = { folderMenuKey = null },
+                )
+            }
+            renameInFolderKey?.takeIf { it in folder.apps }?.let { key ->
+                val real = apps[key]?.label.orEmpty()
+                FolderNameSheet(
+                    title = stringResource(R.string.grid_rename_app_title),
+                    initial = folder.labelOf(key) ?: real,
+                    onSave = { name ->
+                        renameInFolderKey = null
+                        currentOnEditEvent(GridEditEvent.RenameInFolder(folder.id, key, name.takeUnless { it == real }))
+                    },
+                    onDismiss = { renameInFolderKey = null },
                 )
             }
         }
@@ -340,6 +373,14 @@ fun GridPage(
                         menuItemId = null
                         currentOnEditEvent(GridEditEvent.Remove(item.id))
                     },
+                    MenuAction(stringResource(R.string.grid_menu_rename), "menu-rename-app") {
+                        menuItemId = null
+                        renameAppId = item.id
+                    },
+                    if (item.label != null) MenuAction(stringResource(R.string.grid_menu_reset_name), "menu-reset-name") {
+                        menuItemId = null
+                        currentOnEditEvent(GridEditEvent.RenameApp(item.id, null))
+                    } else null,
                     MenuAction(stringResource(R.string.grid_menu_change_icon), "menu-change-icon") {
                         menuItemId = null
                         currentOnEditEvent(GridEditEvent.ChangeIcon(item.key))
@@ -366,6 +407,14 @@ fun GridPage(
                         menuItemId = null
                         renameFolderId = item.id
                     },
+                    MenuAction(stringResource(R.string.grid_menu_change_icon), "menu-folder-change-icon") {
+                        menuItemId = null
+                        currentOnEditEvent(GridEditEvent.ChangeFolderIcon(item.id))
+                    },
+                    if (item.options.icon != null) MenuAction(stringResource(R.string.grid_menu_reset_icon), "menu-folder-reset-icon") {
+                        menuItemId = null
+                        currentOnEditEvent(GridEditEvent.ResetFolderIcon(item.id))
+                    } else null,
                     MenuAction(stringResource(R.string.grid_menu_folder_options), "menu-folder-options") {
                         menuItemId = null
                         currentOnEditEvent(GridEditEvent.OpenFolderOptions(item.id))
@@ -380,7 +429,7 @@ fun GridPage(
                 )
             }
             ItemMenu(
-                title = when (item) { is AppItem -> apps[item.key]?.label ?: ""; is FolderItem -> item.title },
+                title = when (item) { is AppItem -> item.label ?: apps[item.key]?.label ?: ""; is FolderItem -> item.title },
                 actions = actions,
                 onDismiss = { menuItemId = null },
             )
@@ -403,6 +452,19 @@ fun GridPage(
                     }
                 },
                 onDismiss = { currentOnPickerOpenChange(false) },
+            )
+        }
+        content.items.filterIsInstance<AppItem>().firstOrNull { it.id == renameAppId }?.let { item ->
+            val real = apps[item.key]?.label.orEmpty()
+            FolderNameSheet(
+                title = stringResource(R.string.grid_rename_app_title),
+                initial = item.label ?: real,
+                onSave = { name ->
+                    renameAppId = null
+                    // Saving the app's own name clears the tile's name instead of storing a copy of it.
+                    currentOnEditEvent(GridEditEvent.RenameApp(item.id, name.takeUnless { it == real }))
+                },
+                onDismiss = { renameAppId = null },
             )
         }
         content.items.filterIsInstance<FolderItem>().firstOrNull { it.id == renameFolderId }?.let { folder ->

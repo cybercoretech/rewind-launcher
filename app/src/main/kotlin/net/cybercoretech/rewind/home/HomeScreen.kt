@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.settings.FolderIconSheet
+import net.cybercoretech.rewind.model.setFolderIcon
 import net.cybercoretech.rewind.pages.modules.ModulesPage
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -217,6 +219,7 @@ private fun HomeContent(
     var folderOptions by remember { mutableStateOf<Pair<String, String>?>(null) }
     // Long-press an app → Change icon: the app whose picker is open.
     var changeIconFor by remember { mutableStateOf<AppKey?>(null) }
+    var folderIconFor by remember { mutableStateOf<Pair<String, String>?>(null) }
     // Long-pressed favourite (page id to app): its Remove / App info menu.
     var favMenu by remember { mutableStateOf<Pair<String, AppKey>?>(null) }
     var dockMenu by remember { mutableStateOf<AppKey?>(null) }
@@ -232,7 +235,7 @@ private fun HomeContent(
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || folderAddPageId != null || drawerOpen || onboarding ||
         sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen || badgesOpen ||
-        folderOptions != null || changeIconFor != null
+        folderOptions != null || changeIconFor != null || folderIconFor != null
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
 
@@ -270,7 +273,7 @@ private fun HomeContent(
         }
     }
     // Read off the main thread each time Settings or the chooser opens, so a pack installed meanwhile shows up.
-    val iconPacksWanted = settingsOpen || iconsOpen || changeIconFor != null
+    val iconPacksWanted = settingsOpen || iconsOpen || changeIconFor != null || folderIconFor != null
     val installedIconPacks by produceState<List<IconPack>?>(null, iconPacksWanted) {
         if (iconPacksWanted) value = withContext(Dispatchers.IO) { runCatching { actions.installedIconPacks() }.getOrDefault(emptyList()) }
     }
@@ -347,6 +350,7 @@ private fun HomeContent(
                             is GridEditEvent.AppInfo -> actions.appInfo(event.key)
                             is GridEditEvent.OpenFolderOptions -> folderOptions = page.id to event.folderId
                             is GridEditEvent.ChangeIcon -> changeIconFor = event.key
+                            is GridEditEvent.ChangeFolderIcon -> folderIconFor = page.id to event.folderId
                             GridEditEvent.LongPressEmpty -> sheetPageId = page.id
                             else -> event.toOp(page.id)?.let(actions.apply)
                         }
@@ -574,6 +578,22 @@ private fun HomeContent(
                 onPick = { o -> actions.apply { it.setIconOverride(o) } },
                 onReset = { actions.apply { it.resetIcon(key) } },
                 onClose = { changeIconFor = null },
+            )
+        }
+
+        folderIconFor?.let { (pageId, folderId) ->
+            val folder = (config.pages.firstOrNull { it.id == pageId }?.content as? GridContent)
+                ?.items?.firstOrNull { it.id == folderId } as? FolderItem
+            // The folder may be gone (removed, or collapsed to one app) while the picker is open.
+            LaunchedEffect(folder == null) { if (folder == null) folderIconFor = null }
+            if (folder != null) FolderIconSheet(
+                folder = folder,
+                packs = installedIconPacks.orEmpty(),
+                iconNames = actions.iconPackIcons,
+                icons = icons,
+                onPick = { icon -> actions.apply { it.setFolderIcon(pageId, folderId, icon) } },
+                onReset = { actions.apply { it.setFolderIcon(pageId, folderId, null) } },
+                onClose = { folderIconFor = null },
             )
         }
 

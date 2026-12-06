@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.home
 
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -753,6 +754,21 @@ class HomeScreenTest {
         rule.onNodeWithTag("drawer-menu-reset-icon").performClick()
         rule.waitForIdle()
         assertTrue(ui.config.iconOverrides.isEmpty())
+    }
+
+    @Test fun changeFolderIconSavesIt() {
+        val folderPage = Page("g", GridContent(items = listOf(FolderItem("f", Cell(0, 0), "Tools", listOf(key("maps"), key("mail"))))))
+        show(RewindConfig(pages = listOf(folderPage, listPage), homePageId = "g"))
+        rule.onNodeWithTag("folder-f").performTouchInput { longClick(center) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("menu-folder-change-icon").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("folder-icon-sheet").assertExists()
+        rule.onNodeWithTag("fi-grid").performScrollToKey("games")
+        rule.onNodeWithTag("fi-icon-games").performClick()
+        rule.waitForIdle()
+        val folder = (ui.config.pages[0].content as GridContent).items.single() as FolderItem
+        assertEquals(net.cybercoretech.rewind.model.FolderIcon(net.cybercoretech.rewind.model.ICON_REWIND, "games"), folder.options.icon)
     }
 
     @Test fun changeIconClosesWhenTheAppGoes() {
