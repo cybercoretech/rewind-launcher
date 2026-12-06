@@ -6,6 +6,7 @@ import android.graphics.drawable.Drawable
 import android.os.UserManager
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.flow.StateFlow
+import net.cybercoretech.rewind.apps.AndroidAppCategories
 import net.cybercoretech.rewind.apps.icons.AndroidRoleApps
 import net.cybercoretech.rewind.apps.icons.AppFilterParser
 import net.cybercoretech.rewind.apps.icons.IconPackRepository
@@ -27,15 +28,18 @@ fun themedIconsFor(context: Context): ThemedIcons {
     val userManager = app.getSystemService(UserManager::class.java)
     val resources = app.resources
     // Parsed by the first icon that needs it (icons load off the main thread), not during onCreate.
+    val roleApps = AndroidRoleApps(app)
     val filter = lazy { resources.getXml(ThemeR.xml.rewind_appfilter).use { AppFilterParser.parse(it) } }
     return ThemedIcons(
         // LauncherApps hands out a new drawable per call (and badges work-profile apps).
         system = { key, _ -> systemIcon(launcherApps, userManager, key) },
         glyphDrawable = { name -> glyph(app, name) },
         filter = filter,
-        roles = AndroidRoleApps(app)::resolve,
+        roles = roleApps::resolve,
         external = IconPackRepository(app),
         retro = RetroIcons { path -> runCatching { app.assets.open(path).bufferedReader().use { it.readText() } }.getOrNull() },
+        anyRole = roleApps::resolveAll,
+        category = AndroidAppCategories(app)::of,
     )
 }
 
