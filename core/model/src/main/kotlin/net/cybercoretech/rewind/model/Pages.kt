@@ -36,7 +36,19 @@ sealed interface GridItem {
 
 @Serializable
 @SerialName("app")
-data class AppItem(override val id: String, override val cell: Cell, val key: AppKey) : GridItem
+data class AppItem(
+    override val id: String,
+    override val cell: Cell,
+    val key: AppKey,
+    /** This tile's own name (long-press → Rename); null shows the app's name. Left out of the file while unset. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val label: String? = null,
+) : GridItem
+
+/** A folder app's own name inside that folder. */
+@Serializable
+data class FolderLabel(val key: AppKey, val label: String)
 
 @Serializable
 @SerialName("folder")
@@ -49,4 +61,11 @@ data class FolderItem(
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val options: FolderOptions = FolderOptions(),
-) : GridItem
+    /** Names given to apps inside this folder (one per app at most); left out of the file while empty. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val labels: List<FolderLabel> = emptyList(),
+) : GridItem {
+    /** [key]'s name in this folder, or null for the app's own. */
+    fun labelOf(key: AppKey): String? = labels.firstOrNull { it.key == key }?.label
+}

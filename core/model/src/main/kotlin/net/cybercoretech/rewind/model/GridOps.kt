@@ -37,8 +37,14 @@ fun RewindConfig.makeFolder(pageId: String, dragItemId: String, targetItemId: St
         return@editGrid grid.copy(items = grid.items.filterNot { it.id == dragItemId })
     }
     val merged: GridItem = when (target) {
-        is AppItem -> FolderItem(ItemIds.new(), target.cell, FOLDER_TITLE, listOf(target.key, drag.key))
-        is FolderItem -> target.copy(apps = if (drag.key in target.apps) target.apps else target.apps + drag.key)
+        is AppItem -> FolderItem(
+            ItemIds.new(), target.cell, FOLDER_TITLE, listOf(target.key, drag.key),
+            labels = listOfNotNull(target.label?.let { FolderLabel(target.key, it) }, drag.label?.let { FolderLabel(drag.key, it) }),
+        )
+        is FolderItem -> if (drag.key in target.apps) target else target.copy(
+            apps = target.apps + drag.key,
+            labels = target.labels + listOfNotNull(drag.label?.let { FolderLabel(drag.key, it) }),
+        )
     }
     grid.copy(items = grid.items.filterNot { it.id == dragItemId }.map { if (it.id == targetItemId) merged else it })
 }
@@ -50,7 +56,28 @@ fun RewindConfig.removeFromFolder(pageId: String, folderId: String, key: AppKey)
     val rest = folder.apps.filterNot { it == key }
     val shrunk = grid.replacing(folder, folder.collapsed(rest) ?: return@editGrid null)
     val cell = firstFreeCell(shrunk) ?: return@editGrid null
-    shrunk.copy(items = shrunk.items + AppItem(ItemIds.new(), cell, key))
+    shrunk.copy(items = shrunk.items + AppItem(ItemIds.new(), cell, key, label = folder.labelOf(key)))
+}
+
+/** Gives tile [itemId] (an app) its own name, trimmed and capped like folder names; blank or null clears it. */
+fun RewindConfig.renameApp(pageId: String, itemId: String, label: String?): RewindConfig = editGrid(pageId) { grid ->
+    val item = grid.items.firstOrNull { it.id == itemId } as? AppItem ?: return@editGrid null
+    grid.replacing(item, item.copy(label = label?.let(::folderName)))
+}
+
+/** Gives [key] its own name inside folder [folderId]; blank or null clears it. */
+fun RewindConfig.renameInFolder(pageId: String, folderId: String, key: AppKey, label: String?): RewindConfig = editGrid(pageId) { grid ->
+    val folder = grid.items.firstOrNull { it.id == folderId } as? FolderItem ?: return@editGrid null
+    if (key !in folder.apps) return@editGrid null
+    val rest = folder.labels.filterNot { it.key == key }
+    val name = label?.let(::folderName)
+    grid.replacing(folder, folder.copy(labels = if (name == null) rest else rest + FolderLabel(key, name)))
+}
+
+/** Sets folder [folderId]'s chosen icon, or clears it with null; its other options stay. */
+fun RewindConfig.setFolderIcon(pageId: String, folderId: String, icon: FolderIcon?): RewindConfig = editGrid(pageId) { grid ->
+    val folder = grid.items.firstOrNull { it.id == folderId } as? FolderItem ?: return@editGrid null
+    grid.replacing(folder, folder.copy(options = folder.options.copy(icon = icon)))
 }
 
 /** The longest folder name; longer names are cut to this. */
@@ -163,8 +190,8 @@ internal fun RewindConfig.editGrid(pageId: String, edit: (GridContent) -> GridCo
 
 /** A folder holding [apps]: itself when 2 or more, an app item in the same cell for 1, null for none. */
 internal fun FolderItem.collapsed(apps: List<AppKey>): GridItem? = when {
-    apps.size >= 2 -> copy(apps = apps)
-    apps.size == 1 -> AppItem(id, cell, apps.single())
+    apps.size >= 2 -> copy(apps = apps, labels = labels.filter { it.key in apps })
+    apps.size == 1 -> AppItem(id, cell, apps.single(), label = labelOf(apps.single()))
     else -> null
 }
 

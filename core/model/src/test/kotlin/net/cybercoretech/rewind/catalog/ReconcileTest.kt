@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.catalog
 
+import net.cybercoretech.rewind.model.FolderLabel
 import net.cybercoretech.rewind.model.AppItem
 import net.cybercoretech.rewind.model.AppModuleRow
 import net.cybercoretech.rewind.model.ModuleCategory
@@ -291,5 +292,34 @@ class ReconcileTest {
         val out = cfg.reconcile(event, CatalogState().reduce(event))
         assertEquals(ModulesContent, out.pages[1].content)
         assertEquals(ListContent(emptyList()), out.pages[0].content)
+    }
+
+    @Test fun uninstallDropsTheFolderLabel() {
+        val gone = AppKey("p", "A", 0); val k1 = AppKey("q", "Q", 0); val k2 = AppKey("r", "R", 0)
+        val cfg = RewindConfig(
+            pages = listOf(Page("g", GridContent(items = listOf<GridItem>(
+                FolderItem("f", Cell(0, 0), "F", listOf(gone, k1, k2), labels = listOf(FolderLabel(gone, "Gone"), FolderLabel(k1, "Kept"))),
+            )))),
+            homePageId = "g",
+        )
+        val event = CatalogEvent.PackageRemoved(0, "p")
+        val out = cfg.reconcile(event, CatalogState().reduce(event))
+        assertEquals(listOf(FolderLabel(k1, "Kept")), (out.grid().single() as FolderItem).labels)
+        assertNull(out.validationError())
+    }
+
+    @Test fun packageRenameCarriesLabels() {
+        val old = AppKey("p", "Old", 0); val new = AppKey("p", "New", 0); val k = AppKey("q", "Q", 0)
+        val state = CatalogState().reduce(snapshot(0, ProfileKind.PERSONAL, entry("p", "New", "P"), entry("q", "Q", "Q")))
+        val cfg = RewindConfig(
+            pages = listOf(Page("g", GridContent(items = listOf<GridItem>(
+                AppItem("a", Cell(0, 0), old, label = "Mine"),
+                FolderItem("f", Cell(2, 0), "F", listOf(old, k), labels = listOf(FolderLabel(old, "Mine too"))),
+            )))),
+            homePageId = "g",
+        )
+        val items = cfg.resolveStale(state).grid()
+        assertEquals(AppItem("a", Cell(0, 0), new, label = "Mine"), items[0])
+        assertEquals(listOf(FolderLabel(new, "Mine too")), (items[1] as FolderItem).labels)
     }
 }

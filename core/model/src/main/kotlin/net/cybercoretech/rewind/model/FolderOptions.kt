@@ -16,7 +16,15 @@ data class FolderOptions(
     val hideLabel: Boolean = false,
     val sortAz: Boolean = false,
     val cover: Boolean = false,
+    /** A chosen icon drawn instead of the previews (long-press → Change icon); left out of the file while unset. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val icon: FolderIcon? = null,
 )
+
+/** A folder's chosen icon: [source] is [ICON_REWIND] (a glyph named [name]) or an icon pack's package (its drawable). */
+@Serializable
+data class FolderIcon(val source: String, val name: String)
 
 /** The global look with this folder's shape and colour put in place, where set. */
 fun FolderLook.withOptions(o: FolderOptions): FolderLook {
