@@ -31,11 +31,11 @@ All themes and icons are original styles inspired by an era. None copies a real 
 ✅ **Glyph coverage** is done: 85 original glyphs and every app themed in every pack.
 ✅ **Modules page** is done: your modules on a page of their own, right after the favourites.
 ✅ **Favourites icons** are done: each favourite on the List page shows its icon, without its frame, before its name (Settings → Layout → Favourites icons turns them off).
+✅ **Rename and Change icon on Grid pages** is done: rename any app tile, rename or re-icon apps inside folders, and give a folder its own icon.
 
 1. 🧩 **Pixel glyph designer:** draw your own glyphs on a 16, 24 or 32 grid, starting from any of Rewind's, with live previews in every pack (first in Rewind Labs).
-2. ✏️ **Rename and Change icon** for apps and folders on Grid pages.
-3. ⚙️ **Advanced options and Rewind Labs:** layout lock, icon and label size, hidden apps, gestures, infinite scroll, and an opt-in Labs corner for experiments.
-4. ⏱️ **Automatic backups** to a folder you choose.
+2. ⚙️ **Advanced options and Rewind Labs:** layout lock, icon and label size, hidden apps, gestures, infinite scroll, and an opt-in Labs corner for experiments.
+3. ⏱️ **Automatic backups** to a folder you choose.
 
 Further out: Widget board and Showcase pages, more theme packs (Memphis, Y2K Chrome, VHS, Arcade, LCD Pocket, Mall Rat), a retro widget pack, sound packs and live wallpapers.
 
@@ -82,7 +82,7 @@ Hold an empty spot on a Grid page for **This page**:
 - ➕ **Add app:** tick as many apps as you like, then press **Add (n)**. They fill the free spots in the order you ticked them; if the page runs out of room, the ones that fit go in and Rewind says how many didn't.
 - 📁 **Add folder:** name it (it starts as "Folder", up to 40 characters), tick at least 2 apps and press **Done**. Dragging one app onto another still makes a folder too.
 
-Hold a folder for **Rename** or **Remove folder**. In an open folder, hold an app and drag it to rearrange; hold and let go for **Move left**, **Move right** or **Remove from folder**. TalkBack offers the same moves as actions.
+Hold an app for **Rename** (that tile only; **Reset name** puts the app's own name back), **Change icon**, **App info** or **Remove**. Hold a folder for **Rename**, **Change icon** (one of Rewind's glyphs or an icon-pack icon, drawn in the folder's shape and colour instead of its previews; **Reset icon** brings the previews back), **Folder options** or **Remove folder**. In an open folder, hold an app and drag it to rearrange; hold and let go for **Move left**, **Move right**, **Remove from folder**, **Rename** (inside this folder only) or **Change icon**. TalkBack offers the same moves as actions and reads the name you gave.
 
 ### 🎨 Folder looks
 
