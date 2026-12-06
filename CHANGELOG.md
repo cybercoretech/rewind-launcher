@@ -5,6 +5,9 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### ⚙️ Advanced options
+- Added layout lock, XL icon and label sizing, hidden apps with an optional drawer launch row, configurable swipe gestures, and infinite page scrolling.
+
 ### 🏠 Home
 - **Favourites icons:** each favourite on the List page shows its icon before its name, drawn without its frame or tile
   in every icon style; the badge sits on the icon. Settings → Layout → Favourites icons turns them off.

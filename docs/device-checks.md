@@ -2,6 +2,17 @@
 
 Emulator: Rewind_Smoke_API_36, API 36 only (controller ruling R19; API 30 was not run). These checks need the real phones. Tick each box after trying it. The M2 items have one box per phone (S25 / S25 Ultra) because screen size, Samsung class names and the 120 Hz behaviour can differ.
 
+## Advanced options
+
+Each item: `[S25] [Ultra]`.
+
+- [ ] [ ] Layout lock prevents edits and still allows launching apps; unlocking restores edits.
+- [ ] [ ] Small, Medium, Large and XL icons remain readable on Grid pages, the dock and the drawer; label sizes remain readable.
+- [ ] [ ] Hiding an app removes it from the drawer, search and pickers, while leaving it on existing pages and in folders.
+- [ ] [ ] The optional Hidden apps drawer row opens a launch-only list, and launching a hidden app works.
+- [ ] [ ] Swipe up and down correctly perform Drawer, Search, Notifications and Nothing.
+- [ ] [ ] Infinite scrolling wraps from the last page to the first and back, including after a force-stop.
+
 ## Spec section 10 checklist
 
 - [ ] **Gesture navigation and recents:** set Rewind as home, then swipe up and hold for recents, swipe from the edges for back, and check the animations. A third-party launcher may not get the system recents animation; accept the system default if it cannot be fixed.
