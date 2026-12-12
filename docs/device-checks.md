@@ -256,3 +256,12 @@ S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restor
 - [x] **Delete** the theme in use: falls back to Neon Grid and offers Undo; **Undo** brings back the theme and uses it again.
 - [ ] Backup → export, delete the theme, import: "1 theme of yours" in the summary, and the theme is back (system Save/Open screens; by hand).
 - [ ] By hand: the editor's feel with TalkBack on (owner).
+
+## Memphis and Mall Rat
+
+S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restored byte for byte (`docs/screenshots/s25/memphis.png`, `mall-rat.png`):
+
+- [x] Theme picker shows both new cards in their own colours; picking one restyles home at once.
+- [x] Memphis: shapes over the real wallpaper, wallpaper still visible, app names read clearly.
+- [x] Mall Rat: confetti over the real wallpaper, teal dock tiles, names read clearly.
+- [x] Paging cost (12 swipes, `dumpsys gfxinfo`): Plain 15.1 % / 18.0 % janky (two runs), Memphis 20.0 %, Mall Rat 17.9 %; median 9 ms vs 10 ms. Within Plain's own run-to-run spread.

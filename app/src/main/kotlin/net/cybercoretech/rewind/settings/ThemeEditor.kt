@@ -272,6 +272,8 @@ private fun optLabel(name: String): String = stringResource(
         "NONE" -> R.string.opt_none
         "SCANLINES" -> R.string.opt_scanlines
         "HORIZON_GRID" -> R.string.opt_horizon_grid
+        "MEMPHIS" -> R.string.opt_memphis
+        "CONFETTI" -> R.string.opt_confetti
         "FLAT" -> R.string.opt_flat
         "GLOW" -> R.string.opt_glow
         "SLIDE" -> R.string.opt_slide

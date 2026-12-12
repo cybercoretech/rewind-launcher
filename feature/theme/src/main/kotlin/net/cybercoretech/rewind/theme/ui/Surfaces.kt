@@ -1,7 +1,7 @@
 package net.cybercoretech.rewind.theme.ui
 
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -21,13 +21,24 @@ const val DRAWER_SURFACE_ALPHA = 0.85f
 /** The Modules drawer's big faint letter: the pack accent at this opacity, low enough that names over it stay 4.5:1. */
 const val WATERMARK_ALPHA = 0.08f
 
-/** Draws the pack scrim, then its static backdrop effect. Nothing here animates. */
-fun Modifier.packBackdrop(state: RewindThemeState): Modifier = drawBehind {
-    drawRect(state.tokens.background.copy(alpha = state.tokens.scrimAlpha))
-    when (state.pack.surface.effect) {
-        SurfaceEffect.NONE -> Unit
-        SurfaceEffect.SCANLINES -> drawScanlines()
-        SurfaceEffect.HORIZON_GRID -> drawHorizonGrid(state.tokens.glow.copy(alpha = 0.25f))
+/**
+ * Draws the pack scrim, then its static backdrop effect. Nothing here animates. A pattern effect draws over its own,
+ * possibly stronger, scrim ([RewindTokens.pattern]); its shapes are laid out once per size.
+ */
+fun Modifier.packBackdrop(state: RewindThemeState): Modifier = drawWithCache {
+    val tokens = state.tokens
+    val effect = state.pack.surface.effect
+    val pattern = tokens.pattern
+    val shapes = if (pattern != null && pattern.alpha > 0f) patternShapes(effect, size.width, size.height, density) else emptyList()
+    val colours = listOf(tokens.accent, tokens.accentAlt, tokens.glow)
+    onDrawBehind {
+        drawRect(tokens.background.copy(alpha = pattern?.scrim ?: tokens.scrimAlpha))
+        when (effect) {
+            SurfaceEffect.NONE -> Unit
+            SurfaceEffect.SCANLINES -> drawScanlines()
+            SurfaceEffect.HORIZON_GRID -> drawHorizonGrid(tokens.glow.copy(alpha = 0.25f))
+            SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI -> drawPattern(shapes, colours, pattern?.alpha ?: 0f)
+        }
     }
 }
 

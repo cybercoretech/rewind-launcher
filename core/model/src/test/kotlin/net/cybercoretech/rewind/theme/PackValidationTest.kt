@@ -82,4 +82,56 @@ class PackValidationTest {
         assertEquals(false, plain.copy(icons = plain.icons.copy(glyph = listOf("#ffffff"))).isDrawable())
         assertEquals(false, plain.copy(icons = plain.icons.copy(tileAlpha = 2f)).isDrawable())
     }
+
+    // Themes batch 1: the pattern opacity keeps text readable over the worst-case wallpapers.
+    private val memphisLike = plain.copy(
+        palette = Palette("#1b1b1f", "#fff3d6", "#1b1b1f", "#ffffff", "#f1e6c8", "#ffd23f", "#ff4f79", "#2ec4f0"),
+        surface = PackSurface(SurfaceEffect.MEMPHIS, PanelStyle.FLAT),
+    )
+
+    private fun hex(s: String) = s.substring(1).toInt(16)
+
+    private fun readableAt(pack: ThemePack, scrim: Float, a: Float): Boolean {
+        val bg = hex(pack.palette.background)
+        val checks = listOf(hex(pack.palette.text) to 4.5, hex(pack.palette.textMuted) to 4.5, hex(pack.palette.accent) to 3.0)
+        return listOf(pack.palette.accent, pack.palette.accentAlt, pack.palette.glow).all { c ->
+            listOf(0xFFFFFF, 0x000000).all { wall ->
+                val under = Contrast.composite(hex(c), a, Contrast.composite(bg, scrim, wall))
+                checks.all { (t, min) -> Contrast.ratio(t, under) >= min }
+            }
+        }
+    }
+
+    private fun readableAt(pack: ThemePack, layer: PatternLayer) = readableAt(pack, layer.scrim, layer.alpha)
+
+    @Test fun patternLayerKeepsReadability() {
+        val layer = memphisLike.patternLayer()
+        assertTrue("$layer", layer.alpha >= PATTERN_ALPHA && layer.alpha <= PATTERN_MAX_ALPHA)
+        assertTrue(readableAt(memphisLike, layer))
+        if (layer.alpha < PATTERN_MAX_ALPHA) assertTrue("not the highest", !readableAt(memphisLike, layer.scrim, layer.alpha + 0.01f))
+    }
+
+    @Test fun patternLayerRaisesTheScrimOnlyAsFarAsNeeded() {
+        val layer = memphisLike.patternLayer()
+        assertTrue("raised: $layer", layer.scrim > memphisLike.scrimAlpha())
+        assertTrue("one step less would not fit the pattern", !readableAt(memphisLike, layer.scrim - 0.01f, PATTERN_ALPHA))
+    }
+
+    @Test fun patternLayerNeverLowersTheScrim() {
+        for (pack in listOf(plain, memphisLike, memphisLike.copy(palette = memphisLike.palette.copy(background = "#1d0f33")))) {
+            assertTrue(pack.patternLayer().scrim >= pack.scrimAlpha())
+        }
+    }
+
+    @Test fun patternLayerNeverThrowsOnInvalidDrawable() {
+        val bad = memphisLike.copy(palette = memphisLike.palette.copy(text = "#222222"))
+        assertNotNull(bad.validationError())
+        val layer = bad.patternLayer()
+        assertTrue(layer.alpha in 0f..PATTERN_MAX_ALPHA && layer.scrim <= 0.95f)
+    }
+
+    @Test fun patternLayerOfUndrawablePackIsNoPattern() {
+        val broken = memphisLike.copy(palette = memphisLike.palette.copy(accent = "#12"))
+        assertEquals(0f, broken.patternLayer().alpha, 0f)
+    }
 }

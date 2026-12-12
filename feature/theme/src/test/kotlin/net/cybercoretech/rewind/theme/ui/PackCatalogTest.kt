@@ -67,7 +67,7 @@ class PackCatalogTest {
     @Test
     fun allListsPlainFirstAndSkipsBroken() {
         val catalog = PackCatalog { path -> if (path.contains("neon-grid")) "{}" else disk(path) }
-        assertEquals(listOf("plain", "phosphor", "beveled"), catalog.all().map { it.id })
+        assertEquals(listOf("plain", "phosphor", "beveled", "memphis", "mall-rat"), catalog.all().map { it.id })
     }
 
     @Test

@@ -13,7 +13,9 @@ export const product = {
     { name: "Plain", tone: "Quiet baseline", className: "plain" },
     { name: "Phosphor", tone: "Green CRT", className: "phosphor" },
     { name: "Neon Grid", tone: "Synthwave", className: "neon" },
-    { name: "Beveled", tone: "90s desktop", className: "beveled" }
+    { name: "Beveled", tone: "90s desktop", className: "beveled" },
+    { name: "Memphis", tone: "80s shapes", className: "memphis" },
+    { name: "Mall Rat", tone: "90s confetti", className: "mall-rat" }
   ]
 } as const;
 

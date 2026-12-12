@@ -18,7 +18,7 @@
 ## ✨ What it does
 
 - 📃 **Mixed pages:** a one-handed **List** page with a big clock and your favourites (each with its icon, no frame), free-placement **Grid** pages, and a **Modules** page with your categories down the side. Every page picks its own layout.
-- 🕹️ **Four theme packs:** Plain, Phosphor (green CRT), Neon Grid (synthwave) and Beveled (90s desktop). Each pack changes colours, fonts, panels, page dots, backdrop and icon frames together.
+- 🕹️ **Six theme packs:** Plain, Phosphor (green CRT), Neon Grid (synthwave), Beveled (90s desktop), Memphis (80s shapes) and Mall Rat (90s confetti). Each pack changes colours, fonts, panels, page dots, backdrop and icon frames together.
 - 🧩 **Icons your way:** 85 original glyphs, and every app is themed: a glyph by what the app does, or else its one-colour icon or a two-tone version in the pack's colours. Or pick the Retro 80s and 90s pixel packs, the system's icons, or any installed icon pack. You can also change the icon of a single app.
 - 📁 **Folders with style:** eight looks, plus per-folder colour, shape, cover mode, A–Z sorting and hidden labels.
 - 🗄️ **A drawer three ways:** an A–Z list with a wave scroller, a grid, or **Modules**, your own categories of apps.
@@ -44,7 +44,7 @@ All themes and icons are original styles inspired by an era. None copies a real 
 2. 🧪 **Rewind Labs:** an opt-in corner for experiments, starting with the pixel glyph designer.
 3. ⏱️ **Automatic backups** to a folder you choose.
 
-Further out: Widget board and Showcase pages, more theme packs (Memphis, Y2K Chrome, VHS, Arcade, LCD Pocket, Mall Rat), a retro widget pack, sound packs and live wallpapers.
+Further out: Widget board and Showcase pages, more theme packs (VHS, LCD Pocket and Arcade next, then Y2K Chrome), a retro widget pack, sound packs and live wallpapers.
 
 ## 🎨 Themes
 
@@ -56,6 +56,18 @@ Pick a pack in Settings or from the page sheet's Theme row. A pack changes colou
 | **Phosphor** | Green CRT terminal: scanlines, glow, VT323 and IBM Plex Mono, blinking block cursor | LED bars | Dark tile with a green outline and scanline-cut glyph |
 | **Neon Grid** | Synthwave: Orbitron and Exo 2, violet glow, horizon grid behind the dock | Dots | Dark rounded tile with a violet rim and a gradient glyph |
 | **Beveled** | 90s desktop: teal backdrop, grey 3D panels, navy title bars, Silkscreen | `001/002` counter | Raised grey bevel |
+| **Memphis** | 80s shapes: squiggles, triangles, dots and half rings in yellow, pink and cyan; cream panels, Exo 2 | Dots | Round cream tile with a dark rim |
+| **Mall Rat** | 90s food-court confetti on deep purple; teal glowing panels, Silkscreen | Dots | Teal rounded tile |
+
+Memphis and Mall Rat draw their pattern themselves (no images). The pattern never moves or reshuffles, and its strength is worked out per theme so app names stay readable over any wallpaper: the backdrop gets a little darker if the pattern needs room. Both patterns are also in the theme editor as **Memphis shapes** and **Confetti**.
+
+<table>
+<tr><th>Memphis</th><th>Mall Rat</th></tr>
+<tr><td><img src="docs/screenshots/themes/memphis-list.png" width="170" alt="Memphis list page"></td><td><img src="docs/screenshots/themes/mall-rat-list.png" width="170" alt="Mall Rat list page"></td></tr>
+<tr><td><img src="docs/screenshots/themes/memphis-grid.png" width="170" alt="Memphis grid page"></td><td><img src="docs/screenshots/themes/mall-rat-grid.png" width="170" alt="Mall Rat grid page"></td></tr>
+<tr><th colspan="2">On the S25, over a real wallpaper</th></tr>
+<tr><td><img src="docs/screenshots/s25/memphis.png" width="170" alt="Memphis home screen on the S25"></td><td><img src="docs/screenshots/s25/mall-rat.png" width="170" alt="Mall Rat home screen on the S25"></td></tr>
+</table>
 
 <table>
 <tr><th>Plain</th><th>Phosphor</th><th>Neon Grid</th><th>Beveled</th></tr>

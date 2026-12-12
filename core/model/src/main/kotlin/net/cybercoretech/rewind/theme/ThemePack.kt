@@ -66,6 +66,8 @@ enum class SurfaceEffect {
     @SerialName("none") NONE,
     @SerialName("scanlines") SCANLINES,
     @SerialName("horizon-grid") HORIZON_GRID,
+    @SerialName("memphis") MEMPHIS,
+    @SerialName("confetti") CONFETTI,
 }
 
 @Serializable

@@ -27,11 +27,13 @@ class BadgeStyleTest {
     private fun Color.rgb() = toArgb() and 0xFFFFFF
 
     @Test fun packLookFollowsEachPack() {
-        assertEquals(4, packs.size)
+        assertEquals(6, packs.size)
         assertEquals(BadgeSkin.RED_PILL, style(pack = "plain").skin)
         assertEquals(BadgeSkin.TERMINAL, style(pack = "phosphor").skin)
         assertEquals(BadgeSkin.NEON, style(pack = "neon-grid").skin)
         assertEquals(BadgeSkin.BEVEL, style(pack = "beveled").skin)
+        assertEquals(BadgeSkin.RED_PILL, style(pack = "memphis").skin)
+        assertEquals(BadgeSkin.NEON, style(pack = "mall-rat").skin)
     }
 
     @Test fun aThirdPartyPackWithNoCluesGetsTheRedPill() {

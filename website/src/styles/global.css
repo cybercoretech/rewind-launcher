@@ -219,6 +219,8 @@ h3 { margin-bottom: 14px; font-size: 1.3rem; line-height: 1.08; letter-spacing: 
 .theme-row.phosphor .theme-swatch { color: #5dff9d; background: #5dff9d; }
 .theme-row.neon .theme-swatch { color: var(--magenta); background: var(--magenta); }
 .theme-row.beveled .theme-swatch { color: #d7dce5; background: #d7dce5; }
+.theme-row.memphis .theme-swatch { color: #ffd23f; background: #ffd23f; }
+.theme-row.mall-rat .theme-swatch { color: #3ef0d0; background: #3ef0d0; }
 .theme-row-arrow { color: var(--cyan); font-size: .9rem; }
 
 .live-tour-section { border-top: 1px solid var(--line); }

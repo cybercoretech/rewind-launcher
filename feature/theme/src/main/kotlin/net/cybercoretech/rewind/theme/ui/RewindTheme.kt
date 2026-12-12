@@ -28,6 +28,9 @@ import net.cybercoretech.rewind.theme.ThemePack
 import net.cybercoretech.rewind.theme.isDrawable
 import net.cybercoretech.rewind.theme.scrimAlpha
 import net.cybercoretech.rewind.theme.scrimAlphaOrMax
+import net.cybercoretech.rewind.theme.PatternLayer
+import net.cybercoretech.rewind.theme.SurfaceEffect
+import net.cybercoretech.rewind.theme.patternLayer
 import net.cybercoretech.rewind.theme.validationError
 
 /** Resolved colours of a pack. [scrimAlpha] is the lowest valid scrim for [background]. */
@@ -41,6 +44,8 @@ data class RewindTokens(
     val accent: Color,
     val accentAlt: Color,
     val glow: Color,
+    /** Scrim and opacity for a pattern effect (Memphis shapes, confetti); null for every other effect. */
+    val pattern: PatternLayer? = null,
 )
 
 data class RewindThemeState(
@@ -64,8 +69,11 @@ private fun tokensOf(pack: ThemePack, scrimAlpha: Float = pack.scrimAlpha()): Re
         accent = hex(it.accent),
         accentAlt = hex(it.accentAlt),
         glow = hex(it.glow),
+        pattern = if (pack.surface.effect in PATTERN_EFFECTS) pack.patternLayer() else null,
     )
 }
+
+private val PATTERN_EFFECTS = setOf(SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI)
 
 private val plainState = RewindThemeState(
     pack = BuiltInPacks.PLAIN,
