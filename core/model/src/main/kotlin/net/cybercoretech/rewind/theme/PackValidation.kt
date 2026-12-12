@@ -1,6 +1,6 @@
 package net.cybercoretech.rewind.theme
 
-private const val PACK_SCHEMA = 1
+internal const val PACK_SCHEMA = 1
 private const val MIN_TEXT = 4.5
 private const val MIN_ACCENT = 3.0
 private val ID_RE = Regex("^[a-z0-9-]{1,32}$")
