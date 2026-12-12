@@ -230,3 +230,17 @@ To check on the S25 (RFGL93GWEPV) by adb script, with the config backed up and r
 - [ ] More colours: a palette tap and **Use** colour every folder; a single folder's colour from Folder options shows on the "More colours" row when reopened.
 - [ ] By hand: dragging in the colour square and on the hue bar (owner).
 - [ ] TalkBack: the hue bar moves with volume or swipe gestures, and palette cells read their colour.
+
+## Widgets
+
+To check on the S25 (RFGL93GWEPV) by adb script, with the config backed up and restored:
+
+- [ ] Long-press empty space → **Add widget** on a Grid, a List and the Modules page; the system bind prompt appears once, then the widget shows.
+- [ ] A widget with a configure screen (e.g. a clock or notes widget) opens it; cancelling it adds nothing and leaves no orphan id.
+- [ ] Grid: the widget moves with the edit drag; **Resize** grows and shrinks it; a full page says "No room for that widget on this page".
+- [ ] Strip: **Resize**, **Move up** and **Move down** work; the letter scroller stays below the strip.
+- [ ] Horizontal swipes over a widget still change pages; taps reach the widget.
+- [ ] Change a page Grid ↔ List: its widgets come along.
+- [ ] Backup and restore: widgets show **Tap to set up again**, and a tap binds them again.
+- [ ] Uninstall a widget's app: **Widget unavailable** with Remove.
+- [ ] By hand: the feel of widgets on the home screen with a few real providers (owner).

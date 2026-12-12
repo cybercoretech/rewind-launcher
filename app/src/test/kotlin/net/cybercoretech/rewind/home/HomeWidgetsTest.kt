@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -69,7 +71,11 @@ class HomeWidgetsTest {
         rule.onNodeWithTag("page-grid").performTouchInput { longClick(Offset(width * 0.8f, height * 0.8f)) }
         rule.waitForIdle()
         rule.onNodeWithTag("sheet-add-widget").performClick()
-        rule.waitForIdle()
+        // The providers load off the main thread: wait for the rows to be there and enabled.
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithTag("widget-pick-com.clock/.Huge").fetchSemanticsNodes()
+                .any { SemanticsProperties.Disabled !in it.config }
+        }
     }
 
     @Test fun pickingAWidgetStartsItsBindForThatPage() {
@@ -94,7 +100,8 @@ class HomeWidgetsTest {
         val restored = StripWidget("s1", WidgetRef(WIDGET_UNBOUND, clock.provider.flattenToString(), 0), 2)
         show(RewindConfig(pages = listOf(Page("l", ListContent(listOf(phone)), widgets = listOf(restored))), homePageId = "l"))
         rule.onNodeWithTag("widget-setup", useUnmergedTree = true).performClick()
-        rule.waitForIdle()
+        // Set up again looks the provider up off the main thread.
+        rule.waitUntil(5_000) { added.isNotEmpty() }
         assertEquals(listOf(clock to WidgetTarget("l", "s1")), added)
     }
 

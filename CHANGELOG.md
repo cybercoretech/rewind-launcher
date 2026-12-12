@@ -5,6 +5,13 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### 🧱 Widgets
+- **Add widget** in the page sheet, on Grid, List and Modules pages. The picker groups widgets by app and shows each one's size in cells.
+- Grid pages place a widget at its smallest size; move it with the edit drag, and Resize or Remove it from its menu.
+- List and Modules pages get a full-width widget strip with Resize (height), Move up, Move down and Remove.
+- Changing a page between Grid and List keeps its widgets; backups carry them, and restored ones show **Tap to set up again**.
+- A widget whose app was uninstalled shows **Widget unavailable** with Remove. Widgets update only while the home screen is in view.
+
 ### 🎨 Folder shapes, previews and colours
 - Seven new folder shapes: Pentagon, Hexagon, Octagon, Diamond, Star, Shield and Cloud, plus **Match icons**, which follows the theme's icon frame, or the phone's icon shape with the System icon style.
 - Four new previews: Fan, Line, Ring and Cascade.
