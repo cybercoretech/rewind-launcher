@@ -249,11 +249,10 @@ S25 (RFGL93GWEPV), checked 2026-12-11 by adb script, config backed up and restor
 
 ## My themes
 
-S25 (RFGL93GWEPV), by adb script with the config backed up and restored byte for byte:
+S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restored byte for byte (`docs/screenshots/s25/my-themes.png`):
 
-- [ ] Theme picker → Neon Grid ⋮ → **Duplicate**: the editor opens on "Neon Grid copy" with the real wallpaper behind the preview.
-- [ ] Change the accent, **Save**: the home screen restyles at once.
-- [ ] **Delete** the theme in use, then **Undo**: the theme and the home screen's look come back.
-- [ ] Backup → export, delete the theme, import: "1 theme of yours" in the summary, and the theme is back.
+- [x] Theme picker → Neon Grid ⋮ → **Duplicate**: the editor opens on "Neon Grid copy" with the real wallpaper behind the preview (first build showed the picker and pages through it; fixed and re-checked).
+- [x] Change the accent (palette), **Save**: the home screen restyles at once; the config holds the theme with `basedOn` neon-grid.
+- [x] **Delete** the theme in use: falls back to Neon Grid and offers Undo; **Undo** brings back the theme and uses it again.
+- [ ] Backup → export, delete the theme, import: "1 theme of yours" in the summary, and the theme is back (system Save/Open screens; by hand).
 - [ ] By hand: the editor's feel with TalkBack on (owner).
-
