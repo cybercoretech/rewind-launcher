@@ -154,8 +154,16 @@ fun GridPage(
     val openFolder = content.items.filterIsInstance<FolderItem>().firstOrNull { it.id == openFolderId }
     // A folder that left the content must not pop open again if its id comes back.
     LaunchedEffect(openFolder == null) { if (openFolder == null) openFolderId = null }
+    // An app being dragged out of the open folder: the sheet stays (hidden) until the drag ends, even if the
+    // pager flips away, because its tile's gesture feeds the drag; it closes once the drag is over.
+    val draggingOut = (homeDrag?.source as? DragSource.Folder)?.let { it.pageId == pageId && it.folderId == openFolderId } == true
+    var wasDraggingOut by remember { mutableStateOf(false) }
+    LaunchedEffect(draggingOut) {
+        if (draggingOut) wasDraggingOut = true
+        else if (wasDraggingOut) { wasDraggingOut = false; openFolderId = null }
+    }
     // Leaving the page closes the folder.
-    LaunchedEffect(active) { if (!active) openFolderId = null }
+    LaunchedEffect(active, draggingOut) { if (!active && !draggingOut) openFolderId = null }
     // Any change of the signal (Home pressed) closes it; the first value is just the starting point.
     var renameInFolderKey by remember { mutableStateOf<AppKey?>(null) }
     var seenSignal by remember { mutableIntStateOf(closeFolderSignal) }
@@ -279,7 +287,7 @@ fun GridPage(
         Box(
             Modifier.fillMaxSize().testTag("page-grid")
                 // Blur the grid behind an open folder (Android 12+, when the folder look asks for it).
-                .then(if (openFolder != null && folderBlurOn()) Modifier.blur(16.dp).semantics { gridBlurred = true } else Modifier)
+                .then(if (openFolder != null && folderBlurOn() && !draggingOut) Modifier.blur(16.dp).semantics { gridBlurred = true } else Modifier)
                 .pointerInput(Unit) {
                     detectTapGestures(onLongPress = { at ->
                         if (currentRects.none { (_, r) -> r.contains(at) }) {
@@ -404,6 +412,11 @@ fun GridPage(
                 onAppLongPress = { folderMenuKey = it },
                 onMove = { k, t -> if (!locked) move(k, t) },
                 onRemove = { k -> if (!locked) removeOut(k) },
+                onDragOut = { key, at ->
+                    val d = homeDrag
+                    if (d == null || locked) false
+                    else { d.start(DragSource.Folder(pageId, folder.id, key), at) { size -> AppImage(key, size, icons) }; true }
+                },
             )
             folderMenuKey?.let { key ->
                 ItemMenu(
