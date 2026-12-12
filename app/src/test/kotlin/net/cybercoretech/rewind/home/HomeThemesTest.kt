@@ -54,7 +54,7 @@ class HomeThemesTest {
                     apply = { op -> ui = ui.copy(config = op(ui.config)) },
                     launch = { _, _ -> }, appInfo = {}, dismissNotice = {}, openPreview = {}, openWallpaperChooser = { true },
                     themePacks = { listOf(BuiltInPacks.PLAIN) },
-                    newThemeId = { "my-000000ff" },
+                    newThemeId = { _ -> "my-000000ff" },
                 ),
             )
         }
@@ -107,5 +107,43 @@ class HomeThemesTest {
         rule.waitForIdle()
         assertEquals("Dusk", (ui.config.customEntries().single() as CustomEntry.Usable).custom.pack.name)
         rule.onNodeWithText("Dusk").assertExists()
+    }
+
+    @Test fun duplicateOpensEditorOnCopy() {
+        show(base)
+        openPicker()
+        menu("plain", "menu-duplicate")
+        rule.onNodeWithTag("theme-editor").assertExists()
+        assertEquals("Plain copy", rule.onNodeWithTag("editor-name").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+    }
+
+    @Test fun newUnsavedCopyIsNotKept() {
+        show(base)
+        openPicker()
+        menu("plain", "menu-duplicate")
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("theme-editor").assertDoesNotExist()
+        assertTrue(ui.config.customPacks.isEmpty())
+    }
+
+    @Test fun saveSwitchesHomeToTheme() {
+        show(base)
+        openPicker()
+        menu("plain", "menu-duplicate")
+        rule.onNodeWithTag("editor-save").performClick()
+        rule.waitForIdle()
+        assertEquals("my-000000ff", ui.config.packId)
+        assertEquals(1, ui.config.customPacks.size)
+        rule.onNodeWithTag("theme-editor").assertDoesNotExist()
+    }
+
+    @Test fun editOpensTheStoredTheme() {
+        show(base.saveTheme(mine, basedOn = "plain"))
+        openPicker()
+        menu("my-0000000a", "menu-edit")
+        assertEquals("Night Neon", rule.onNodeWithTag("editor-name").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
     }
 }

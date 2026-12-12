@@ -105,7 +105,7 @@ private val orbitron by lazy { variable(R.font.orbitron) }
 private val exo2 by lazy { variable(R.font.exo2) }
 private val silkscreen by lazy { FontFamily(Font(R.font.silkscreen)) }
 
-internal fun PackFont.family(): FontFamily = when (this) {
+fun PackFont.family(): FontFamily = when (this) {
     PackFont.SYSTEM -> FontFamily.Default
     PackFont.VT323 -> vt323
     PackFont.IBM_PLEX_MONO -> plexMono

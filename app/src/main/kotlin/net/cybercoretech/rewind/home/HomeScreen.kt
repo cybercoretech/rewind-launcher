@@ -145,7 +145,12 @@ import net.cybercoretech.rewind.settings.previewApps
 import net.cybercoretech.rewind.settings.SettingsScreen
 import net.cybercoretech.rewind.settings.ThemePicker
 import net.cybercoretech.rewind.theme.BuiltInPacks
+import net.cybercoretech.rewind.settings.ThemeEditor
 import net.cybercoretech.rewind.theme.CUSTOM_THEME_LIMIT
+import net.cybercoretech.rewind.theme.CustomEntry
+import net.cybercoretech.rewind.theme.THEME_NAME_MAX
+import net.cybercoretech.rewind.theme.saveTheme
+import net.cybercoretech.rewind.theme.takenThemeIds
 import net.cybercoretech.rewind.theme.ThemePack
 import net.cybercoretech.rewind.theme.customEntries
 import net.cybercoretech.rewind.theme.deleteThemeAt
@@ -275,6 +280,8 @@ private fun HomeContent(
     var folderAddPageId by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     var themeOpen by remember { mutableStateOf(false) }
+    // The theme being edited (only while the picker is open): a stored theme, or a copy not saved yet.
+    var editing by remember { mutableStateOf<ThemeEdit?>(null) }
     var iconsOpen by remember { mutableStateOf(false) }
     var badgesOpen by remember { mutableStateOf(false) }
     var foldersOpen by remember { mutableStateOf(false) }
@@ -337,6 +344,7 @@ private fun HomeContent(
             folderAddPageId = null
             settingsOpen = false
             themeOpen = false
+            editing = null
             iconsOpen = false
             badgesOpen = false
             backupOpen = false
@@ -364,6 +372,8 @@ private fun HomeContent(
     val pageChanged = stringResource(R.string.page_changed)
     val undoLabel = stringResource(R.string.undo)
     val themeDeleted = stringResource(R.string.theme_deleted)
+    val copyNameFormat = stringResource(R.string.theme_copy_name)
+    fun copyName(name: String) = copyNameFormat.format(name)
     // Layout lock backstop: an edit from a sheet that was already open when the lock went on is dropped here.
     val lockedNow by rememberUpdatedState(config.layoutLocked)
     fun edit(op: (RewindConfig) -> RewindConfig) { if (!lockedNow) actions.apply(op) }
@@ -803,6 +813,20 @@ private fun HomeContent(
             onClose = { themeOpen = false },
             custom = config.customEntries(),
             canDuplicate = config.customPacks.size < CUSTOM_THEME_LIMIT,
+            onDuplicate = { pack ->
+                // Held only in the editor until its first Save: backing out leaves nothing behind.
+                val copy = pack.copy(id = actions.newThemeId(config.takenThemeIds()), name = copyName(pack.name).take(THEME_NAME_MAX))
+                editing = ThemeEdit(copy, isNew = true, basedOn = pack.id)
+            },
+            onEdit = { id ->
+                config.customEntries().firstNotNullOfOrNull { e ->
+                    when (e) {
+                        is CustomEntry.Usable -> e.custom.takeIf { it.pack.id == id }
+                        is CustomEntry.NeedsFixing -> e.custom.takeIf { it.pack.id == id }
+                        is CustomEntry.Unreadable -> null
+                    }
+                }?.let { editing = ThemeEdit(it.pack, isNew = false, basedOn = it.basedOn) }
+            },
             onRename = { id, name ->
                 val renamed = config.renameTheme(id, name)
                 if (renamed != null) actions.apply { it.renameTheme(id, name) ?: it }
@@ -821,6 +845,20 @@ private fun HomeContent(
                 }
             },
         )
+
+        editing?.let { edit ->
+            ThemeEditor(
+                initial = edit.pack, isNew = edit.isNew, plainFont = config.plainFont, reducedMotion = RewindTheme.current.reducedMotion,
+                onSave = { draft ->
+                    actions.apply { c ->
+                        // A new copy still respects the limit when it is saved.
+                        if (edit.isNew && c.customPacks.size >= CUSTOM_THEME_LIMIT) c else c.saveTheme(draft, basedOn = edit.basedOn)
+                    }
+                    editing = null
+                },
+                onClose = { editing = null },
+            )
+        }
 
         if (iconsOpen) IconChooser(
             installed = installedIconPacks.orEmpty(),
@@ -981,3 +1019,6 @@ private fun HomeContent(
     }
     }
 }
+
+/** A theme open in the editor: [isNew] for a copy not saved yet, which keeps [basedOn] for its first Save. */
+private data class ThemeEdit(val pack: ThemePack, val isNew: Boolean, val basedOn: String)
