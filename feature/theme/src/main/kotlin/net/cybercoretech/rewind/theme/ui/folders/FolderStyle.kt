@@ -50,18 +50,42 @@ fun resolveFolderStyle(look: FolderLook, text: Color, accent: Color, glow: Color
     )
 }
 
-/** The outline of a folder [size] across; ROUNDED keeps the 22 % corner folders always had. */
-fun FolderShape.toShape(size: Dp): Shape = when (this) {
+/**
+ * The outline of a folder [size] across; ROUNDED keeps the 22 % corner folders always had. MATCH_ICONS takes [matched]
+ * (see [rememberMatchedFolderShape]), or Rounded when none is given.
+ */
+fun FolderShape.toShape(size: Dp, matched: Shape? = null): Shape = when (this) {
     FolderShape.ROUNDED -> RoundedCornerShape(size * 0.22f)
     FolderShape.CIRCLE -> CircleShape
     FolderShape.SQUIRCLE -> RoundedCornerShape(size * 0.36f)
     FolderShape.SQUARE -> RoundedCornerShape(size * 0.06f)
-    else -> RoundedCornerShape(size * 0.22f) // drawn in Task 2
+    FolderShape.PENTAGON -> PentagonShape
+    FolderShape.HEXAGON -> HexagonShape
+    FolderShape.OCTAGON -> OctagonShape
+    FolderShape.DIAMOND -> DiamondShape
+    FolderShape.STAR -> StarShape
+    FolderShape.SHIELD -> ShieldShape
+    FolderShape.CLOUD -> CloudShape
+    FolderShape.MATCH_ICONS -> matched ?: RoundedCornerShape(size * 0.22f)
+}
+
+/** The share of the icon's side a folder's previews are laid out in, so they stay inside narrow shapes. */
+fun FolderShape.previewArea(): Float = when (this) {
+    FolderShape.ROUNDED, FolderShape.SQUIRCLE, FolderShape.SQUARE -> 1f
+    FolderShape.CIRCLE -> 0.7f
+    FolderShape.PENTAGON -> 0.55f
+    FolderShape.HEXAGON -> 0.6f
+    FolderShape.OCTAGON -> 0.62f
+    FolderShape.DIAMOND -> 0.46f
+    FolderShape.STAR -> 0.32f
+    FolderShape.SHIELD -> 0.48f
+    FolderShape.CLOUD -> 0.4f
+    FolderShape.MATCH_ICONS -> 0.8f
 }
 
 /** Draws the folder background: effect behind, fill, effect inside (clipped to the shape), outline. Static: nothing animates. */
-fun Modifier.folderBackground(style: FolderStyle, size: Dp): Modifier {
-    val shape = style.shape.toShape(size)
+fun Modifier.folderBackground(style: FolderStyle, size: Dp, matched: Shape? = null): Modifier {
+    val shape = style.shape.toShape(size, matched)
     val lifted = if (style.effect == FolderEffect.SHADOW) shadow(6.dp, shape, clip = false) else this
     return lifted.drawBehind {
         val outline = shape.createOutline(this.size, layoutDirection, this)
