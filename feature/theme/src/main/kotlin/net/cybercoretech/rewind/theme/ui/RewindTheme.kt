@@ -44,7 +44,7 @@ data class RewindTokens(
     val accent: Color,
     val accentAlt: Color,
     val glow: Color,
-    /** Scrim and opacity for a pattern effect (Memphis shapes, confetti); null for every other effect. */
+    /** Scrim and opacity for a pattern effect (Memphis shapes, confetti, tape tracking, LCD pixels, starfield); null for the rest. */
     val pattern: PatternLayer? = null,
 )
 

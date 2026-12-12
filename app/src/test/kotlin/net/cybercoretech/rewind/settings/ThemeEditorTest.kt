@@ -190,5 +190,8 @@ class ThemeEditorTest {
         show()
         rule.onNodeWithTag("effect-memphis").performScrollTo().assertTextEquals("Memphis shapes")
         rule.onNodeWithTag("effect-confetti").performScrollTo().assertTextEquals("Confetti")
+        rule.onNodeWithTag("effect-tracking").performScrollTo().assertTextEquals("Tape tracking")
+        rule.onNodeWithTag("effect-lcd").performScrollTo().assertTextEquals("LCD pixels")
+        rule.onNodeWithTag("effect-starfield").performScrollTo().assertTextEquals("Starfield")
     }
 }

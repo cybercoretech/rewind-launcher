@@ -14,17 +14,39 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import net.cybercoretech.rewind.theme.SurfaceEffect
 
-/** The shapes the two pattern effects are made of: Memphis uses the first four, confetti the last three. */
-internal enum class ShapeKind { SQUIGGLE, TRIANGLE, DOT, HALF_RING, STRIP, SPECK, WEDGE }
+/**
+ * The shapes the pattern effects are made of: Memphis uses squiggles to half rings, confetti strips to wedges, tape
+ * tracking dashes and flecks, the starfield pixel stars and sparkles.
+ */
+internal enum class ShapeKind { SQUIGGLE, TRIANGLE, DOT, HALF_RING, STRIP, SPECK, WEDGE, DASH, FLECK, PIXEL_STAR, SPARKLE }
 
 /** One shape of a backdrop pattern, in pixels. [colour] indexes accent, accentAlt, glow. */
 internal data class PatternShape(val kind: ShapeKind, val centre: Offset, val radius: Float, val rotation: Float, val colour: Int)
 
-private class PatternSpec(val cellDp: Float, val seed: Int, val skipEvery: Int, val kinds: List<ShapeKind>, val radiusDp: ClosedFloatingPointRange<Float>)
+private class PatternSpec(
+    val cellDp: Float,
+    val seed: Int,
+    val skipEvery: Int,
+    val kinds: List<ShapeKind>,
+    val radiusDp: ClosedFloatingPointRange<Float>,
+    /** Pixel art stays axis-aligned. */
+    val rotates: Boolean = true,
+)
 
 private val MEMPHIS = PatternSpec(76f, 0x4d454d, 5, listOf(ShapeKind.SQUIGGLE, ShapeKind.TRIANGLE, ShapeKind.DOT, ShapeKind.HALF_RING), 13f..18f)
 private val CONFETTI = PatternSpec(26f, 0x434f4e, 4, listOf(ShapeKind.STRIP, ShapeKind.SPECK, ShapeKind.WEDGE), 3.5f..6f)
 
+/** One sparkle for every six pixel stars; the radius is the pixel star's side, a sparkle reaches twice as far. */
+private val STARFIELD = PatternSpec(
+    34f, 0x535446, 3, List(6) { ShapeKind.PIXEL_STAR } + ShapeKind.SPARKLE, 1.5f..4f, rotates = false,
+)
+
+private const val TRACK_SEED = 0x564853
+private const val TRACK_ROW_DP = 20f
+private const val TRACK_COLUMN_DP = 32f
+private const val TRACK_BAND_EVERY = 4
+private const val TRACK_GHOST_DP = 2f
+private const val LCD_PERIOD_DP = 6f
 /** Shapes keep inside the middle half of their cell, so no two ever touch. */
 private const val CELL_MARGIN = 0.25f
 
@@ -45,12 +67,14 @@ private fun unit(col: Int, row: Int, seed: Int, salt: Int) = (hash(col, row, see
  * on screen stays put. Empty for any other effect or an empty canvas.
  */
 internal fun patternShapes(style: SurfaceEffect, width: Float, height: Float, density: Float): List<PatternShape> {
+    if (width <= 0f || height <= 0f || density <= 0f) return emptyList()
     val spec = when (style) {
         SurfaceEffect.MEMPHIS -> MEMPHIS
         SurfaceEffect.CONFETTI -> CONFETTI
+        SurfaceEffect.STARFIELD -> STARFIELD
+        SurfaceEffect.TRACKING -> return trackingShapes(width, height, density)
         else -> return emptyList()
     }
-    if (width <= 0f || height <= 0f || density <= 0f) return emptyList()
     val cell = spec.cellDp * density
     val cols = (width / cell).toInt() + 1
     val rows = (height / cell).toInt() + 1
@@ -68,11 +92,67 @@ internal fun patternShapes(style: SurfaceEffect, width: Float, height: Float, de
             kind = spec.kinds[hash(col, row, spec.seed, 4) % spec.kinds.size],
             centre = centre,
             radius = r * density,
-            rotation = (hash(col, row, spec.seed, 5) % 24) * 15f,
+            rotation = if (spec.rotates) (hash(col, row, spec.seed, 5) % 24) * 15f else 0f,
             colour = hash(col, row, spec.seed, 6) % 3,
         )
     }
     return out
+}
+
+/**
+ * Tape tracking: 20 dp rows anchored at the top. One row in four is a band: a dash of 8–28 dp in most 32 dp columns,
+ * red or cyan, with a ghost of the other colour 2 dp to the right (drawn first, so the dash sits on top). Other rows get
+ * a rare short fleck of noise in the third colour. Like the grid patterns, a bigger canvas only adds marks.
+ */
+private fun trackingShapes(width: Float, height: Float, density: Float): List<PatternShape> {
+    val rowH = TRACK_ROW_DP * density
+    val colW = TRACK_COLUMN_DP * density
+    val cols = (width / colW).toInt() + 1
+    val rows = (height / rowH).toInt() + 1
+    val out = ArrayList<PatternShape>()
+    for (row in 0 until rows) {
+        val band = hash(0, row, TRACK_SEED, 7) % TRACK_BAND_EVERY == 0
+        val y = (row + 0.3f + 0.4f * unit(0, row, TRACK_SEED, 8)) * rowH
+        if (y >= height) continue
+        for (col in 0 until cols) {
+            val x = (col + 0.2f + 0.6f * unit(col, row, TRACK_SEED, 1)) * colW
+            if (x >= width) continue
+            if (band) {
+                if (hash(col, row, TRACK_SEED, 0) % 5 == 0) continue
+                val half = (4f + 10f * unit(col, row, TRACK_SEED, 3)) * density
+                val colour = hash(col, row, TRACK_SEED, 6) % 2
+                out += PatternShape(ShapeKind.DASH, Offset(x + TRACK_GHOST_DP * density, y), half, 0f, 1 - colour)
+                out += PatternShape(ShapeKind.DASH, Offset(x, y), half, 0f, colour)
+            } else if (hash(col, row, TRACK_SEED, 0) % 9 == 0) {
+                val half = (1f + 1.5f * unit(col, row, TRACK_SEED, 3)) * density
+                out += PatternShape(ShapeKind.FLECK, Offset(x, y), half, 0f, 2)
+            }
+        }
+    }
+    return out
+}
+
+/**
+ * The LCD grid: 1 dp lines every 6 dp both ways from the top-left, in [colour], laid down as one layer at [alpha] so
+ * crossings never get darker or lighter than a single line.
+ */
+internal fun DrawScope.drawLcdGrid(colour: Color, alpha: Float) {
+    if (alpha <= 0f || size.width <= 0f || size.height <= 0f || density <= 0f) return
+    val period = LCD_PERIOD_DP * density
+    val line = density
+    val canvas = drawContext.canvas
+    canvas.saveLayer(Rect(Offset.Zero, size), Paint().apply { this.alpha = alpha })
+    var x = 0f
+    while (x < size.width) {
+        drawRect(colour, Offset(x, 0f), Size(line, size.height))
+        x += period
+    }
+    var y = 0f
+    while (y < size.height) {
+        drawRect(colour, Offset(0f, y), Size(size.width, line))
+        y += period
+    }
+    canvas.restore()
 }
 
 /**
@@ -114,8 +194,26 @@ private fun DrawScope.drawShape(s: PatternShape, colour: Color) {
             }
             ShapeKind.SPECK -> drawCircle(colour, r * 0.5f, c)
             ShapeKind.WEDGE -> drawPath(triangle(c, r), colour)
+            ShapeKind.DASH -> drawRect(colour, Offset(c.x - r, c.y - 1.5f * density), Size(2 * r, 3f * density))
+            ShapeKind.FLECK -> drawRect(colour, Offset(c.x - r, c.y - 0.75f * density), Size(2 * r, 1.5f * density))
+            ShapeKind.PIXEL_STAR -> drawRect(colour, Offset(c.x - r / 2, c.y - r / 2), Size(r, r))
+            ShapeKind.SPARKLE -> drawPath(sparkle(c, r * 2f), colour)
         }
     }
+}
+
+/** A four-point star: long points up, down and to the sides, pinched to a quarter between them. */
+private fun sparkle(c: Offset, r: Float) = Path().apply {
+    val inner = r * 0.25f
+    moveTo(c.x, c.y - r)
+    lineTo(c.x + inner, c.y - inner)
+    lineTo(c.x + r, c.y)
+    lineTo(c.x + inner, c.y + inner)
+    lineTo(c.x, c.y + r)
+    lineTo(c.x - inner, c.y + inner)
+    lineTo(c.x - r, c.y)
+    lineTo(c.x - inner, c.y - inner)
+    close()
 }
 
 private fun triangle(c: Offset, r: Float) = Path().apply {
