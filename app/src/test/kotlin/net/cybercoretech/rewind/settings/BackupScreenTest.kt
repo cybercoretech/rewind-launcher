@@ -58,6 +58,18 @@ class BackupScreenTest {
         assertEquals(listOf("confirm"), calls)
     }
 
+    @Test fun summaryShowsThemesOfYours() {
+        show(picked = BackupRead.Ok(cfg, "t"), summary = BackupSummary("t", 3, 4, emptyList(), themes = 3))
+        rule.onNodeWithTag("backup-summary").assertTextContains("3 themes of yours", substring = true)
+    }
+
+    @Test fun noThemesLineWhenNone() {
+        show(picked = BackupRead.Ok(cfg, "t"), summary = BackupSummary("t", 3, 4, emptyList()))
+        val text = rule.onNodeWithTag("backup-summary").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text }
+        assertTrue(text, "themes of yours" !in text && "theme of yours" !in text)
+    }
+
     @Test fun refusalsShowTheirMessage() {
         show(picked = BackupRead.Newer)
         rule.onNodeWithTag("backup-message").assertTextContains("This backup was made by a newer Rewind. Update Rewind, then import it.")

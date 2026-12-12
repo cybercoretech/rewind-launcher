@@ -264,6 +264,7 @@
     <string name="backup_counting">Checking the backup…</string>
     <string name="backup_made">Made %1$s</string>
     <plurals name="backup_pages"><item quantity="one">%d page</item><item quantity="other">%d pages</item></plurals>
+    <plurals name="backup_themes"><item quantity="one">%d theme of yours</item><item quantity="other">%d themes of yours</item></plurals>
     <plurals name="backup_dock_apps"><item quantity="one">%d dock app</item><item quantity="other">%d dock apps</item></plurals>
     <plurals name="backup_missing"><item quantity="one">%1$d app isn\'t installed on this phone and will be left out: %2$s</item><item quantity="other">%1$d apps aren\'t installed on this phone and will be left out: %2$s</item></plurals>
     <string name="backup_replace">Replace my setup</string>

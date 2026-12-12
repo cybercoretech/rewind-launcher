@@ -246,3 +246,14 @@ S25 (RFGL93GWEPV), checked 2026-12-11 by adb script, config backed up and restor
 - [ ] Backup and restore: widgets show **Tap to set up again**, and a tap binds them again.
 - [ ] Uninstall a widget's app: **Widget unavailable** with Remove.
 - [ ] By hand: the feel of widgets on the home screen with a few real providers (owner).
+
+## My themes
+
+S25 (RFGL93GWEPV), by adb script with the config backed up and restored byte for byte:
+
+- [ ] Theme picker → Neon Grid ⋮ → **Duplicate**: the editor opens on "Neon Grid copy" with the real wallpaper behind the preview.
+- [ ] Change the accent, **Save**: the home screen restyles at once.
+- [ ] **Delete** the theme in use, then **Undo**: the theme and the home screen's look come back.
+- [ ] Backup → export, delete the theme, import: "1 theme of yours" in the summary, and the theme is back.
+- [ ] By hand: the editor's feel with TalkBack on (owner).
+

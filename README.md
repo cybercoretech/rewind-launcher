@@ -67,6 +67,20 @@ Grid pages for each pack are in `docs/screenshots/m2/` (API 36 emulator).
 
 Settings also has **Plain font** (system font in any pack) and **Reduce motion** (no cursor blink or other motion). The goldens for every pack and page type are in `app/src/test/screenshots/` and are checked by `PackScreenshotTest`.
 
+### 🖌️ My themes
+
+Tune a look of your own on the phone. In the theme picker, open a card's **⋮** menu (or long-press it) and pick **Duplicate**: a copy named "<name> copy" opens in the editor.
+
+- **Edit everything** with a live preview pinned at the top: the 8 colours, icon tile, border and glyph colours (through the colour chooser), display and body fonts (each written in its own font), icon frame, tile opacity, scanlines, backdrop effect, panels, page change, letter scroller, cursor and page indicator.
+- **Readable or not saved.** While text is hard to read, the preview still shows your colours, one line says what to fix, and **Save** stays off.
+- **Save uses the theme** at once. Your themes sit under **My themes** with **Edit**, **Duplicate**, **Rename** and **Delete** (with Undo); up to 20.
+- Built-in themes never change. Your themes live in the config, so **backups carry them**; one that a newer Rewind made, or that a later update finds hard to read, is kept and marked on its card instead of being dropped.
+
+<table>
+<tr><th>Editor</th><th>Picker</th></tr>
+<tr><td><img src="docs/screenshots/themes/theme-editor-neon.png" width="200" alt="Theme editor on a copy of Neon Grid"></td><td><img src="docs/screenshots/themes/theme-picker-mine.png" width="200" alt="Theme picker with My themes"></td></tr>
+</table>
+
 ## 🗄️ Drawer
 
 Swipe up on any page (or down, to start typing a search). The drawer is the pack's panel colour at 85 %, so the wallpaper shows through a little; a pack whose colours would make names hard to read over a bright or dark wallpaper is drawn more solid instead. The home page hides while the drawer is open.

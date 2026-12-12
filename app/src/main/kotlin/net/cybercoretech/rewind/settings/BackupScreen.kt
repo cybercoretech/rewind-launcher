@@ -156,6 +156,7 @@ private fun summaryText(s: BackupSummary?): String {
     s.created?.let { lines += stringResource(R.string.backup_made, it.replace('T', ' ')) }
     lines += pluralStringResource(R.plurals.backup_pages, s.pages, s.pages) + " · " +
         pluralStringResource(R.plurals.backup_dock_apps, s.dockApps, s.dockApps)
+    if (s.themes > 0) lines += pluralStringResource(R.plurals.backup_themes, s.themes, s.themes)
     if (s.missing.isNotEmpty()) {
         lines += pluralStringResource(R.plurals.backup_missing, s.missing.size, s.missing.size, s.missing.joinToString { it.packageName })
     }

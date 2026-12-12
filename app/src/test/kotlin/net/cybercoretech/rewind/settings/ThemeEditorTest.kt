@@ -128,4 +128,51 @@ class ThemeEditorTest {
             assertTrue("$tag is ${node.size.height}px", node.size.height >= 48)
         }
     }
+
+    @Test fun partialHexNeverReachesDraft() {
+        show()
+        rule.onNodeWithTag("colour-accent").performScrollTo().performClick()
+        rule.onNodeWithTag("cc-hex").performTextReplacement("#12")
+        rule.onNodeWithTag("cc-use").performScrollTo().performClick()
+        rule.waitForIdle()
+        // Use is refused for a half-typed colour: the chooser stays open, and Cancel leaves the draft as it was.
+        rule.onNodeWithTag("colour-chooser").assertExists()
+        rule.onNodeWithTag("cc-cancel").performScrollTo().performClick()
+        rule.onNodeWithTag("editor-save").performClick()
+        assertEquals(start, saved.single())
+    }
+
+    @Test fun nothingWrittenBeforeSave() {
+        show()
+        rule.onNodeWithTag("frame-circle").performScrollTo().performClick()
+        setColour("accent", "#ff2bd6")
+        rule.onNodeWithTag("scanlines-switch").performScrollTo().performClick()
+        assertTrue(saved.isEmpty())
+        assertEquals(0, closed)
+    }
+
+    @Test fun glyphStopsToggle2And3() {
+        show()
+        rule.onNodeWithTag("glyph-stops-3").performScrollTo().performClick()
+        rule.onNodeWithTag("colour-glyph2").assertDoesNotExist()
+        rule.onNodeWithTag("glyph-stops-3").performScrollTo().performClick()
+        rule.onNodeWithTag("colour-glyph2").assertExists()
+        rule.onNodeWithTag("editor-save").performClick()
+        assertEquals(listOf(start.icons.glyph[0], start.icons.glyph[1], start.palette.accentAlt), saved.single().icons.glyph)
+    }
+
+    @Test fun borderSwitchClearsAndRestores() {
+        show()
+        rule.onNodeWithTag("colour-border").assertDoesNotExist()
+        rule.onNodeWithTag("border-switch").performScrollTo().performClick()
+        rule.onNodeWithTag("colour-border").assertExists()
+        rule.onNodeWithTag("editor-save").performClick()
+        assertEquals(start.palette.accent, saved.single().icons.border)
+    }
+
+    @Test fun needsFixingThemeOpensWithProblemShown() {
+        show(start.copy(palette = start.palette.copy(text = "#000000")))
+        rule.onNodeWithText("Text is hard to read on this background").assertExists()
+        rule.onNodeWithTag("editor-save").assertIsNotEnabled()
+    }
 }
