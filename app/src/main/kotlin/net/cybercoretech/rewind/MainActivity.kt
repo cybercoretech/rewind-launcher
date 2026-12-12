@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind
 
+import kotlinx.coroutines.flow.combine
 import net.cybercoretech.rewind.widgets.host.pickableProviders
 import net.cybercoretech.rewind.widgets.host.WidgetBindCoordinator
 import net.cybercoretech.rewind.widgets.widgetAdder
@@ -164,11 +165,13 @@ class MainActivity : ComponentActivity() {
         // Host ids nothing uses any more (removed widgets, pages, a cancelled bind, a restore) are given back after
         // each change. Unknown ids (config not loaded, or unreadable) mean nothing is deleted.
         lifecycleScope.launch {
-            viewModel.state.map { it?.config }.distinctUntilChanged().collectLatest {
-                val inFlight = widgets.flow.inFlightId
-                val inUse = viewModel.widgetIdsInUse()
-                withContext(Dispatchers.Default) { runCatching { cleanupWidgets(widgets.host, inUse, inFlight) } }
-            }
+            // An Undo ending (its held ids released) counts as a change too.
+            combine(viewModel.state.map { it?.config }.distinctUntilChanged(), viewModel.heldWidgetIds) { c, held -> c to held }
+                .collectLatest {
+                    withContext(Dispatchers.Default) {
+                        runCatching { cleanupWidgets(widgets.host, viewModel::widgetIdsInUse) { widgets.flow.inFlightId } }
+                    }
+                }
         }
         // Pack fonts would otherwise load on the main thread the first time text uses them.
         lifecycleScope.launch(Dispatchers.Default) { preloadPackFonts(applicationContext) }
@@ -229,6 +232,7 @@ class MainActivity : ComponentActivity() {
                     },
                     widgetBusy = { widgetCoordinator.busy },
                     widgetMessages = widgetMessages,
+                    holdWidgetIds = viewModel::holdWidgetIds,
                 )
             }
             // The window shows the system wallpaper; HomeScreen puts a subtle scrim over it.

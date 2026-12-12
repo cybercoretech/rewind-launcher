@@ -292,6 +292,29 @@ class HomeViewModel(
         return true
     }
 
+    private val holds = mutableListOf<Set<Int>>()
+    private val _heldWidgetIds = MutableStateFlow<Set<Int>>(emptySet())
+
+    /** Ids held by an Undo still on offer (see [holdWidgetIds]); orphan cleanup runs again when it changes. */
+    val heldWidgetIds: StateFlow<Set<Int>> = _heldWidgetIds
+
+    /**
+     * Keeps [ids] in use while an Undo that would bring them back is on offer (Remove page, Change type).
+     * Returns the release; call it once the Undo is gone. Main thread.
+     */
+    fun holdWidgetIds(ids: Set<Int>): () -> Unit {
+        holds += ids
+        _heldWidgetIds.value = holds.flatten().toSet()
+        var released = false
+        return {
+            if (!released) {
+                released = true
+                holds.remove(ids)
+                _heldWidgetIds.value = holds.flatten().toSet()
+            }
+        }
+    }
+
     /** The widget host ids of the setup kept for [undoImport]: not orphans while it can come back. */
     @Volatile private var undoWidgetIds: Set<Int> = emptySet()
 
@@ -302,7 +325,7 @@ class HomeViewModel(
     fun widgetIdsInUse(): Set<Int>? {
         val config = _state.value?.config ?: return null
         if (!persist) return null
-        return config.allWidgetIds() + undoWidgetIds
+        return config.allWidgetIds() + undoWidgetIds + _heldWidgetIds.value
     }
 
     /** What [config] from a backup holds; an app counts as installed if the catalog lists it or the system has its package. */

@@ -394,6 +394,14 @@ class HomeViewModelTest {
         assertEquals(setOf(6), vm.widgetIdsInUse())
     }
 
+    @Test fun heldWidgetIdsStayInUseUntilReleased() = scope.runTest {
+        val vm = started()
+        val release = vm.holdWidgetIds(setOf(9))
+        assertEquals(setOf(9), vm.widgetIdsInUse())
+        release()
+        assertEquals(emptySet<Int>(), vm.widgetIdsInUse())
+    }
+
     @Test fun widgetIdsInUseUnknownWhenTheFileWasUnreadable() = scope.runTest {
         val file = File(tmp.root, "files/config.json")
         store.save(defaultConfig(listOf(sms)))

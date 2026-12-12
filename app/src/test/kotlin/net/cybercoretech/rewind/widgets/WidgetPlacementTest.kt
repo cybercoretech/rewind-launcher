@@ -122,25 +122,41 @@ class WidgetPlacementTest {
 
     @Test fun cleanupDeletesOrphans() {
         val host = FakeHostOps(allocated = mutableSetOf(3, 5))
-        assertEquals(listOf(3), cleanupWidgets(host, setOf(5), inFlight = null))
+        assertEquals(listOf(3), cleanupWidgets(host, inUse = { setOf(5) }, inFlight = { null }))
         assertEquals(setOf(5), host.allocatedIds())
     }
 
     @Test fun cleanupSkipsWhenIdsUnknown() {
         val host = FakeHostOps(allocated = mutableSetOf(3, 5))
-        assertTrue(cleanupWidgets(host, null, inFlight = null).isEmpty())
+        assertTrue(cleanupWidgets(host, inUse = { null }, inFlight = { null }).isEmpty())
     }
 
     @Test fun cleanupKeepsInFlight() {
         val host = FakeHostOps(allocated = mutableSetOf(3, 5))
-        assertEquals(listOf(5), cleanupWidgets(host, emptySet(), inFlight = 3))
+        assertEquals(listOf(5), cleanupWidgets(host, inUse = { emptySet() }, inFlight = { 3 }))
     }
 
     @Test fun removeReleasesId() {
         val host = FakeHostOps(allocated = mutableSetOf(7))
         val withWidget = config.addGridWidget("g", ref, 4, 2)!!
         val id = (withWidget.pages.first().content as GridContent).items.filterIsInstance<WidgetItem>().single().id
-        assertTrue(cleanupWidgets(host, withWidget.allWidgetIds(), null).isEmpty())
-        assertEquals(listOf(7), cleanupWidgets(host, withWidget.removeWidget("g", id).allWidgetIds(), null))
+        assertTrue(cleanupWidgets(host, { withWidget.allWidgetIds() }, { null }).isEmpty())
+        assertEquals(listOf(7), cleanupWidgets(host, { withWidget.removeWidget("g", id).allWidgetIds() }, { null }))
+    }
+
+    /**
+     * Review M1: a bind can start, or finish and be saved, while cleanup runs off the main thread. The host's ids
+     * are read first, then the bind in flight, then the config, so an id is never seen allocated but in neither.
+     */
+    @Test fun cleanupReadsTheHostBeforeTheBindAndTheConfig() {
+        val order = mutableListOf<String>()
+        val host = object : net.cybercoretech.rewind.widgets.host.WidgetHostOps {
+            override fun allocate() = 0
+            override fun delete(id: Int) { order += "delete $id" }
+            override fun allocatedIds(): Set<Int> { order += "host"; return setOf(4) }
+        }
+        // The bind of id 4 finishes and is saved between the in-flight read and the config read.
+        cleanupWidgets(host, inUse = { order += "config"; setOf(4) }, inFlight = { order += "bind"; null })
+        assertEquals(listOf("host", "bind", "config"), order)
     }
 }

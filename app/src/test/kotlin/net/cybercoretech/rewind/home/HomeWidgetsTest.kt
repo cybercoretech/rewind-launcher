@@ -24,6 +24,7 @@ import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.StripWidget
 import net.cybercoretech.rewind.model.WIDGET_UNBOUND
 import net.cybercoretech.rewind.model.WidgetRef
+import net.cybercoretech.rewind.model.allWidgetIds
 import net.cybercoretech.rewind.pages.HomeUiState
 import net.cybercoretech.rewind.widgets.PageSizeDp
 import net.cybercoretech.rewind.widgets.host.ProviderEntry
@@ -47,6 +48,8 @@ class HomeWidgetsTest {
     private val clock = ProviderEntry(ComponentName("com.clock", "com.clock.Big"), user, "Big clock", "Clock", 0, 180, 110)
     private val huge = ProviderEntry(ComponentName("com.clock", "com.clock.Huge"), user, "Huge clock", "Clock", 0, 5000, 5000)
     private val added = mutableListOf<Pair<ProviderEntry, WidgetTarget>>()
+    private var held = emptySet<Int>()
+    private val heldWhenApplied = mutableListOf<Set<Int>>()
     private var ui by mutableStateOf(state(RewindConfig(pages = listOf(Page("g", GridContent(items = emptyList()))), homePageId = "g")))
 
     private fun state(config: RewindConfig) = HomeUiState(config, entries.associateBy { it.key }, entries, notice = null)
@@ -57,7 +60,8 @@ class HomeWidgetsTest {
             HomeScreen(
                 ui = ui, previews = emptyMap(), icons = net.cybercoretech.rewind.pages.IconLoader.None,
                 actions = HomeActions(
-                    apply = { op -> ui = ui.copy(config = op(ui.config)) },
+                    apply = { op -> heldWhenApplied += held; ui = ui.copy(config = op(ui.config)) },
+                    holdWidgetIds = { ids -> held = held + ids; { held = held - ids } },
                     launch = { _, _ -> }, appInfo = {}, dismissNotice = {}, openPreview = {}, openWallpaperChooser = { true },
                     widgetProviders = { listOf(clock, huge) },
                     addWidget = { e, t, _: PageSizeDp -> added += e to t },
@@ -113,5 +117,20 @@ class HomeWidgetsTest {
         rule.onNodeWithTag("menu-remove").performClick()
         rule.waitForIdle()
         assertTrue(ui.config.pages.single().widgets.isEmpty())
+    }
+
+    /** Review I1: Undo after Remove page must find its widgets still bound, so their ids are held meanwhile. */
+    @Test fun removePageHoldsItsWidgetIdsUntilTheUndoIsGone() {
+        val w = StripWidget("s1", WidgetRef(5, clock.provider.flattenToString(), 0), 2)
+        show(RewindConfig(pages = listOf(Page("l", ListContent(listOf(phone)), widgets = listOf(w)), Page("g", GridContent(items = emptyList()))), homePageId = "l"))
+        rule.onNodeWithTag("header-time").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-remove").performClick()
+        rule.waitForIdle()
+        assertEquals("held before the page went", setOf(5), heldWhenApplied.single())
+        rule.onNodeWithText("Undo").performClick()
+        rule.waitForIdle()
+        assertEquals(setOf(5), ui.config.allWidgetIds())
+        assertTrue("released once the Undo is gone", held.isEmpty())
     }
 }

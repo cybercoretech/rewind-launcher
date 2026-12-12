@@ -16,7 +16,6 @@ import net.cybercoretech.rewind.widgets.host.ProviderEntry
 import net.cybercoretech.rewind.widgets.host.WidgetHostOps
 import net.cybercoretech.rewind.widgets.host.WidgetTarget
 import net.cybercoretech.rewind.widgets.host.cells
-import net.cybercoretech.rewind.widgets.host.deleteOrphans
 import kotlin.math.ceil
 
 /** The size of a home page in dp (the screen less the system bars and dock, roughly). */
@@ -77,9 +76,16 @@ fun widgetAdder(
 /**
  * Deletes host ids nothing uses. [inUse] null means the config isn't known (not loaded, or the file was unreadable):
  * then nothing is deleted, so widgets survive until the real config is back. Returns the deleted ids.
+ *
+ * Safe off the main thread while a bind runs: the host's ids are read first, then [inFlight], then [inUse]. A bind
+ * allocates before it is in flight and is saved before it stops being in flight, so no id it holds is missed.
  */
-fun cleanupWidgets(host: WidgetHostOps, inUse: Set<Int>?, inFlight: Int?): List<Int> =
-    if (inUse == null) emptyList() else deleteOrphans(host, inUse, setOfNotNull(inFlight))
+fun cleanupWidgets(host: WidgetHostOps, inUse: () -> Set<Int>?, inFlight: () -> Int?): List<Int> {
+    val allocated = host.allocatedIds()
+    val busy = inFlight()
+    val live = inUse() ?: return emptyList()
+    return allocated.filter { it !in live && it != busy }.onEach(host::delete)
+}
 
 /** The size options a provider reads (min = max: the cell is exactly this big), in dp. */
 // Vendored from Ghostdeck app/src/main/kotlin/net/cybercoretech/ghostdeck/widgets/host/AppWidgetRenderer.kt @ 9f5b23f (branch feat/m2-widgets).

@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.model.allWidgetIds
 import net.cybercoretech.rewind.widgets.host.WidgetTarget
 import net.cybercoretech.rewind.widgets.host.ProviderEntry
 import net.cybercoretech.rewind.widgets.placeWidget
@@ -197,6 +198,8 @@ class HomeActions(
     val widgetBusy: () -> Boolean = { false },
     /** Messages from the widget bind, shown in the snackbar. */
     val widgetMessages: Flow<String> = emptyFlow(),
+    /** Keeps widget ids from cleanup while an Undo could bring them back; returns the release. */
+    val holdWidgetIds: (Set<Int>) -> (() -> Unit) = { {} },
 )
 
 /**
@@ -731,12 +734,18 @@ private fun HomeContent(
                 onApply = actions.apply,
                 onUndoable = { change ->
                     val before = config
+                    // Its widgets stay bound while Undo is on offer, so Undo brings them back working.
+                    val release = actions.holdWidgetIds(before.allWidgetIds())
                     scope.launch {
-                        val result = snackbar.showSnackbar(
-                            if (change == PageChange.REMOVED) pageRemoved else pageChanged,
-                            actionLabel = undoLabel, duration = SnackbarDuration.Long,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) actions.apply { before }
+                        try {
+                            val result = snackbar.showSnackbar(
+                                if (change == PageChange.REMOVED) pageRemoved else pageChanged,
+                                actionLabel = undoLabel, duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) actions.apply { before }
+                        } finally {
+                            release()
+                        }
                     }
                 },
                 onAddApp = { pickerPageId = id },
