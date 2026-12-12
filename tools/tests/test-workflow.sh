@@ -41,9 +41,13 @@ for needle in (
 uploads = [st for st in steps if str(st.get("uses", "")).startswith("actions/upload-artifact")]
 if not any((u.get("with") or {}).get("name") == "rewind-debug" for u in uploads):
     problems.append("workflow must upload the artifact rewind-debug")
+# Robolectric fetches a ~200 MB Android jar per run; Maven Central refusing it fails every test task, so it is cached.
+caches = [st for st in steps if str(st.get("uses", "")).startswith("actions/cache")]
+if not any(".m2/repository/org/robolectric" in str((c.get("with") or {}).get("path", "")) for c in caches):
+    problems.append("workflow must cache ~/.m2/repository/org/robolectric")
 for p in problems:
     print("FAIL", p)
 if not problems:
-    print("ok   workflow triggers, concurrency, privacy gate steps and artifact")
+    print("ok   workflow triggers, concurrency, privacy gate steps, artifact and Robolectric cache")
 sys.exit(1 if problems else 0)
 PY
