@@ -70,6 +70,14 @@ export const themes = [
     description: "Pixel stars and sparkles in yellow, magenta and cyan on deep navy, with round button tiles.",
     image: "/screenshots/s25/arcade.png",
     accent: "#ffe14d"
+  },
+  {
+    slug: "y2k-chrome",
+    name: "Y2K Chrome",
+    tone: "Millennium gloss",
+    description: "Glossy bubbles and sparkles in ice blue, lilac and chrome grey, with dark tiles in a silver rim.",
+    image: "/screenshots/s25/y2k-chrome.png",
+    accent: "#7fe3ff"
   }
 ] as const;
 

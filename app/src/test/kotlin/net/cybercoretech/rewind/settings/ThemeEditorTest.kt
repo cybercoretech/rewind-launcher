@@ -193,5 +193,6 @@ class ThemeEditorTest {
         rule.onNodeWithTag("effect-tracking").performScrollTo().assertTextEquals("Tape tracking")
         rule.onNodeWithTag("effect-lcd").performScrollTo().assertTextEquals("LCD pixels")
         rule.onNodeWithTag("effect-starfield").performScrollTo().assertTextEquals("Starfield")
+        rule.onNodeWithTag("effect-bubbles").performScrollTo().assertTextEquals("Bubbles")
     }
 }

@@ -108,7 +108,7 @@ import { features, liveTourCards, product } from "../data/product";
       <div class="shell">
         <div class="section-heading section-heading-inline themes-heading">
           <div>
-            <p class="eyebrow">02 / NINE WAYS TO CHANGE THE FEEL</p>
+            <p class="eyebrow">02 / TEN WAYS TO CHANGE THE FEEL</p>
             <h2>Pick a mood. Keep your setup.</h2>
           </div>
           <a class="text-link" href={product.github}>See the source <span aria-hidden="true">↗</span></a>
@@ -117,7 +117,7 @@ import { features, liveTourCards, product } from "../data/product";
       <div class="theme-panel shell vhs-card">
         <span class="vhs-overlay" aria-hidden="true"></span>
         <div class="theme-panel-header">
-          <span>THEME SELECT // 9 PACKS</span>
+          <span>THEME SELECT // 10 PACKS</span>
           <span>STATUS: READY // VISUAL PREVIEW</span>
         </div>
         <div class="theme-showcase">
@@ -135,7 +135,7 @@ import { features, liveTourCards, product } from "../data/product";
           <div class="theme-list">
             {product.themes.map((theme, index) => (
               <a class={`theme-row ${theme.className}`} href={`/themes/${theme.className === "neon" ? "neon-grid" : theme.className}`}>
-                <span class="theme-index">0{index + 1}</span>
+                <span class="theme-index">{String(index + 1).padStart(2, "0")}</span>
                 <span><strong>{theme.name}</strong><small>{theme.tone}</small></span>
                 <span class="theme-swatch" aria-hidden="true"></span>
                 <span class="theme-row-arrow" aria-hidden="true">↗</span>

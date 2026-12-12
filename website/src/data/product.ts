@@ -18,7 +18,8 @@ export const product = {
     { name: "Mall Rat", tone: "90s confetti", className: "mall-rat" },
     { name: "VHS", tone: "Paused tape", className: "vhs" },
     { name: "LCD Pocket", tone: "Handheld LCD", className: "lcd-pocket" },
-    { name: "Arcade", tone: "Starfield", className: "arcade" }
+    { name: "Arcade", tone: "Starfield", className: "arcade" },
+    { name: "Y2K Chrome", tone: "Millennium gloss", className: "y2k-chrome" }
   ]
 } as const;
 

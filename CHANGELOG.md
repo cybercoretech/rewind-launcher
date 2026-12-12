@@ -5,6 +5,10 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### 💿 Y2K Chrome
+- A new theme: glossy bubbles and sparkles in ice blue, lilac and chrome grey on deep blue, with dark tiles in a silver rim and silver glowing panels.
+- Like the other drawn backdrops, it stays still and keeps app names readable over any wallpaper. The theme editor gets it as **Bubbles**.
+
 ### 📼 VHS, LCD Pocket and Arcade
 - Three new themes. **VHS:** a paused tape, with red and cyan tracking bands and a tape-counter page indicator. **LCD Pocket:** a backlit handheld LCD in olive and lime, with a fine pixel grid. **Arcade:** a starfield of pixel stars and sparkles on navy, with round button tiles.
 - Like Memphis and Mall Rat, each backdrop is drawn by Rewind, stays still and keeps app names readable over any wallpaper.
