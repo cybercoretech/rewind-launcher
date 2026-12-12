@@ -63,8 +63,8 @@ fun RewindConfig.setShowDock(id: String, show: Boolean): RewindConfig =
  */
 fun RewindConfig.convertPage(id: String, to: PageType): RewindConfig = editPage(id) { page ->
     when (val content = page.content) {
-        is ListContent -> if (to == PageType.GRID) page.copy(content = content.toGrid(gridColumns, gridRows)) else page
-        is GridContent -> if (to == PageType.LIST) page.copy(content = content.toList()) else page
+        is ListContent -> if (to == PageType.GRID) page.copy(content = content.toGrid(gridColumns, gridRows, page.widgets), widgets = emptyList()) else page
+        is GridContent -> if (to == PageType.LIST) page.copy(content = content.toList(), widgets = content.stripWidgets(stripHeightRange(gridRows))) else page
         ModulesContent -> page
     }
 }
@@ -125,19 +125,32 @@ private fun RewindConfig.editList(pageId: String, edit: (List<AppKey>) -> List<A
         if (out == list.favourites) page else page.copy(content = ListContent(out))
     }
 
-private fun ListContent.toGrid(columns: Int, rows: Int): GridContent {
+/**
+ * Strip [widgets] go first, full width and stacked from the top; a widget that doesn't fit (or would leave the apps
+ * no row) is dropped, and orphan cleanup releases its id. The apps then fill 2x2 cells below them.
+ */
+private fun ListContent.toGrid(columns: Int, rows: Int, widgets: List<StripWidget> = emptyList()): GridContent {
     val base = GridContent(columns, rows, emptyList())
-    val capacity = base.columns * base.rows
     val keys = favourites.distinct()
-    fun cellAt(i: Int) = Cell(i % base.columns * 2, i / base.columns * 2)
-    val items: List<GridItem> = if (keys.size <= capacity) {
+    val limit = base.rows * 2 - if (keys.isEmpty()) 0 else 2
+    var top = 0
+    val placed = widgets.mapNotNull { w ->
+        if (top + w.height > limit) null else WidgetItem(w.id, Cell(0, top, base.columns * 2, w.height), w.widget).also { top += w.height }
+    }
+    val capacity = base.columns * ((base.rows * 2 - top) / 2)
+    fun cellAt(i: Int) = Cell(i % base.columns * 2, top + i / base.columns * 2)
+    val apps: List<GridItem> = if (keys.size <= capacity) {
         keys.mapIndexed { i, k -> AppItem(ItemIds.new(), cellAt(i), k) }
     } else {
         keys.take(capacity - 1).mapIndexed { i, k -> AppItem(ItemIds.new(), cellAt(i), k) } +
             FolderItem(ItemIds.new(), cellAt(capacity - 1), OVERFLOW_FOLDER, keys.drop(capacity - 1))
     }
-    return base.copy(items = items)
+    return base.copy(items = placed + apps)
 }
+
+/** A grid's widgets as strip widgets, in reading order, each as tall as its cell (kept in [heights]). */
+private fun GridContent.stripWidgets(heights: IntRange): List<StripWidget> =
+    items.filterIsInstance<WidgetItem>().sortedWith(compareBy({ it.cell.y }, { it.cell.x })).map { StripWidget(it.id, it.widget, it.cell.h.coerceIn(heights)) }
 
 private fun GridContent.toList(): ListContent = ListContent(
     items.sortedWith(compareBy({ it.cell.y }, { it.cell.x }))
