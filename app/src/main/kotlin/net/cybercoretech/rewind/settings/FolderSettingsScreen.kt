@@ -21,6 +21,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +57,10 @@ import net.cybercoretech.rewind.theme.ui.folders.LocalFolderLook
 private val SHAPES = listOf(
     FolderShape.ROUNDED to R.string.folders_shape_rounded, FolderShape.CIRCLE to R.string.folders_shape_circle,
     FolderShape.SQUIRCLE to R.string.folders_shape_squircle, FolderShape.SQUARE to R.string.folders_shape_square,
+    FolderShape.PENTAGON to R.string.folders_shape_pentagon, FolderShape.HEXAGON to R.string.folders_shape_hexagon,
+    FolderShape.OCTAGON to R.string.folders_shape_octagon, FolderShape.DIAMOND to R.string.folders_shape_diamond,
+    FolderShape.STAR to R.string.folders_shape_star, FolderShape.SHIELD to R.string.folders_shape_shield,
+    FolderShape.CLOUD to R.string.folders_shape_cloud, FolderShape.MATCH_ICONS to R.string.folders_shape_match_icons,
 )
 private val OPACITY_LABELS = mapOf(
     12 to R.string.folders_opacity_12, 0 to R.string.folders_opacity_0, 30 to R.string.folders_opacity_30,
@@ -75,8 +84,10 @@ fun FolderSettingsScreen(
 ) {
     BackHandler(onBack = onClose)
     val text = RewindTheme.current.tokens.surfaceText
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    Box(modifier.fillMaxSize()) {
     Column(
-        modifier.fillMaxSize().testTag("folder-settings").background(RewindTheme.current.tokens.surface)
+        Modifier.fillMaxSize().testTag("folder-settings").background(RewindTheme.current.tokens.surface)
             .pointerInput(Unit) { detectTapGestures { } }
             .statusBarsPadding().navigationBarsPadding()
             .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
@@ -110,6 +121,8 @@ fun FolderSettingsScreen(
                 BADGE_COLORS.forEachIndexed { i, hex ->
                     Swatch(COLOR_NAMES[i], hex, look.customColor.equals(hex, ignoreCase = true), tag = "folders-swatch-$i") { onApply { it.copy(customColor = hex) } }
                 }
+                val other = BADGE_COLORS.none { it.equals(look.customColor, ignoreCase = true) }
+                MoreSwatch(look.customColor.takeIf { other }, other, "folders-swatch-more") { choosing = true }
             }
         }
         Group(R.string.folders_opacity) {
@@ -130,6 +143,8 @@ fun FolderSettingsScreen(
             listOf(
                 FolderPreview.GRID_2 to (R.string.folders_preview_grid2 to "grid2"), FolderPreview.GRID_3 to (R.string.folders_preview_grid3 to "grid3"),
                 FolderPreview.STACK to (R.string.folders_preview_stack to "stack"), FolderPreview.FIRST to (R.string.folders_preview_first to "first"),
+                FolderPreview.FAN to (R.string.folders_preview_fan to "fan"), FolderPreview.LINE to (R.string.folders_preview_line to "line"),
+                FolderPreview.RING to (R.string.folders_preview_ring to "ring"), FolderPreview.CASCADE to (R.string.folders_preview_cascade to "cascade"),
             ).forEach { (v, p) -> Choice(p.first, "folders-preview-${p.second}", look.preview == v) { onApply { it.copy(preview = v) } } }
         }
         Group(R.string.folders_open) {
@@ -149,6 +164,17 @@ fun FolderSettingsScreen(
             // The row is the control; the switch only shows its state.
             Switch(checked = look.blur && blurSupported, onCheckedChange = null, enabled = blurSupported)
         }
+    }
+    if (choosing) {
+        ColourChooserSheet(
+            initial = look.customColor,
+            preview = { hex ->
+                CompositionLocalProvider(LocalFolderLook provides look.copy(color = FolderColor.CUSTOM, customColor = hex)) { FolderLookPreview(apps.take(9), icons) }
+            },
+            onUse = { hex -> onApply { it.copy(color = FolderColor.CUSTOM, customColor = hex) }; choosing = false },
+            onClose = { choosing = false },
+        )
+    }
     }
 }
 

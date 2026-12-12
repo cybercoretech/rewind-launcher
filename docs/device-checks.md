@@ -220,3 +220,13 @@ S25 (RFGL93GWEPV), checked 2026-12-11 by adb script, each move undone and the co
 - [ ] Full-screen folder: dragging to a side edge leaves the folder and flips.
 - [ ] Favourites full: the drop snaps back with "Favourites are full".
 - [ ] TalkBack: **Move to page N** on a folder app moves it and offers Undo.
+
+## Folder shapes, previews and colours
+
+To check on the S25 (RFGL93GWEPV) by adb script, with the config backed up and restored:
+
+- [ ] Each new shape and preview in Settings → Folders shows on the home grid as in `docs/screenshots/folders/`.
+- [ ] Match icons follows the theme's frame under the Rewind style, and the phone's icon shape under the System style.
+- [ ] More colours: a palette tap and **Use** colour every folder; a single folder's colour from Folder options shows on the "More colours" row when reopened.
+- [ ] By hand: dragging in the colour square and on the hue bar (owner).
+- [ ] TalkBack: the hue bar moves with volume or swipe gestures, and palette cells read their colour.

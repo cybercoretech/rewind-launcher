@@ -101,14 +101,22 @@ Hold an app for **Rename** (that tile only; **Reset name** puts the app's own na
 
 **Settings → Folders** dresses every folder, with a live preview on top:
 
-- 🔷 **Shape:** Rounded, Circle, Squircle or Square.
-- 🌈 **Colour and opacity:** match the theme or pick a custom colour; Light 12%, Clear, Medium 30%, Strong 60% or Solid.
+- 🔷 **Shape:** Rounded, Circle, Squircle, Square, Pentagon, Hexagon, Octagon, Diamond, Star, Shield or Cloud, or **Match icons**: the shape your app icons are drawn in (the theme's frame, or your phone's icon shape with the System style).
+- 🌈 **Colour and opacity:** match the theme or pick a custom colour from the swatches or **More colours**: a 32-colour palette, or a colour square with a hue bar and a hex field; Light 12%, Clear, Medium 30%, Strong 60% or Solid.
 - ✏️ **Outline:** none, thin or thick.
 - ✨ **Effect:** Glow, Scanlines, Shadow or Bevel.
-- 🔍 **Preview:** 2×2 grid, 3×3 grid, Stack or First app.
+- 🔍 **Preview:** 2×2 grid, 3×3 grid, Stack, First app, Fan, Line, Ring or Cascade.
 - 📂 **Open as:** a popup or full screen, with **Blur behind open folder** on Android 12+.
 
 <p align="center"><img src="docs/screenshots/folders/folder-looks.png" width="480" alt="Eight folder looks in the Neon Grid theme"></p>
+
+<p align="center">
+  <img src="docs/screenshots/folders/folder-shapes.png" width="300" alt="All twelve folder shapes with a glow">
+  <img src="docs/screenshots/folders/folder-previews.png" width="300" alt="All eight folder previews, and Fan on a star">
+  <img src="docs/screenshots/folders/colour-chooser-palette.png" width="200" alt="The colour chooser's palette tab">
+</p>
+
+A single folder's **Folder options** offer the same shapes and **More colours**.
 
 **Per-folder options:** long-press a folder → **Folder options** to set one folder apart:
 

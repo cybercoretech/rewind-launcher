@@ -87,17 +87,20 @@ class FolderLookScreenshotTest {
         Settings.Global.putFloat(ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
     }
 
-    @Test fun folderLooks() {
-        val pack = when (val load = PackCatalog { File("../feature/theme/src/main/assets/$it").readText() }.load("neon-grid")) {
-            is PackLoad.Ok -> load.pack
-            else -> error("neon-grid did not load: $load")
-        }
+    private fun neonGrid() = when (val load = PackCatalog { File("../feature/theme/src/main/assets/$it").readText() }.load("neon-grid")) {
+        is PackLoad.Ok -> load.pack
+        else -> error("neon-grid did not load: $load")
+    }
+
+    /** [shown] folders, four to a row, in the Neon Grid pack, captured to [file]. */
+    private fun capture(shown: List<FolderLook>, file: String) {
+        val pack = neonGrid()
         rule.setContent {
             RewindTheme(pack, plainFont = false, reducedMotion = true) {
                 ProvideTextStyle(LocalTextStyle.current.merge(TextStyle(fontFamily = RewindTheme.current.body))) {
                     Box(Modifier.fillMaxSize().packBackdrop(RewindTheme.current)) {
                         Column(Modifier.fillMaxSize().padding(vertical = 24.dp), verticalArrangement = Arrangement.SpaceEvenly) {
-                            looks.chunked(4).forEach { row ->
+                            shown.chunked(4).forEach { row ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                     row.forEach { look ->
                                         CompositionLocalProvider(LocalFolderLook provides look) { FolderLookPreview(apps, icons) }
@@ -110,6 +113,22 @@ class FolderLookScreenshotTest {
             }
         }
         repeat(4) { Thread.sleep(50); rule.waitForIdle() }
-        rule.onRoot().captureRoboImage("src/test/screenshots/folder-looks.png", roborazziOptions = RoborazziOptions(compareOptions = CompareOptions(changeThreshold = 0.01F)))
+        rule.onRoot().captureRoboImage("src/test/screenshots/$file", roborazziOptions = RoborazziOptions(compareOptions = CompareOptions(changeThreshold = 0.01F)))
     }
+
+    @Test fun folderLooks() = capture(looks, "folder-looks.png")
+
+    /** Every shape with a glow and a thin outline, so the edge shows. */
+    @Test @Config(qualifiers = "w411dp-h560dp-xxhdpi")
+    fun allShapes() = capture(
+        FolderShape.entries.map { FolderLook(shape = it, effect = FolderEffect.GLOW, outline = FolderOutline.THIN, opacity = 30) },
+        "folder-shapes.png",
+    )
+
+    /** Every preview on Rounded, then Fan on a Star. */
+    @Test @Config(qualifiers = "w411dp-h560dp-xxhdpi")
+    fun allPreviews() = capture(
+        FolderPreview.entries.map { FolderLook(preview = it, opacity = 30) } + FolderLook(preview = FolderPreview.FAN, shape = FolderShape.STAR, opacity = 30),
+        "folder-previews.png",
+    )
 }

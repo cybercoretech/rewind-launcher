@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import net.cybercoretech.rewind.model.BADGE_COLORS
 import net.cybercoretech.rewind.model.BadgeContent
 import net.cybercoretech.rewind.model.BadgeLook
 import net.cybercoretech.rewind.model.BadgeSettings
@@ -81,7 +82,7 @@ class BadgeSettingsScreenTest {
         show()
         none("badges-color-"); none("badges-shape-")
         click("badges-look-custom")
-        tagged("badges-color-").assertCountEquals(6)
+        tagged("badges-color-").assertCountEquals(BADGE_COLORS.size)
         tagged("badges-shape-").assertCountEquals(4)
     }
 

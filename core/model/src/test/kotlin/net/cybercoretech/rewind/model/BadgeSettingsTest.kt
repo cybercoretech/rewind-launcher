@@ -51,6 +51,6 @@ class BadgeSettingsTest {
         assertEquals(BadgeType.BUBBLE, d.type)
         assertEquals(BadgeSize.MEDIUM, d.size)
         assertEquals(Corner.TOP_RIGHT, d.corner)
-        assertEquals(listOf("#ff4fb8", "#5ee0ff", "#39ff6a", "#ffcc00", "#ff3b30", "#ffffff"), BADGE_COLORS)
+        assertEquals(listOf("#ff4fb8", "#5ee0ff", "#9b5cff", "#39ff6a", "#ffcc00", "#ff3b30", "#ffffff"), BADGE_COLORS)
     }
 }

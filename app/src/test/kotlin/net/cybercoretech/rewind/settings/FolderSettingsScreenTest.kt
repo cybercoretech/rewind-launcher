@@ -72,6 +72,33 @@ class FolderSettingsScreenTest {
         click("folders-outline-thick"); assertEquals(net.cybercoretech.rewind.model.FolderOutline.THICK, look.outline)
     }
 
+    @Test fun everyShapeIsOffered() {
+        show()
+        for (s in FolderShape.entries) rule.onNodeWithTag("folders-shape-${s.name.lowercase()}").performScrollTo().assertExists()
+        click("folders-shape-star"); assertEquals(FolderShape.STAR, look.shape)
+        click("folders-shape-match_icons"); assertEquals(FolderShape.MATCH_ICONS, look.shape)
+    }
+
+    @Test fun everyPreviewIsOffered() {
+        show()
+        val tags = mapOf(
+            FolderPreview.GRID_2 to "grid2", FolderPreview.GRID_3 to "grid3", FolderPreview.STACK to "stack", FolderPreview.FIRST to "first",
+            FolderPreview.FAN to "fan", FolderPreview.LINE to "line", FolderPreview.RING to "ring", FolderPreview.CASCADE to "cascade",
+        )
+        assertEquals(FolderPreview.entries.toSet(), tags.keys)
+        for ((v, t) in tags) { click("folders-preview-$t"); assertEquals(v, look.preview) }
+    }
+
+    @Test fun plusSwatchOpensChooserAndSaves() {
+        show()
+        click("folders-color-custom")
+        click("folders-swatch-more")
+        click("cc-cell-0")
+        click("cc-use")
+        assertEquals(net.cybercoretech.rewind.model.FOLDER_PALETTE[0], look.customColor)
+        rule.onAllNodesWithTag("cc-use").assertCountEquals(0)
+    }
+
     @Test fun customShowsSwatches() {
         show()
         click("folders-color-custom"); assertEquals(FolderColor.CUSTOM, look.color)
