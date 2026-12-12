@@ -5,6 +5,11 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### 🕹️ Memphis and Mall Rat
+- Two new themes. **Memphis:** 80s squiggles, triangles, dots and half rings over near-black, with cream panels. **Mall Rat:** 90s confetti on deep purple, with teal glowing panels.
+- Their patterns are drawn by Rewind, stay still and never reshuffle, and are only as strong as app names allow over any wallpaper.
+- The theme editor gets both as backdrop effects: **Memphis shapes** and **Confetti**.
+
 ### 🖌️ My themes
 - **Duplicate** any theme from its card's menu in the theme picker, then edit every part of it with a live preview: colours, fonts, icon frame and tiles, backdrop, panels, motion and page indicator.
 - Save is blocked while text would be hard to read; the preview keeps showing your colours and one line says what to fix.
