@@ -22,7 +22,7 @@ class HomeContrastTest {
 
     @Test fun everyPackIsValidWithAScrimAtOrAboveTheFloor() {
         val packs = catalog.all()
-        assertEquals(listOf("plain", "phosphor", "neon-grid", "beveled"), packs.map { it.id })
+        assertEquals(listOf("plain", "phosphor", "neon-grid", "beveled", "memphis", "mall-rat"), packs.map { it.id })
         for (pack in packs) {
             assertNull("${pack.id}: ${pack.validationError()}", pack.validationError())
             assertTrue("${pack.id} scrim ${pack.scrimAlpha()}", pack.scrimAlpha() >= 0.6f)

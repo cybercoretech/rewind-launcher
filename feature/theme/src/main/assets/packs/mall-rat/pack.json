@@ -4,7 +4,7 @@
   "name": "Mall Rat",
   "palette": {
     "background": "#1d0f33",
-    "surface": "#0b4f4c",
+    "surface": "#083f3d",
     "surfaceText": "#ffffff",
     "text": "#ffffff",
     "textMuted": "#e3d4ff",
@@ -15,7 +15,7 @@
   "fonts": { "display": "silkscreen", "body": "system" },
   "icons": {
     "frame": "squircle",
-    "tile": "#0b4f4c",
+    "tile": "#083f3d",
     "tileAlpha": 0.9,
     "glyph": ["#ffffff", "#ffe066"],
     "scanlines": false
