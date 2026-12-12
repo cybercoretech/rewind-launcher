@@ -142,6 +142,15 @@
     <string name="folders_preview_line">Line</string>
     <string name="folders_preview_ring">Ring</string>
     <string name="folders_preview_cascade">Cascade</string>
+    <string name="colour_more">More colours</string>
+    <string name="colour_chooser_title">Pick a colour</string>
+    <string name="colour_chooser_palette">Palette</string>
+    <string name="colour_chooser_square">Square</string>
+    <string name="colour_chooser_hue">Hue</string>
+    <string name="colour_chooser_hex">Hex colour</string>
+    <string name="colour_chooser_invalid">Type a colour like #9b5cff</string>
+    <string name="colour_chooser_use">Use</string>
+    <string name="colour_chooser_cancel">Cancel</string>
     <string name="folders_open">Open as</string>
     <string name="folders_open_popup">Popup</string>
     <string name="folders_open_full">Full screen</string>

@@ -89,6 +89,16 @@ class FolderSettingsScreenTest {
         for ((v, t) in tags) { click("folders-preview-$t"); assertEquals(v, look.preview) }
     }
 
+    @Test fun plusSwatchOpensChooserAndSaves() {
+        show()
+        click("folders-color-custom")
+        click("folders-swatch-more")
+        click("cc-cell-0")
+        click("cc-use")
+        assertEquals(net.cybercoretech.rewind.model.FOLDER_PALETTE[0], look.customColor)
+        rule.onAllNodesWithTag("cc-use").assertCountEquals(0)
+    }
+
     @Test fun customShowsSwatches() {
         show()
         click("folders-color-custom"); assertEquals(FolderColor.CUSTOM, look.color)

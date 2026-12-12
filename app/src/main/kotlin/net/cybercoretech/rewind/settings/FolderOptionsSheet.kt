@@ -20,6 +20,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import net.cybercoretech.rewind.model.isHexColor
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -68,8 +74,10 @@ fun FolderOptionsSheet(
     BackHandler(onBack = onClose)
     val o = folder.options
     val text = RewindTheme.current.tokens.surfaceText
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    Box(modifier.fillMaxSize()) {
     Column(
-        modifier.fillMaxSize().testTag("folder-options").background(RewindTheme.current.tokens.surface)
+        Modifier.fillMaxSize().testTag("folder-options").background(RewindTheme.current.tokens.surface)
             .pointerInput(Unit) { detectTapGestures { } }
             .statusBarsPadding().navigationBarsPadding()
             .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
@@ -103,11 +111,22 @@ fun FolderOptionsSheet(
             BADGE_COLORS.forEachIndexed { i, hex ->
                 Swatch(COLOR_NAMES[i], hex, o.color.equals(hex, ignoreCase = true), tag = "fo-swatch-$i") { onChange(o.copy(color = hex)) }
             }
+            val other = o.color != null && o.color != FOLDER_COLOR_THEME && BADGE_COLORS.none { it.equals(o.color, ignoreCase = true) }
+            MoreSwatch(o.color.takeIf { other }, other, "fo-swatch-more") { choosing = true }
         }
         Section(R.string.folder_options_behaviour)
         Toggle(R.string.folder_options_cover, R.string.folder_options_cover_hint, "fo-cover", o.cover) { onChange(o.copy(cover = it)) }
         Toggle(R.string.folder_options_sort, R.string.folder_options_sort_hint, "fo-sort", o.sortAz) { onChange(o.copy(sortAz = it)) }
         Toggle(R.string.folder_options_hide_label, null, "fo-hide-label", o.hideLabel) { onChange(o.copy(hideLabel = it)) }
+    }
+    if (choosing) {
+        ColourChooserSheet(
+            initial = o.color?.takeIf { isHexColor(it) } ?: BADGE_COLORS[1],
+            preview = { hex -> FolderOptionsPreview(folder.copy(options = o.copy(color = hex)), apps, icons) },
+            onUse = { hex -> onChange(o.copy(color = hex)); choosing = false },
+            onClose = { choosing = false },
+        )
+    }
     }
 }
 

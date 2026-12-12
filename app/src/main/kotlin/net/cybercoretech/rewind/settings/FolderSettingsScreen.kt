@@ -21,6 +21,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,8 +84,10 @@ fun FolderSettingsScreen(
 ) {
     BackHandler(onBack = onClose)
     val text = RewindTheme.current.tokens.surfaceText
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    Box(modifier.fillMaxSize()) {
     Column(
-        modifier.fillMaxSize().testTag("folder-settings").background(RewindTheme.current.tokens.surface)
+        Modifier.fillMaxSize().testTag("folder-settings").background(RewindTheme.current.tokens.surface)
             .pointerInput(Unit) { detectTapGestures { } }
             .statusBarsPadding().navigationBarsPadding()
             .verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
@@ -114,6 +121,8 @@ fun FolderSettingsScreen(
                 BADGE_COLORS.forEachIndexed { i, hex ->
                     Swatch(COLOR_NAMES[i], hex, look.customColor.equals(hex, ignoreCase = true), tag = "folders-swatch-$i") { onApply { it.copy(customColor = hex) } }
                 }
+                val other = BADGE_COLORS.none { it.equals(look.customColor, ignoreCase = true) }
+                MoreSwatch(look.customColor.takeIf { other }, other, "folders-swatch-more") { choosing = true }
             }
         }
         Group(R.string.folders_opacity) {
@@ -155,6 +164,17 @@ fun FolderSettingsScreen(
             // The row is the control; the switch only shows its state.
             Switch(checked = look.blur && blurSupported, onCheckedChange = null, enabled = blurSupported)
         }
+    }
+    if (choosing) {
+        ColourChooserSheet(
+            initial = look.customColor,
+            preview = { hex ->
+                CompositionLocalProvider(LocalFolderLook provides look.copy(color = FolderColor.CUSTOM, customColor = hex)) { FolderLookPreview(apps.take(9), icons) }
+            },
+            onUse = { hex -> onApply { it.copy(color = FolderColor.CUSTOM, customColor = hex) }; choosing = false },
+            onClose = { choosing = false },
+        )
+    }
     }
 }
 

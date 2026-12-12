@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
@@ -62,6 +63,12 @@ class FolderOptionsSheetTest {
         show()
         for (s in FolderShape.entries) rule.onNodeWithTag("fo-shape-${s.name.lowercase()}").performScrollTo().assertExists()
         click("fo-shape-hexagon"); assertEquals(FolderShape.HEXAGON, folder.options.shape)
+    }
+
+    @Test fun plusSwatchShowsNonSwatchColour() {
+        show(FolderOptions(color = "#123abc"))
+        rule.onNodeWithTag("fo-swatch-more").performScrollTo().assertIsSelected()
+        for (i in BADGE_COLORS.indices) rule.onNodeWithTag("fo-swatch-$i").performScrollTo().assertIsNotSelected()
     }
 
     @Test fun shapeAndColourChoices() {
