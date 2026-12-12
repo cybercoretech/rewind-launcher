@@ -417,7 +417,9 @@ private fun HomeContent(
     /** A move across pages or out of a folder: one change, with an Undo that restores the layout before it. */
     fun moveWithUndo(source: DragSource, target: DropTarget) {
         if (lockedNow) return
-        val before = config
+        // The latest config, not this composition's: the drag hands back a callback that may be from an earlier
+        // composition, and an old snapshot would refuse the move or make Undo take back later changes.
+        val before = latestConfig
         if (before.dropItem(source, target) == null) return
         actions.apply { it.dropItem(source, target) ?: it }
         // Only the latest move offers Undo: an older one's snapshot would take later moves back with it.
@@ -449,6 +451,7 @@ private fun HomeContent(
         }
     }
     fun moveToPage(source: DragSource, pageId: String) {
+        val config = latestConfig
         val target = config.firstFreeTarget(pageId, source)
         if (target != null) return moveWithUndo(source, target)
         val key = (config.dragged(source) as? AppItem)?.key
