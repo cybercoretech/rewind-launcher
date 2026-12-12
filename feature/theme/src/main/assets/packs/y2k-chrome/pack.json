@@ -15,10 +15,10 @@
   "fonts": { "display": "exo-2", "body": "system" },
   "icons": {
     "frame": "squircle",
-    "tile": "#c9d3df",
-    "tileAlpha": 1.0,
-    "border": "#0c1a2e",
-    "glyph": ["#0c1a2e", "#3a5f8f"],
+    "tile": "#1d2b44",
+    "tileAlpha": 0.9,
+    "border": "#c9d3df",
+    "glyph": ["#e8f0f8", "#7fe3ff"],
     "scanlines": false
   },
   "surface": { "effect": "bubbles", "panel": "glow" },
