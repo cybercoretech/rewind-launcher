@@ -26,7 +26,7 @@ fun PageSizeDp.cellDp(columns: Int, rows: Int): Pair<Float, Float> = width / col
 /**
  * The config with [ref] placed for [target]: setting one up again swaps the ref of that item (null if the item is
  * gone); a Grid page takes it at the provider's minimum size in cells, at the first free spot (null when none fits);
- * a List or Modules page appends it to its strip at the provider's minimum height.
+ * a List or Modules page appends it to its strip at the provider's minimum height, rounded up to whole cells.
  */
 fun RewindConfig.placeWidget(ref: WidgetRef, entry: ProviderEntry, target: WidgetTarget, page: PageSizeDp): RewindConfig? {
     target.rebindItemId?.let { item ->
@@ -42,7 +42,9 @@ fun RewindConfig.placeWidget(ref: WidgetRef, entry: ProviderEntry, target: Widge
         }
         else -> {
             val half = page.height / (gridRows * 2)
-            addStripWidget(target.pageId, ref, ceil(entry.minHeightDp / half).toInt().coerceAtLeast(2))
+            // Whole cells (an even number of half-cells), as the resize sheet steps in cells.
+            val halves = ceil(entry.minHeightDp / half).toInt()
+            addStripWidget(target.pageId, ref, ((halves + 1) / 2 * 2).coerceAtLeast(2))
         }
     }
 }

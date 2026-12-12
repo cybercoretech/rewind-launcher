@@ -62,9 +62,9 @@ class WidgetPlacementTest {
     }
 
     @Test fun addToModulesAppendsToStrip() {
-        // 200 / 66.7 = 3 half-cells: strips take the minimum height itself, not whole cells.
+        // 200 / 66.7 = 3 half-cells, rounded up to whole cells (the resize sheet steps in cells): 4.
         val out = config.placeWidget(ref, entry.copy(minHeightDp = 200), WidgetTarget("m", null), page)!!
-        assertEquals(listOf(3), out.pages[2].widgets.map { it.height })
+        assertEquals(listOf(4), out.pages[2].widgets.map { it.height })
     }
 
     @Test fun noRoomOnGridIsNull() {

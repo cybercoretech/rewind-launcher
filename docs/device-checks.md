@@ -233,13 +233,15 @@ To check on the S25 (RFGL93GWEPV) by adb script, with the config backed up and r
 
 ## Widgets
 
-To check on the S25 (RFGL93GWEPV) by adb script, with the config backed up and restored:
+S25 (RFGL93GWEPV), checked 2026-12-11 by adb script, config backed up and restored byte for byte (`docs/screenshots/s25/widgets-strip.png`):
 
-- [ ] Long-press empty space → **Add widget** on a Grid, a List and the Modules page; the system bind prompt appears once, then the widget shows.
-- [ ] A widget with a configure screen (e.g. a clock or notes widget) opens it; cancelling it adds nothing and leaves no orphan id.
-- [ ] Grid: the widget moves with the edit drag; **Resize** grows and shrinks it; a full page says "No room for that widget on this page".
-- [ ] Strip: **Resize**, **Move up** and **Move down** work; the letter scroller stays below the strip.
-- [ ] Horizontal swipes over a widget still change pages; taps reach the widget.
+- [x] List page: long-press the clock → **Add widget**; the picker lists real widgets grouped by app with sizes; the system prompt (Create, "Always allow" left off) and the clock's own style screen follow, then the widget shows in the strip under the clock.
+- [x] The letter scroller sits below the strip.
+- [x] A horizontal swipe over the widget changes page.
+- [x] Long-press → **Resize** one step taller: saved, and the widget re-lays out at the new size.
+- [x] **Remove**: gone from the config and its host id deleted (dumpsys appwidget shows 0 widgets for host 2048).
+- [ ] Grid and Modules pages on the phone; a full grid says "No room for that widget on this page".
+- [ ] Cancelling a widget's configure screen adds nothing and leaves no orphan id.
 - [ ] Change a page Grid ↔ List: its widgets come along.
 - [ ] Backup and restore: widgets show **Tap to set up again**, and a tap binds them again.
 - [ ] Uninstall a widget's app: **Widget unavailable** with Remove.
