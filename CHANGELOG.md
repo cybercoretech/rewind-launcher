@@ -5,6 +5,15 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### 📼 VHS, LCD Pocket and Arcade
+- Three new themes. **VHS:** a paused tape, with red and cyan tracking bands and a tape-counter page indicator. **LCD Pocket:** a backlit handheld LCD in olive and lime, with a fine pixel grid. **Arcade:** a starfield of pixel stars and sparkles on navy, with round button tiles.
+- Like Memphis and Mall Rat, each backdrop is drawn by Rewind, stays still and keeps app names readable over any wallpaper.
+- The theme editor gets all three as backdrop effects: **Tape tracking**, **LCD pixels** and **Starfield**.
+
+### 🫳 Dragging fixes
+- An app just added with **Add app** can be dragged onto a folder or another cell straight away (it used to snap back until Rewind restarted).
+- **Undo** after a move takes back only that move, not changes made just before it.
+
 ### 🕹️ Memphis and Mall Rat
 - Two new themes. **Memphis:** 80s squiggles, triangles, dots and half rings over near-black, with cream panels. **Mall Rat:** 90s confetti on deep purple, with teal glowing panels.
 - Their patterns are drawn by Rewind, stay still and never reshuffle, and are only as strong as app names allow over any wallpaper.

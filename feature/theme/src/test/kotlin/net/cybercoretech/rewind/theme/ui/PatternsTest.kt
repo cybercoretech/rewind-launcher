@@ -29,6 +29,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+private val SHAPE_EFFECTS = listOf(SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI, SurfaceEffect.TRACKING, SurfaceEffect.STARFIELD)
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "mdpi") // 1 dp == 1 px
@@ -43,7 +45,7 @@ class PatternsTest {
     private val cap by lazy { Capturer(rule) }
 
     @Test fun layoutIsDeterministic() {
-        for (style in listOf(SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI)) {
+        for (style in SHAPE_EFFECTS) {
             val a = patternShapes(style, 1000f, 2250f, 2.5f)
             assertTrue("$style has shapes", a.size > 10)
             assertEquals(a, patternShapes(style, 1000f, 2250f, 2.5f))
@@ -51,7 +53,7 @@ class PatternsTest {
     }
 
     @Test fun layoutIsStableAcrossSizes() {
-        for (style in listOf(SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI)) {
+        for (style in SHAPE_EFFECTS) {
             fun inCorner(list: List<PatternShape>) = list.filter { it.centre.x < 300f && it.centre.y < 300f }
             val portrait = inCorner(patternShapes(style, 360f, 800f, 1f))
             val landscape = inCorner(patternShapes(style, 800f, 360f, 1f))
@@ -64,7 +66,35 @@ class PatternsTest {
         assertEquals(emptyList<PatternShape>(), patternShapes(SurfaceEffect.MEMPHIS, 0f, 0f, 1f))
         assertEquals(emptyList<PatternShape>(), patternShapes(SurfaceEffect.CONFETTI, 300f, 0f, 3f))
         assertEquals(emptyList<PatternShape>(), patternShapes(SurfaceEffect.NONE, 300f, 300f, 1f))
+        assertEquals(emptyList<PatternShape>(), patternShapes(SurfaceEffect.TRACKING, 0f, 500f, 1f))
+        assertEquals(emptyList<PatternShape>(), patternShapes(SurfaceEffect.STARFIELD, 500f, 500f, 0f))
+        // The LCD grid is lines, not shapes.
+        assertEquals(emptyList<PatternShape>(), patternShapes(SurfaceEffect.LCD, 300f, 300f, 1f))
     }
+
+    /** Batch 2: tape tracking is bands of red and cyan dashes, each with a ghost of the other colour, and light noise. */
+    @Test fun trackingIsBandsOfFringedDashes() {
+        val shapes = patternShapes(SurfaceEffect.TRACKING, 400f, 900f, 1f)
+        val dashes = shapes.filter { it.kind == ShapeKind.DASH }
+        assertTrue(dashes.size > 10)
+        assertEquals(setOf(0, 1), dashes.map { it.colour }.toSet())
+        assertEquals(setOf(2), shapes.filter { it.kind == ShapeKind.FLECK }.map { it.colour }.toSet())
+        assertTrue(shapes.all { it.rotation == 0f })
+        // Every dash has its ghost: same row, 2 dp to the side, the other colour.
+        val main = dashes.filter { d -> dashes.any { g -> g.centre.y == d.centre.y && g.centre.x == d.centre.x + 2f && g.colour == 1 - d.colour } }
+        assertEquals(dashes.size, main.size * 2)
+        // Bands, not a wash: most 20 dp rows have no dash at all.
+        val bandRows = dashes.map { (it.centre.y / 20f).toInt() }.toSet()
+        assertTrue("$bandRows", bandRows.size in 3..(900 / 20 / 2))
+    }
+
+    @Test fun starfieldIsAxisAlignedPixelStarsAndAFewSparkles() {
+        val shapes = patternShapes(SurfaceEffect.STARFIELD, 400f, 900f, 1f)
+        assertTrue(shapes.all { it.rotation == 0f })
+        assertEquals(setOf(ShapeKind.PIXEL_STAR, ShapeKind.SPARKLE), shapes.map { it.kind }.toSet())
+        val sparkles = shapes.count { it.kind == ShapeKind.SPARKLE }
+        assertTrue("$sparkles of ${shapes.size}", sparkles * 4 < shapes.size)
+        assertEquals(setOf(0, 1, 2), shapes.map { it.colour }.toSet())    }
 
     @Test fun memphisUsesItsOwnKindsAndAllThreeColours() {
         val shapes = patternShapes(SurfaceEffect.MEMPHIS, 400f, 900f, 1f)
@@ -96,11 +126,38 @@ class PatternsTest {
     @Test fun mallRatDrawsShapesOverItsRaisedScrim() = drawsShapes("mall-rat")
     @Test fun memphisKeepsTextReadableAtEveryPixel() = readable("memphis")
     @Test fun mallRatKeepsTextReadableAtEveryPixel() = readable("mall-rat")
+    @Test fun vhsDrawsTrackingOverItsScrim() = drawsShapes("vhs", minFraction = 1f / 200)
+    @Test fun arcadeDrawsStarsOverItsScrim() = drawsShapes("arcade", minFraction = 1f / 200)
+    @Test fun vhsKeepsTextReadableAtEveryPixel() = readable("vhs")
+    @Test fun lcdPocketKeepsTextReadableAtEveryPixel() = readable("lcd-pocket")
+    @Test fun arcadeKeepsTextReadableAtEveryPixel() = readable("arcade")
+
+    /** The LCD grid shows, but leaves most of the wallpaper's light through: about a third of pixels are grid. */
+    @Test fun lcdGridCoversAboutAThird() {
+        val pack = bundledPack("lcd-pocket")
+        val (white, _) = backdrops(pack, w, h)
+        val scrim = Color(android.graphics.Color.parseColor(pack.palette.background))
+            .copy(alpha = pack.patternLayer().scrim).compositeOverWhite()
+        var grid = 0
+        for (y in 0 until h) for (x in 0 until w) if (!near(white[x, y], scrim)) grid++
+        val share = grid.toFloat() / (w * h)
+        assertTrue("grid share $share", share in 0.25f..0.40f)
+    }
+
+    /** A zero-size box must not hang the LCD line loops or throw. */
+    @Test fun lcdDrawsNothingOnAnEmptyBox() {
+        cap.setContent {
+            RewindTheme(bundledPack("lcd-pocket"), plainFont = false, reducedMotion = false) {
+                Box(Modifier.size(0.dp, 0.dp).packBackdrop(RewindTheme.current).testTag("empty"))
+            }
+        }
+        rule.onNodeWithTag("empty").assertExists()
+    }
 
     private val w = 160
     private val h = 200
 
-    private fun drawsShapes(id: String) {
+    private fun drawsShapes(id: String, minFraction: Float = 1f / 50) {
         val pack = bundledPack(id)
         val (white, _) = backdrops(pack, w, h)
         val scrim = Color(android.graphics.Color.parseColor(pack.palette.background))
@@ -109,7 +166,7 @@ class PatternsTest {
         var shape = 0
         for (y in 0 until h) for (x in 0 until w) if (near(white[x, y], scrim)) plain++ else shape++
         assertTrue("$id: most pixels are the raised scrim ($plain)", plain > w * h / 2)
-        assertTrue("$id: some pixels are shapes ($shape)", shape > w * h / 50)
+        assertTrue("$id: some pixels are shapes ($shape)", shape > w * h * minFraction)
     }
 
     private fun readable(id: String) {

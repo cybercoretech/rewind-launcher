@@ -265,3 +265,13 @@ S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restor
 - [x] Memphis: shapes over the real wallpaper, wallpaper still visible, app names read clearly.
 - [x] Mall Rat: confetti over the real wallpaper, teal dock tiles, names read clearly.
 - [x] Paging cost (12 swipes, `dumpsys gfxinfo`): Plain 15.1 % / 18.0 % janky (two runs), Memphis 20.0 %, Mall Rat 17.9 %; median 9 ms vs 10 ms. Within Plain's own run-to-run spread.
+
+## VHS, LCD Pocket and Arcade
+
+S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restored byte for byte (`docs/screenshots/s25/vhs.png`, `lcd-pocket.png`, `arcade.png`):
+
+- [x] VHS: tracking bands over the real wallpaper, tape counter `001/005`, names read clearly.
+- [x] LCD Pocket: the pixel grid covers the screen but the wallpaper still shows; names read clearly.
+- [x] Arcade: stars and sparkles over the wallpaper, round yellow-rimmed dock buttons.
+- [x] Paging cost (12 swipes, `dumpsys gfxinfo`): Plain 19.5 % janky, VHS 17.7 %, LCD Pocket 19.0 %, Arcade 17.3 %; median 9–10 ms. Within Plain's run-to-run spread.
+- [x] PR #50 fix on main: **Add app**, then drag the new app onto a folder: it drops in (it used to snap back).

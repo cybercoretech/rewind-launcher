@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "lcd-pocket",
+  "name": "LCD Pocket",
+  "palette": {
+    "background": "#11160a",
+    "surface": "#26301a",
+    "surfaceText": "#e6f2c0",
+    "text": "#e6f2c0",
+    "textMuted": "#c8d89a",
+    "accent": "#b5e04a",
+    "accentAlt": "#e0c24a",
+    "glow": "#cfe88a"
+  },
+  "fonts": { "display": "silkscreen", "body": "ibm-plex-mono" },
+  "icons": {
+    "frame": "square",
+    "tile": "#26301a",
+    "tileAlpha": 1.0,
+    "border": "#b5e04a",
+    "glyph": ["#e6f2c0", "#b5e04a"],
+    "scanlines": false
+  },
+  "surface": { "effect": "lcd", "panel": "flat" },
+  "motion": { "page": "slide", "scroller": "block", "cursor": false },
+  "indicator": "led"
+}

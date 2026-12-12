@@ -46,6 +46,30 @@ export const themes = [
     description: "Food-court confetti on deep purple, teal glowing panels and pixel-type headings.",
     image: "/screenshots/s25/mall-rat.png",
     accent: "#3ef0d0"
+  },
+  {
+    slug: "vhs",
+    name: "VHS",
+    tone: "Paused tape",
+    description: "Red and cyan tracking bands with a colour fringe, a little noise, and a tape-counter page indicator.",
+    image: "/screenshots/s25/vhs.png",
+    accent: "#3ee6ff"
+  },
+  {
+    slug: "lcd-pocket",
+    name: "LCD Pocket",
+    tone: "Handheld LCD",
+    description: "Olive and lime with a fine pixel grid over everything, square tiles and LED page bars.",
+    image: "/screenshots/s25/lcd-pocket.png",
+    accent: "#b5e04a"
+  },
+  {
+    slug: "arcade",
+    name: "Arcade",
+    tone: "Starfield",
+    description: "Pixel stars and sparkles in yellow, magenta and cyan on deep navy, with round button tiles.",
+    image: "/screenshots/s25/arcade.png",
+    accent: "#ffe14d"
   }
 ] as const;
 

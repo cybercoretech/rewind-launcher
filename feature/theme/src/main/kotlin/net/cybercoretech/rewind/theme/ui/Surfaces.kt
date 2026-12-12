@@ -37,7 +37,9 @@ fun Modifier.packBackdrop(state: RewindThemeState): Modifier = drawWithCache {
             SurfaceEffect.NONE -> Unit
             SurfaceEffect.SCANLINES -> drawScanlines()
             SurfaceEffect.HORIZON_GRID -> drawHorizonGrid(tokens.glow.copy(alpha = 0.25f))
-            SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI -> drawPattern(shapes, colours, pattern?.alpha ?: 0f)
+            SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI, SurfaceEffect.TRACKING, SurfaceEffect.STARFIELD ->
+                drawPattern(shapes, colours, pattern?.alpha ?: 0f)
+            SurfaceEffect.LCD -> drawLcdGrid(tokens.glow, pattern?.alpha ?: 0f)
         }
     }
 }

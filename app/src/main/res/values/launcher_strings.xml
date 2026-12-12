@@ -355,6 +355,9 @@
     <string name="opt_horizon_grid">Horizon grid</string>
     <string name="opt_memphis">Memphis shapes</string>
     <string name="opt_confetti">Confetti</string>
+    <string name="opt_tracking">Tape tracking</string>
+    <string name="opt_lcd">LCD pixels</string>
+    <string name="opt_starfield">Starfield</string>
     <string name="opt_flat">Flat</string>
     <string name="opt_glow">Glow</string>
     <string name="opt_slide">Slide</string>
