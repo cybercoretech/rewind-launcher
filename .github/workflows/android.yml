@@ -25,6 +25,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+      # Robolectric downloads a ~200 MB Android jar from Maven Central when tests start; keep it between runs.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('app/build.gradle.kts', 'core/apps/build.gradle.kts', 'feature/pages/build.gradle.kts', 'feature/theme/build.gradle.kts') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-
       - name: Install SDK
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
       - name: Privacy gate self-tests
@@ -33,6 +40,13 @@ jobs:
           bash tools/tests/test-workflow.sh
       - name: Build, test, lint
         run: ./gradlew assembleDebug testDebugUnitTest :core:model:test :core:data:test lint assembleRelease
+      - name: Test reports (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: '**/build/reports/tests/'
+          if-no-files-found: ignore
       - name: Privacy gate (APKs)
         run: |
           tools/privacy-gate.sh apk app/build/outputs/apk/release/app-release-unsigned.apk
