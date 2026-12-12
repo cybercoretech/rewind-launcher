@@ -248,8 +248,10 @@ fun GridPage(
                 DropResult.SnapBack(content.items.first { it.id == source.folderId }.cell)
             } else r
         }
-        val resolveNow by rememberUpdatedState(::resolve)
-        val toLocalNow by rememberUpdatedState(::toLocal)
+        // Lambdas, not function references: Compose may keep a function reference from an earlier composition, and
+        // then a drop would resolve against an old page (an app added since could not be dropped anywhere).
+        val resolveNow by rememberUpdatedState<(DragSource, Offset) -> DropResult?> { source, local -> resolve(source, local) }
+        val toLocalNow by rememberUpdatedState<(Offset) -> Offset> { root -> toLocal(root) }
         val dropCopy = LocalIsDropCopy.current
         if (homeDrag != null) {
             DisposableEffect(homeDrag, active, dropCopy, pageId) {
