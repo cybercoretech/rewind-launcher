@@ -8,6 +8,8 @@ import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.WidgetRef
 import net.cybercoretech.rewind.model.addGridWidget
 import net.cybercoretech.rewind.model.addStripWidget
+import net.cybercoretech.rewind.model.canAddStripWidget
+import net.cybercoretech.rewind.model.stripHeightRange
 import net.cybercoretech.rewind.model.rebindWidget
 import net.cybercoretech.rewind.model.widgetRef
 import net.cybercoretech.rewind.widgets.host.ProviderEntry
@@ -44,7 +46,9 @@ fun RewindConfig.placeWidget(ref: WidgetRef, entry: ProviderEntry, target: Widge
             val half = page.height / (gridRows * 2)
             // Whole cells (an even number of half-cells), as the resize sheet steps in cells.
             val halves = ceil(entry.minHeightDp / half).toInt()
-            addStripWidget(target.pageId, ref, ((halves + 1) / 2 * 2).coerceAtLeast(2))
+            val height = ((halves + 1) / 2 * 2).coerceAtLeast(2).coerceAtMost(stripHeightRange(gridRows).last)
+            if (!canAddStripWidget(target.pageId, height)) return null
+            addStripWidget(target.pageId, ref, height)
         }
     }
 }

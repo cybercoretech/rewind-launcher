@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -124,6 +125,25 @@ class WidgetStripTest {
     @Test fun scrollerStaysBelowTheStrip() {
         showList(listOf(a, b))
         assert(bounds("scroller").top >= bounds("strip-widget-b").bottom) { "letters must not cover a widget" }
+    }
+
+    @Test fun stripResizeStopsAtTheCap() {
+        // a (4) + b (2) on 6 rows: the strip holds 8, so b grows to 4 and no further.
+        showList(listOf(a, b))
+        hold("strip-widget-b")
+        rule.onNodeWithTag("menu-strip-resize").performClick()
+        rule.onNodeWithTag("resize-height-plus").performClick()
+        rule.onNodeWithTag("resize-height-plus").assertIsNotEnabled()
+        rule.onNodeWithTag("resize-done").performClick()
+        assertEquals(listOf<WidgetEvent>(WidgetEvent.ResizeStrip("l", "b", 4)), events)
+    }
+
+    @Test fun overfullStripKeepsTheFavouritesOnScreen() {
+        // Three full-height widgets (after a conversion, say): the strip scrolls instead of pushing the rows away.
+        val tall = (1..3).map { StripWidget("t$it", WidgetRef(it, "com.w/.Clock", 0), 12) }
+        showList(tall)
+        assert(bounds("widget-strip").height <= 8 * 60f + 1f) { "strip capped at its room" }
+        assert(bounds(rowTag).top < 720f) { "favourites still on the page" }
     }
 
     @Test fun emptyStripTakesNoSpace() {

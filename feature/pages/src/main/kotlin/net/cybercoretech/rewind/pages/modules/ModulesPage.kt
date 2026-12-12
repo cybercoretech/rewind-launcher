@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.pages.modules
 
+import net.cybercoretech.rewind.model.stripRoom
 import net.cybercoretech.rewind.pages.widgets.rememberWidgetStripState
 import net.cybercoretech.rewind.pages.widgets.WidgetStripMenus
 import net.cybercoretech.rewind.pages.widgets.WidgetStrip
@@ -131,7 +132,7 @@ fun ModulesPage(
     BoxWithConstraints(root) {
     val stripHalfCell = maxHeight / (gridRows * 2)
     Column(Modifier.fillMaxSize()) {
-    WidgetStrip(pageId, widgets, stripHalfCell, visible = active, state = stripState, onEvent = onWidgetEvent)
+    WidgetStrip(pageId, widgets, stripHalfCell, visible = active, state = stripState, onEvent = onWidgetEvent, maxHeight = stripHalfCell * stripRoom(gridRows))
     if (!modules.setUp) {
         Box(Modifier.weight(1f).fillMaxWidth()) { FirstRun(onChoose = { auto -> onEdit(ModulesEdit.SetUp(auto, visible)) }, Modifier) }
     } else {

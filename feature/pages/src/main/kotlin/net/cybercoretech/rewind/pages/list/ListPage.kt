@@ -88,6 +88,7 @@ import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.StripWidget
+import net.cybercoretech.rewind.model.stripRoom
 import net.cybercoretech.rewind.pages.widgets.WidgetEvent
 import net.cybercoretech.rewind.pages.widgets.WidgetStrip
 import net.cybercoretech.rewind.pages.widgets.WidgetStripMenus
@@ -235,7 +236,7 @@ fun ListPage(
         val stripHalfCell = maxHeight / (gridRows * 2)
         Column(Modifier.fillMaxSize()) {
             ListHeader(clock, is24Hour = is24Hour, active = active)
-            WidgetStrip(pageId, widgets, stripHalfCell, visible = active, state = stripState, onEvent = onWidgetEvent)
+            WidgetStrip(pageId, widgets, stripHalfCell, visible = active, state = stripState, onEvent = onWidgetEvent, maxHeight = stripHalfCell * stripRoom(gridRows))
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {
                     listBounds[0] = it.positionInWindow().y
@@ -291,7 +292,7 @@ fun ListPage(
                 },
                 // Centred in the space under the widget strip, so the letters never cover (or take touches from) a widget.
                 modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd)
-                    .padding(top = stripHalfCell * widgets.sumOf { it.height }),
+                    .padding(top = stripHalfCell * minOf(widgets.sumOf { it.height }, stripRoom(gridRows))),
                 leftHanded = leftHanded,
                 style = RewindTheme.current.scrollerStyle(),
             )

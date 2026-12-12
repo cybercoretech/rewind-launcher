@@ -173,4 +173,23 @@ class WidgetOpsTest {
         assertEquals(12, out.strip("g").single().height)
         assertNull(out.validationError())
     }
+
+    @Test fun fewerGridRowsClampsStripHeights() {
+        val c = RewindConfig(
+            pages = listOf(Page("l", ListContent(emptyList()), widgets = listOf(StripWidget("s", WidgetRef(3, "com.w/.Clock", 0), 8)))),
+            homePageId = "l", gridRows = 6,
+        )
+        assertNull(c.validationError())
+        val out = c.withGridSize(c.gridColumns, 3)
+        assertEquals(listOf(6), out.pages.single().widgets.map { it.height })
+        assertNull("a smaller grid must still load", out.validationError())
+    }
+
+    @Test fun stripLeavesRoomForTheHeaderAndARow() {
+        // 6 rows: a strip may hold 6 * 2 - 4 = 8 half-cells in all.
+        val c = config(Page("l", ListContent(emptyList()))).addStripWidget("l", ref(1), 6)
+        assertEquals(8, stripRoom(6))
+        assertTrue(c.canAddStripWidget("l", 2))
+        assertFalse(c.canAddStripWidget("l", 4))
+    }
 }

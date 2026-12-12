@@ -67,6 +67,11 @@ class WidgetPlacementTest {
         assertEquals(listOf(4), out.pages[2].widgets.map { it.height })
     }
 
+    @Test fun fullStripIsNull() {
+        val full = config.copy(pages = config.pages.map { if (it.id == "l") it.copy(widgets = listOf(net.cybercoretech.rewind.model.StripWidget("s", ref, 8))) else it })
+        assertNull(full.placeWidget(ref.copy(appWidgetId = 8), entry, WidgetTarget("l", null), page))
+    }
+
     @Test fun noRoomOnGridIsNull() {
         assertNull(config.placeWidget(ref, entry.copy(minWidthDp = 2000), WidgetTarget("g", null), page))
     }

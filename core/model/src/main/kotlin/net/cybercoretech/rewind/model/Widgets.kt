@@ -28,6 +28,10 @@ data class WidgetItem(
 @Serializable
 data class StripWidget(val id: String, val widget: WidgetRef, val height: Int)
 
+
+/** The most half-cells a page's whole strip may take: the page less a row for the header and one for its own content. */
+fun stripRoom(gridRows: Int): Int = (gridRows * 2 - 4).coerceAtLeast(2)
+
 /** The strip heights a widget may take on a config with [gridRows] rows. */
 fun stripHeightRange(gridRows: Int): IntRange = 1..gridRows * 2
 

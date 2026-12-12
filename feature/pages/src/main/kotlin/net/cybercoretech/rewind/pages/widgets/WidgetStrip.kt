@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -21,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import net.cybercoretech.rewind.model.StripWidget
 import net.cybercoretech.rewind.model.stripHeightRange
+import net.cybercoretech.rewind.model.stripRoom
 import net.cybercoretech.rewind.pages.R
 import net.cybercoretech.rewind.pages.grid.edit.ItemMenu
 import net.cybercoretech.rewind.pages.grid.edit.MenuAction
@@ -51,10 +55,12 @@ fun WidgetStrip(
     state: WidgetStripState,
     onEvent: (WidgetEvent) -> Unit,
     modifier: Modifier = Modifier,
+    /** The most the strip may take; past it (a strip over its room after a conversion) it scrolls. */
+    maxHeight: Dp = Dp.Infinity,
 ) {
     if (widgets.isEmpty()) return
     val editLabel = stringResource(R.string.widget_edit)
-    Column(modifier.fillMaxWidth().testTag("widget-strip")) {
+    Column(modifier.fillMaxWidth().heightIn(max = maxHeight).verticalScroll(rememberScrollState()).testTag("widget-strip")) {
         widgets.forEach { w ->
             androidx.compose.runtime.key(w.id) {
                 androidx.compose.foundation.layout.Box(
@@ -88,6 +94,7 @@ fun WidgetStripMenus(
 ) {
     val menuIndex = widgets.indexOfFirst { it.id == state.menuId }
     if (state.menuId != null && menuIndex < 0) state.menuId = null
+    fun others(id: String) = widgets.filter { it.id != id }.sumOf { it.height }
     val resize = widgets.firstOrNull { it.id == state.resizeId }
     if (state.resizeId != null && resize == null) state.resizeId = null
     if (menuIndex >= 0) {
@@ -106,7 +113,8 @@ fun WidgetStripMenus(
     resize?.let { w ->
         WidgetResizeSheet(
             width = null, height = w.height,
-            allowed = { _, h -> h >= 2 && h in stripHeightRange(gridRows) },
+            // The whole strip stays within its room, so the page keeps space for its own rows.
+            allowed = { _, h -> h >= 2 && h in stripHeightRange(gridRows) && others(w.id) + h <= stripRoom(gridRows) },
             onDone = { _, h ->
                 state.resizeId = null
                 if (h != w.height) onEvent(WidgetEvent.ResizeStrip(pageId, w.id, h))

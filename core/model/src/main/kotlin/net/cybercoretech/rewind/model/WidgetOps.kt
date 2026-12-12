@@ -12,6 +12,12 @@ fun RewindConfig.addStripWidget(pageId: String, ref: WidgetRef, height: Int): Re
     it + StripWidget(ItemIds.new(), ref, height.coerceIn(stripHeightRange(gridRows)))
 }
 
+/** Whether page [pageId]'s strip has room for one more widget [height] half-cells tall (see [stripRoom]). */
+fun RewindConfig.canAddStripWidget(pageId: String, height: Int): Boolean {
+    val page = pages.firstOrNull { it.id == pageId } ?: return false
+    return page.widgets.sumOf { it.height } + height <= stripRoom(gridRows)
+}
+
 /** Removes widget [itemId] from page [pageId], whether a grid item or a strip widget. */
 fun RewindConfig.removeWidget(pageId: String, itemId: String): RewindConfig {
     val grid = editGrid(pageId) { g -> if (g.items.none { it.id == itemId && it is WidgetItem }) null else g.copy(items = g.items.filterNot { it.id == itemId }) }

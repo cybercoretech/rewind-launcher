@@ -149,15 +149,19 @@ fun RewindConfig.setFolderOrder(pageId: String, folderId: String, apps: List<App
 /**
  * Sets the Layout grid size (clamped into [GRID_COLUMNS_RANGE] x [GRID_ROWS_RANGE]) and re-lays every Grid page:
  * items keep their spot when it still fits; the rest move, in reading order, to the first free spot; what has
- * no room goes onto new Grid pages added right after. Nothing is removed. Unchanged sizes return this.
+ * no room goes onto new Grid pages added right after. Strip widgets taller than the new rows allow are clamped.
+ * Nothing is removed. Unchanged sizes return this.
  */
 fun RewindConfig.withGridSize(columns: Int, rows: Int): RewindConfig {
     val c = columns.coerceIn(GRID_COLUMNS_RANGE)
     val r = rows.coerceIn(GRID_ROWS_RANGE)
     val pagesMatch = pages.all { p -> (p.content as? GridContent)?.let { it.columns == c && it.rows == r } ?: true }
     if (c == gridColumns && r == gridRows && pagesMatch) return this
+    // Strip widgets are measured in half-cells of the row height: keep them inside the new range, or the config won't load.
+    val strip = stripHeightRange(r)
     val out = pages.flatMap { page ->
-        val grid = page.content as? GridContent ?: return@flatMap listOf(page)
+        val grid = page.content as? GridContent
+            ?: return@flatMap listOf(page.copy(widgets = page.widgets.map { it.copy(height = it.height.coerceIn(strip)) }))
         relaid(grid, c, r).mapIndexed { i, content -> if (i == 0) page.copy(content = content) else Page(ItemIds.new(), content) }
     }
     return copy(pages = out, gridColumns = c, gridRows = r)
