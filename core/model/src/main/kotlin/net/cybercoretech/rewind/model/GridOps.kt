@@ -32,10 +32,16 @@ fun RewindConfig.removeItem(pageId: String, itemId: String): RewindConfig = edit
 fun RewindConfig.makeFolder(pageId: String, dragItemId: String, targetItemId: String): RewindConfig = editGrid(pageId) { grid ->
     if (dragItemId == targetItemId) return@editGrid null
     val drag = grid.items.firstOrNull { it.id == dragItemId } as? AppItem ?: return@editGrid null
-    val target = grid.items.firstOrNull { it.id == targetItemId } ?: return@editGrid null
-    if (target is AppItem && target.key == drag.key) {
-        return@editGrid grid.copy(items = grid.items.filterNot { it.id == dragItemId })
-    }
+    grid.copy(items = grid.items.filterNot { it.id == dragItemId }).mergeApp(drag, targetItemId)
+}
+
+/**
+ * [drag] (not in this grid) dropped on item [targetId]: onto an app makes a folder at its cell, onto a folder joins it
+ * (unchanged if already inside), onto a tile of the same app adds nothing. Null when [targetId] is missing.
+ */
+internal fun GridContent.mergeApp(drag: AppItem, targetId: String): GridContent? {
+    val target = items.firstOrNull { it.id == targetId } ?: return null
+    if (target is AppItem && target.key == drag.key) return this
     val merged: GridItem = when (target) {
         is AppItem -> FolderItem(
             ItemIds.new(), target.cell, FOLDER_TITLE, listOf(target.key, drag.key),
@@ -46,7 +52,7 @@ fun RewindConfig.makeFolder(pageId: String, dragItemId: String, targetItemId: St
             labels = target.labels + listOfNotNull(drag.label?.let { FolderLabel(drag.key, it) }),
         )
     }
-    grid.copy(items = grid.items.filterNot { it.id == dragItemId }.map { if (it.id == targetItemId) merged else it })
+    return copy(items = items.map { if (it.id == targetId) merged else it })
 }
 
 /** Takes [key] out of the folder into the first free cell; a folder left with one app becomes that app. */
@@ -201,9 +207,9 @@ fun GridContent.fits(cell: Cell, ignoring: String?): Boolean =
         cell.x + cell.w <= columns * 2 && cell.y + cell.h <= rows * 2 &&
         items.none { it.id != ignoring && it.cell.overlaps(cell) }
 
-private fun GridContent.replacing(old: GridItem, new: GridItem) = copy(items = items.map { if (it === old) new else it })
+internal fun GridContent.replacing(old: GridItem, new: GridItem) = copy(items = items.map { if (it === old) new else it })
 
-private fun GridItem.withCell(cell: Cell): GridItem = when (this) {
+internal fun GridItem.withCell(cell: Cell): GridItem = when (this) {
     is AppItem -> copy(cell = cell)
     is FolderItem -> copy(cell = cell)
 }
