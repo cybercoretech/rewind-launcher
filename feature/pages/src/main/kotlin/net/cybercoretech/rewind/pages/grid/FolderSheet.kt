@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -62,7 +63,10 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,6 +114,8 @@ import net.cybercoretech.rewind.pages.homeLabelStyle
 import net.cybercoretech.rewind.pages.PanelTitle
 import net.cybercoretech.rewind.theme.ui.PackPanel
 import net.cybercoretech.rewind.theme.ui.RewindTheme
+import net.cybercoretech.rewind.theme.ui.folders.previewArea
+import net.cybercoretech.rewind.theme.ui.folders.rememberMatchedFolderShape
 
 /** A folder on the grid: a 2x2 preview of up to four of its [visible] apps and, optionally, its title. */
 @Composable
@@ -167,6 +173,7 @@ internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader
     val look = LocalFolderLook.current.withOptions(options)
     val tokens = RewindTheme.current.tokens
     val style = resolveFolderStyle(look, tokens.text, tokens.accent, tokens.glow)
+    val matched = rememberMatchedFolderShape()
     val cover = visible.firstOrNull()?.takeIf { options.cover }
     val chosen = options.icon
     if (chosen != null) {
@@ -178,9 +185,9 @@ internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader
             value = withContext(Dispatchers.Default) { icons.folderIcon(chosen, px) }?.let { ChosenIcon.Drawn(it) } ?: ChosenIcon.Missing
         }
         when (val l = loaded) {
-            ChosenIcon.Loading -> { Box(Modifier.size(iconSize).folderBackground(style, iconSize)); return }
+            ChosenIcon.Loading -> { Box(Modifier.size(iconSize).folderBackground(style, iconSize, matched)); return }
             is ChosenIcon.Drawn -> {
-                Box(Modifier.size(iconSize).folderBackground(style, iconSize), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(iconSize).folderBackground(style, iconSize, matched), contentAlignment = Alignment.Center) {
                     Image(l.bitmap, contentDescription = null, modifier = Modifier.size(iconSize * CHOSEN_ICON).testTag("folder-icon"))
                     if (cover != null) CoverMark(Modifier.align(Alignment.BottomStart), iconSize, look, style.outlineColor)
                 }
@@ -197,9 +204,9 @@ internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader
         }
         return
     }
-    // A circle only holds a centred square of side d / sqrt 2: the preview is laid out in that square.
-    val area = if (look.shape == FolderShape.CIRCLE) iconSize * 0.7f else iconSize
-    Box(Modifier.size(iconSize).folderBackground(style, iconSize), contentAlignment = Alignment.Center) {
+    // Narrow shapes only hold a smaller centred square (a circle: side d / sqrt 2): the preview is laid out in it.
+    val area = iconSize * look.shape.previewArea()
+    Box(Modifier.size(iconSize).folderBackground(style, iconSize, matched), contentAlignment = Alignment.Center) {
         Box(Modifier.size(area), contentAlignment = Alignment.Center) { FolderPreviewIcons(look.preview, visible, area, icons) }
     }
 }
@@ -251,8 +258,8 @@ private fun CoverMark(modifier: Modifier, iconSize: Dp, look: FolderLook, outlin
     val mark = iconSize * 0.34f
     Box(
         modifier.size(mark).testTag("folder-cover-mark")
-            .background(RewindTheme.current.tokens.surface.copy(alpha = 0.92f), look.shape.toShape(mark))
-            .border(1.dp, outline.copy(alpha = 0.9f), look.shape.toShape(mark)),
+            .background(RewindTheme.current.tokens.surface.copy(alpha = 0.92f), look.shape.toShape(mark, rememberMatchedFolderShape()))
+            .border(1.dp, outline.copy(alpha = 0.9f), look.shape.toShape(mark, rememberMatchedFolderShape())),
         contentAlignment = Alignment.Center,
     ) { MarkDots(mark * 0.5f, outline) }
 }
@@ -273,8 +280,7 @@ private fun MarkDots(size: Dp, color: androidx.compose.ui.graphics.Color) {
 private fun FolderPreviewIcons(preview: FolderPreview, visible: List<AppEntry>, area: Dp, icons: IconLoader) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when (preview) {
-            FolderPreview.GRID_2, FolderPreview.FAN, FolderPreview.LINE, FolderPreview.RING, FolderPreview.CASCADE -> // drawn in Task 3
-                PreviewGrid(visible.take(4), 2, area * 0.42f, icons)
+            FolderPreview.GRID_2 -> PreviewGrid(visible.take(4), 2, area * 0.42f, icons)
             FolderPreview.GRID_3 -> PreviewGrid(visible.take(9), 3, area * 0.28f, icons)
             FolderPreview.STACK -> {
                 val shown = visible.take(3)
@@ -288,9 +294,80 @@ private fun FolderPreviewIcons(preview: FolderPreview, visible: List<AppEntry>, 
             FolderPreview.FIRST -> visible.firstOrNull()?.let {
                 Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, area * 0.7f, icons) }
             }
+            FolderPreview.FAN -> PreviewFan(visible.take(5), area, icons)
+            FolderPreview.LINE -> {
+                val shown = visible.take(4)
+                Row(horizontalArrangement = Arrangement.spacedBy(area * 0.03f), verticalAlignment = Alignment.CenterVertically) {
+                    shown.forEach { Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, area / 4.4f, icons) } }
+                }
+            }
+            FolderPreview.RING -> {
+                val shown = visible.take(6)
+                val mini = area * 0.3f
+                val radius = area * 0.32f
+                shown.forEachIndexed { i, app ->
+                    // One app sits in the middle; more go evenly round, the first at the top.
+                    val a = if (shown.size == 1) 0.0 else -PI / 2 + 2 * PI * i / shown.size
+                    val r = if (shown.size == 1) 0f else 1f
+                    Box(Modifier.offset(x = radius * (r * cos(a)).toFloat(), y = radius * (r * sin(a)).toFloat()).testTag("folder-preview-icon")) {
+                        AppImage(app.key, mini, icons)
+                    }
+                }
+            }
+            FolderPreview.CASCADE -> PreviewCascade(visible.take(3), area, icons)
         }
     }
 }
+
+/** Up to five icons spread in an arc like a hand of cards; the first app sits in the middle, on top. */
+@Composable
+private fun PreviewFan(apps: List<AppEntry>, area: Dp, icons: IconLoader) {
+    if (apps.isEmpty()) return
+    val mini = area * 0.42f
+    val reach = area * 0.34f
+    val n = apps.size
+    // Slots left to right; app 0 takes the middle, then alternate outwards (1 left, 2 right, ...).
+    val mid = (n - 1) / 2
+    val slotOf = IntArray(n) { i -> if (i == 0) mid else mid + (if (i % 2 == 1) -(i + 1) / 2 else i / 2) }
+    val spread = if (n == 1) 0f else FAN_DEGREES
+    val drop = reach * (1 - cos(spread / 2 * PI / 180)).toFloat()
+    for (i in (0 until n).reversed()) {
+        val t = if (n == 1) 0f else slotOf[i] / (n - 1f) - 0.5f
+        val deg = t * spread
+        val rad = deg * PI / 180
+        Box(
+            Modifier
+                .offset(x = reach * sin(rad).toFloat(), y = reach * (1 - cos(rad)).toFloat() - drop / 2)
+                .graphicsLayer { rotationZ = deg }
+                .testTag("folder-preview-icon"),
+        ) { AppImage(apps[i].key, mini, icons) }
+    }
+}
+
+/** Up to three icons on small windows stepping down-right, like overlapping windows; the first is on top. */
+@Composable
+private fun PreviewCascade(apps: List<AppEntry>, area: Dp, icons: IconLoader) {
+    val card = area * 0.5f
+    val step = area * 0.14f
+    val bar = RewindTheme.current.tokens.accent
+    val surface = RewindTheme.current.tokens.surface
+    for (i in apps.indices.reversed()) {
+        val shift = step * (i - (apps.size - 1) / 2f)
+        Column(
+            Modifier.offset(x = shift, y = shift).size(card)
+                .background(surface.copy(alpha = 0.9f), RoundedCornerShape(card * 0.08f))
+                .border(1.dp, bar.copy(alpha = 0.8f), RoundedCornerShape(card * 0.08f))
+                .testTag("folder-preview-icon"),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.fillMaxWidth().height(card * 0.14f).background(bar.copy(alpha = 0.8f), RoundedCornerShape(topStart = card * 0.08f, topEnd = card * 0.08f)))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { AppImage(apps[i].key, card * 0.66f, icons) }
+        }
+    }
+}
+
+/** The angle the Fan preview spreads across, edge icon to edge icon. */
+private const val FAN_DEGREES = 60f
 
 @Composable
 private fun PreviewGrid(apps: List<AppEntry>, perRow: Int, mini: Dp, icons: IconLoader) {
