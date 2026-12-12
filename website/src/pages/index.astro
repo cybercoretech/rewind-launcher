@@ -135,7 +135,7 @@ import { features, liveTourCards, product } from "../data/product";
           <div class="theme-list">
             {product.themes.map((theme, index) => (
               <a class={`theme-row ${theme.className}`} href={`/themes/${theme.className === "neon" ? "neon-grid" : theme.className}`}>
-                <span class="theme-index">0{index + 1}</span>
+                <span class="theme-index">{String(index + 1).padStart(2, "0")}</span>
                 <span><strong>{theme.name}</strong><small>{theme.tone}</small></span>
                 <span class="theme-swatch" aria-hidden="true"></span>
                 <span class="theme-row-arrow" aria-hidden="true">↗</span>

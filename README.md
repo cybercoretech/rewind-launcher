@@ -61,7 +61,7 @@ Pick a pack in Settings or from the page sheet's Theme row. A pack changes colou
 | **VHS** | Paused tape: red and cyan tracking bands with a colour fringe, a little noise, VT323 | `001/005` tape counter | Dark square tile with a cyan rim |
 | **LCD Pocket** | Backlit handheld LCD: olive and lime, a fine pixel grid over everything, Silkscreen | LED bars | Olive square tile with a lime rim |
 | **Arcade** | Space-shooter starfield: pixel stars and sparkles in yellow, magenta and cyan on navy, Orbitron | Dots | Round navy "button" with a yellow rim |
-| **Y2K Chrome** | Millennium gloss: bubbles with a highlight and sparkles in ice blue, lilac and chrome grey on deep blue; silver glowing panels, Exo 2 | Dots | Dark glossy squircle with a silver rim |
+| **Y2K Chrome** | Millennium gloss: bubbles with a highlight and sparkles in ice blue, lilac and chrome grey on deep blue; silver glowing panels, Exo 2 | Dots | Dark squircle with a silver rim |
 
 Memphis and Mall Rat draw their pattern themselves (no images). The pattern never moves or reshuffles, and its strength is worked out per theme so app names stay readable over any wallpaper: the backdrop gets a little darker if the pattern needs room. Both patterns are also in the theme editor as **Memphis shapes** and **Confetti**.
 

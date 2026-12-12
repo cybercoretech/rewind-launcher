@@ -9,7 +9,7 @@ Build one new theme, Y2K Chrome. Its look comes from a new drawn backdrop effect
 - **Y2K Chrome:** a turn-of-the-millennium look.
   - Backdrop: glossy bubbles and four-point sparkles, in ice blue, lilac and chrome grey, on deep blue.
   - Each bubble is an outlined circle with a small highlight arc at its upper left. The light always comes from the same side.
-  - Dark glossy squircle tiles with a silver rim and light glyphs, silver glowing panels and Exo 2 headings.
+  - Dark squircle tiles with a silver rim and light glyphs, silver glowing panels and Exo 2 headings.
 - **New effect:** **Bubbles** (`bubbles`), which anyone can pick in the theme editor.
 - **Readability:** same rule as batches 1 and 2. Every pixel of the effect keeps text and muted text at 4.5:1 and the accent at 3:1, over a pure white and a pure black wallpaper.
 
