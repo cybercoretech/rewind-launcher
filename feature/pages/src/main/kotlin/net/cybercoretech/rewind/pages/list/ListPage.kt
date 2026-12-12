@@ -289,7 +289,9 @@ fun ListPage(
                     if (hit != null) onLaunch(hit.key, hit.value)
                     else if (section != null && section.apps.size > POPUP_MAX_APPS) pinned = section
                 },
-                modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd),
+                // Centred in the space under the widget strip, so the letters never cover (or take touches from) a widget.
+                modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd)
+                    .padding(top = stripHalfCell * widgets.sumOf { it.height }),
                 leftHanded = leftHanded,
                 style = RewindTheme.current.scrollerStyle(),
             )

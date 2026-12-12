@@ -121,6 +121,11 @@ class WidgetStripTest {
         rule.onNodeWithTag("menu-remove").assertDoesNotExist()
     }
 
+    @Test fun scrollerStaysBelowTheStrip() {
+        showList(listOf(a, b))
+        assert(bounds("scroller").top >= bounds("strip-widget-b").bottom) { "letters must not cover a widget" }
+    }
+
     @Test fun emptyStripTakesNoSpace() {
         showList(emptyList())
         rule.onNodeWithTag("widget-strip").assertDoesNotExist()
