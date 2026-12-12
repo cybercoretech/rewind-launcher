@@ -92,6 +92,7 @@ import net.cybercoretech.rewind.model.stripRoom
 import net.cybercoretech.rewind.pages.widgets.WidgetEvent
 import net.cybercoretech.rewind.pages.widgets.WidgetStrip
 import net.cybercoretech.rewind.pages.widgets.WidgetStripMenus
+import net.cybercoretech.rewind.pages.widgets.rememberWidgetStripBounds
 import net.cybercoretech.rewind.pages.widgets.rememberWidgetStripState
 import net.cybercoretech.rewind.search.AlphabetIndex
 import net.cybercoretech.rewind.theme.ui.RewindTheme
@@ -228,15 +229,18 @@ fun ListPage(
     val animateRows = homeDrag?.active == true && !RewindTheme.current.reducedMotion
 
     val currentOnLongPressEmpty by rememberUpdatedState(onLongPressEmpty)
+    val stripBounds = rememberWidgetStripBounds()
     BoxWithConstraints(
-        modifier.fillMaxSize().onGloballyPositioned { rootTop = it.positionInWindow().y }
-            // Rows and the scroller consume their presses first, so only empty space reaches this.
-            .pointerInput(Unit) { detectTapGestures(onLongPress = { currentOnLongPressEmpty() }) },
+        modifier.fillMaxSize().onGloballyPositioned { rootTop = it.positionInWindow().y; stripBounds.root = it }
+            // Rows and the scroller consume their presses first, so only empty space reaches this; the widget strip
+            // has its own menu, so a hold there is skipped.
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { if (!stripBounds.contains(it)) currentOnLongPressEmpty() }) },
     ) {
         val stripHalfCell = maxHeight / (gridRows * 2)
         Column(Modifier.fillMaxSize()) {
             ListHeader(clock, is24Hour = is24Hour, active = active)
-            WidgetStrip(pageId, widgets, stripHalfCell, visible = active, state = stripState, onEvent = onWidgetEvent, maxHeight = stripHalfCell * stripRoom(gridRows))
+            WidgetStrip(pageId, widgets, stripHalfCell, visible = active, state = stripState, onEvent = onWidgetEvent, maxHeight = stripHalfCell * stripRoom(gridRows),
+                modifier = Modifier.onGloballyPositioned { stripBounds.strip = it })
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {
                     listBounds[0] = it.positionInWindow().y

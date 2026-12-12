@@ -46,6 +46,7 @@ class WidgetStripTest {
     private val entry = AppEntry(phone, "Phone", ProfileKind.PERSONAL)
     private val fake = FakeWidgetViews()
     private val events = mutableListOf<WidgetEvent>()
+    private var emptyPresses = 0
     private val a = StripWidget("a", WidgetRef(1, "com.w/.Clock", 0), 4)
     private val b = StripWidget("b", WidgetRef(2, "com.w/.Clock", 0), 2)
     private val rowTag = "row-${phone.packageName}/${phone.className}/${phone.userSerial}"
@@ -58,7 +59,7 @@ class WidgetStripTest {
                     content = ListContent(listOf(phone)), apps = mapOf(phone to entry), visible = listOf(entry), previews = emptyMap(),
                     onLaunch = { _, _ -> }, onSwipeAction = { _, _ -> }, modifier = Modifier.size(360.dp, 720.dp),
                     pageId = "l", widgets = widgets, gridRows = 6, locked = locked,
-                    onWidgetEvent = { events += it },
+                    onWidgetEvent = { events += it }, onLongPressEmpty = { emptyPresses++ },
                 )
             }
         }
@@ -146,24 +147,46 @@ class WidgetStripTest {
         assert(bounds(rowTag).top < 720f) { "favourites still on the page" }
     }
 
+    /** Review I2: a widget view that ignores touches must not let the page's own long-press through too. */
+    @Test fun holdingAPlainWidgetOpensOnlyItsMenu() {
+        fake.clickableViews = false
+        showList(listOf(a))
+        hold("strip-widget-a")
+        rule.onNodeWithTag("menu-strip-resize").assertExists()
+        assertEquals(0, emptyPresses)
+    }
+
+    @Test fun holdingAPlainWidgetOnModulesOpensOnlyItsMenu() {
+        fake.clickableViews = false
+        showModules()
+        hold("strip-widget-a")
+        rule.onNodeWithTag("menu-strip-resize").assertExists()
+        assertEquals(0, emptyPresses)
+    }
+
     @Test fun emptyStripTakesNoSpace() {
         showList(emptyList())
         rule.onNodeWithTag("widget-strip").assertDoesNotExist()
     }
 
     @Test fun modulesPageShowsStrip() {
+        showModules()
+        assertEquals(240f, bounds("strip-widget-a").height, 1f)
+        assert(bounds("modules-page-tabs").top >= bounds("strip-widget-a").bottom) { "modules under the strip" }
+    }
+
+    private fun showModules() {
         rule.setContent {
             CompositionLocalProvider(LocalWidgetViews provides fake) {
                 ModulesPage(
                     modules = ModulesConfig(setUp = true, categories = listOf(ModuleCategory("ai", "AI"))), visible = listOf(entry),
-                    icons = IconLoader.None, onLaunch = { _, _ -> }, onEdit = {}, onChangeIcon = {}, onLongPressEmpty = {},
+                    icons = IconLoader.None, onLaunch = { _, _ -> }, onEdit = {}, onChangeIcon = {},
+                    onLongPressEmpty = { emptyPresses++ },
                     onOverlayChange = {}, selected = null, onSelect = {}, modifier = Modifier.size(360.dp, 720.dp),
                     pageId = "m", widgets = listOf(a), gridRows = 6, onWidgetEvent = { events += it },
                 )
             }
         }
         rule.waitForIdle()
-        assertEquals(240f, bounds("strip-widget-a").height, 1f)
-        assert(bounds("modules-page-tabs").top >= bounds("strip-widget-a").bottom) { "modules under the strip" }
     }
 }

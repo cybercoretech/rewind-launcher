@@ -15,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -40,6 +42,27 @@ class WidgetStripState {
 
 @Composable
 fun rememberWidgetStripState(): WidgetStripState = remember { WidgetStripState() }
+
+/**
+ * Where the strip sits inside the page, so the page's empty-space long-press can skip it: a widget view that
+ * ignores touches would otherwise let both the widget menu and the page sheet open. Set [root] on the node that
+ * takes the long-press and [strip] on the strip.
+ */
+class WidgetStripBounds {
+    var root: LayoutCoordinates? = null
+    var strip: LayoutCoordinates? = null
+
+    /** Whether [offset], in [root]'s space, falls on the strip. */
+    fun contains(offset: Offset): Boolean {
+        val r = root ?: return false
+        val s = strip ?: return false
+        if (!r.isAttached || !s.isAttached) return false
+        return r.localBoundingBoxOf(s).contains(offset)
+    }
+}
+
+@Composable
+fun rememberWidgetStripBounds(): WidgetStripBounds = remember { WidgetStripBounds() }
 
 /**
  * A List or Modules page's widgets, stacked full width; each is [StripWidget.height] half-cells of [halfCellHeight].

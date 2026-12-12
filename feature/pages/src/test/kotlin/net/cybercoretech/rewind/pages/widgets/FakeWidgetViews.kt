@@ -8,6 +8,8 @@ import androidx.compose.ui.unit.DpSize
 class FakeWidgetViews(
     var present: (Int) -> Boolean = { true },
     var throwOnCreate: Boolean = false,
+    /** False draws views that ignore touches, like most of a real clock widget. */
+    var clickableViews: Boolean = true,
 ) : WidgetViews {
     val views = mutableMapOf<Int, View>()
     val sizes = mutableListOf<Pair<Int, DpSize>>()
@@ -19,8 +21,10 @@ class FakeWidgetViews(
         if (throwOnCreate) throw IllegalStateException("provider broke")
         return View(context).apply {
             tag = "fake-widget-$id"
-            isClickable = true
-            setOnClickListener { clicks += id }
+            if (clickableViews) {
+                isClickable = true
+                setOnClickListener { clicks += id }
+            }
         }.also { views[id] = it }
     }
 

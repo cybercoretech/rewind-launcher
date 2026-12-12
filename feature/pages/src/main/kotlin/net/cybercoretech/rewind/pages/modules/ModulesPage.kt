@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.pages.modules
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import net.cybercoretech.rewind.pages.widgets.rememberWidgetStripBounds
 import net.cybercoretech.rewind.model.stripRoom
 import net.cybercoretech.rewind.pages.widgets.rememberWidgetStripState
 import net.cybercoretech.rewind.pages.widgets.WidgetStripMenus
@@ -127,12 +129,15 @@ fun ModulesPage(
     val state = rememberModulesOverlayState()
     val stripState = rememberWidgetStripState()
     LaunchedEffect(state.isOpen, stripState.open) { onOverlayChange(state.isOpen || stripState.open) }
-    val root = modifier.fillMaxSize().testTag("modules-page")
-        .pointerInput(Unit) { detectTapGestures(onLongPress = { onLongPressEmpty() }) }
+    val stripBounds = rememberWidgetStripBounds()
+    val root = modifier.fillMaxSize().testTag("modules-page").onGloballyPositioned { stripBounds.root = it }
+        // The widget strip has its own menu: a hold there is not a hold on the page.
+        .pointerInput(Unit) { detectTapGestures(onLongPress = { if (!stripBounds.contains(it)) onLongPressEmpty() }) }
     BoxWithConstraints(root) {
     val stripHalfCell = maxHeight / (gridRows * 2)
     Column(Modifier.fillMaxSize()) {
-    WidgetStrip(pageId, widgets, stripHalfCell, visible = active, state = stripState, onEvent = onWidgetEvent, maxHeight = stripHalfCell * stripRoom(gridRows))
+    WidgetStrip(pageId, widgets, stripHalfCell, visible = active, state = stripState, onEvent = onWidgetEvent, maxHeight = stripHalfCell * stripRoom(gridRows),
+        modifier = Modifier.onGloballyPositioned { stripBounds.strip = it })
     if (!modules.setUp) {
         Box(Modifier.weight(1f).fillMaxWidth()) { FirstRun(onChoose = { auto -> onEdit(ModulesEdit.SetUp(auto, visible)) }, Modifier) }
     } else {
