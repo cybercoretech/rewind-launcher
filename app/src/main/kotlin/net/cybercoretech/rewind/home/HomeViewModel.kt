@@ -42,6 +42,7 @@ import net.cybercoretech.rewind.model.defaultConfig
 import net.cybercoretech.rewind.pages.HomeUiState
 import net.cybercoretech.rewind.theme.BuiltInPacks
 import net.cybercoretech.rewind.theme.ThemePack
+import net.cybercoretech.rewind.theme.usableCustomPack
 import net.cybercoretech.rewind.theme.ui.PackLoad
 
 private const val TAG = "Rewind"
@@ -98,6 +99,8 @@ class HomeViewModel(
     /** The pack id [pack] was loaded for; null before the first publish. */
     private var packId: String? = null
     private var pack: ThemePack = BuiltInPacks.PLAIN
+    /** True while [pack] came from the config's own themes; losing it (deleted, now unreadable) reloads [packId]. */
+    private var customInUse = false
     /** The current pack's fallback notice, kept apart so a later pack can replace or clear it. */
     private var packNoticeText: String? = null
     /** Notices that are not about the pack (corrupt file, save failed ...). Volatile: a failed save sets it on [io]. */
@@ -155,7 +158,7 @@ class HomeViewModel(
                 // The one-time Modules page upgrade; saved when it changed anything (and the file may be written).
                 val upgraded = s.config.withModulesPage()
                 s.copy(config = upgraded, save = s.save || (upgraded != s.config && s.persist))
-            }.let { it.copy(pack = packs(it.config.packId)) }
+            }.let { it.copy(pack = loadPack(it.config)) }
         }
         persist = loaded.persist
         val kept = withContext(io) { store.kept() }
@@ -164,6 +167,7 @@ class HomeViewModel(
         undoWidgetIds = kept?.allWidgetIds() ?: emptySet()
         otherNotice = loaded.notice
         packId = loaded.config.packId
+        customInUse = loaded.config.usableCustomPack(loaded.config.packId) != null
         loaded.pack?.let(::takePack)
         publish(loaded.config)
         if (loaded.save) save(loaded.config)
@@ -176,6 +180,10 @@ class HomeViewModel(
         val persist: Boolean = true,
         val pack: PackLoad? = null,
     )
+
+    /** The owner's usable theme with that id, read from the config without touching disk; else the catalog. */
+    private fun loadPack(config: RewindConfig): PackLoad =
+        config.usableCustomPack(config.packId)?.let { PackLoad.Ok(it) } ?: packs(config.packId)
 
     private fun shownNotice(): String? = listOfNotNull(otherNotice, packNoticeText).joinToString(" ").ifEmpty { null }
 
@@ -193,7 +201,16 @@ class HomeViewModel(
     }
 
     private fun publish(config: RewindConfig) {
-        if (config.packId != packId) {
+        val custom = config.usableCustomPack(config.packId)
+        if (custom != null) {
+            // The owner's theme is already in the config: applied at once, and again whenever its content changes.
+            packJob?.cancel()
+            packId = config.packId
+            customInUse = true
+            pack = custom
+            packNoticeText = null
+        } else if (config.packId != packId || customInUse) {
+            customInUse = false
             val id = config.packId
             packId = id
             packJob?.cancel()

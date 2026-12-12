@@ -70,7 +70,11 @@ android {
         informational += setOf("OldTargetApi", "AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
 }
-kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
+    // PixelCapture, shared with the feature modules (the theme editor's preview test reads pixels).
+    sourceSets.named("test") { kotlin.srcDir("../feature/theme/src/sharedTest/kotlin") }
+}
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2025.10.00")

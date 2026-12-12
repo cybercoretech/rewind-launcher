@@ -26,7 +26,7 @@ sealed interface BackupRead {
 }
 
 /** What a backup holds, shown before it replaces the setup. [missing]: its apps not installed here, in config order. */
-data class BackupSummary(val created: String?, val pages: Int, val dockApps: Int, val missing: List<AppKey>)
+data class BackupSummary(val created: String?, val pages: Int, val dockApps: Int, val missing: List<AppKey>, val themes: Int = 0)
 
 /** The backup file for [config]: `{"format","version","created","app","config"}`. */
 fun encodeBackup(config: RewindConfig, created: String, app: String): String = JsonObject(
@@ -70,4 +70,4 @@ fun decodeBackup(text: String): BackupRead {
 }
 
 fun RewindConfig.backupSummary(created: String?, isInstalled: (AppKey) -> Boolean): BackupSummary =
-    BackupSummary(created, pages.size, dock.size, allAppKeys().filterNot(isInstalled))
+    BackupSummary(created, pages.size, dock.size, allAppKeys().filterNot(isInstalled), customPacks.size)

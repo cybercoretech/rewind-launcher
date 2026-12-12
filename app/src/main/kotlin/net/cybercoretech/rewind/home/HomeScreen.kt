@@ -145,7 +145,18 @@ import net.cybercoretech.rewind.settings.previewApps
 import net.cybercoretech.rewind.settings.SettingsScreen
 import net.cybercoretech.rewind.settings.ThemePicker
 import net.cybercoretech.rewind.theme.BuiltInPacks
+import net.cybercoretech.rewind.settings.ThemeEditor
+import net.cybercoretech.rewind.theme.CUSTOM_THEME_LIMIT
+import net.cybercoretech.rewind.theme.CustomEntry
+import net.cybercoretech.rewind.theme.THEME_NAME_MAX
+import net.cybercoretech.rewind.theme.saveTheme
+import net.cybercoretech.rewind.theme.takenThemeIds
+import net.cybercoretech.rewind.theme.undoDeleteTheme
 import net.cybercoretech.rewind.theme.ThemePack
+import net.cybercoretech.rewind.theme.customEntries
+import net.cybercoretech.rewind.theme.deleteThemeAt
+import net.cybercoretech.rewind.theme.newCustomThemeId
+import net.cybercoretech.rewind.theme.renameTheme
 import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.model.IconChoice
 import androidx.compose.runtime.produceState
@@ -174,6 +185,8 @@ class HomeActions(
     val iconPackMatch: (String, AppKey) -> String? = { _, _ -> null },
     /** The packs the theme picker lists (Plain first); blocking, called off the main thread. */
     val themePacks: () -> List<ThemePack> = { listOf(BuiltInPacks.PLAIN) },
+    /** A fresh id for one of the owner's themes, not in the given set. */
+    val newThemeId: (taken: Set<String>) -> String = { taken -> newCustomThemeId(taken) { kotlin.random.Random.nextInt() } },
     /** Opens the system Save screen and writes a backup there; the callback gets true (saved), false (failed) or null (cancelled). */
     val exportBackup: ((Boolean?) -> Unit) -> Unit = {},
     /** Opens the system Open screen; the callback gets the read file, or nothing if cancelled. */
@@ -268,6 +281,8 @@ private fun HomeContent(
     var folderAddPageId by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     var themeOpen by remember { mutableStateOf(false) }
+    // The theme being edited (only while the picker is open): a stored theme, or a copy not saved yet.
+    var editing by remember { mutableStateOf<ThemeEdit?>(null) }
     var iconsOpen by remember { mutableStateOf(false) }
     var badgesOpen by remember { mutableStateOf(false) }
     var foldersOpen by remember { mutableStateOf(false) }
@@ -330,6 +345,7 @@ private fun HomeContent(
             folderAddPageId = null
             settingsOpen = false
             themeOpen = false
+            editing = null
             iconsOpen = false
             badgesOpen = false
             backupOpen = false
@@ -356,6 +372,9 @@ private fun HomeContent(
     val pageRemoved = stringResource(R.string.page_removed)
     val pageChanged = stringResource(R.string.page_changed)
     val undoLabel = stringResource(R.string.undo)
+    val themeDeleted = stringResource(R.string.theme_deleted)
+    val copyNameFormat = stringResource(R.string.theme_copy_name)
+    fun copyName(name: String) = copyNameFormat.format(name)
     // Layout lock backstop: an edit from a sheet that was already open when the lock went on is dropped here.
     val lockedNow by rememberUpdatedState(config.layoutLocked)
     fun edit(op: (RewindConfig) -> RewindConfig) { if (!lockedNow) actions.apply(op) }
@@ -484,7 +503,8 @@ private fun HomeContent(
             onDrop = ::onDrop,
             // The see-through drawer shows the wallpaper, not the pages: hidden (and silent to TalkBack) while it
             // is fully open, kept composed so pager and widget state survive, shown again as it starts to close.
-            modifier = if (drawerShown.currentState && drawerShown.targetState) {
+            // The theme editor's preview is see-through for the same reason.
+            modifier = if ((drawerShown.currentState && drawerShown.targetState) || editing != null) {
                 Modifier.alpha(0f).clearAndSetSemantics { }
             } else Modifier,
         ) { page ->
@@ -793,7 +813,59 @@ private fun HomeContent(
             selectedId = config.packId,
             onPick = { id -> actions.apply { it.copy(packId = id) } },
             onClose = { themeOpen = false },
+            // Under the editor the picker is hidden (kept composed, so its scroll survives): the preview shows the wallpaper.
+            modifier = if (editing != null) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier,
+            custom = config.customEntries(),
+            canDuplicate = config.customPacks.size < CUSTOM_THEME_LIMIT,
+            onDuplicate = { pack ->
+                // Held only in the editor until its first Save: backing out leaves nothing behind.
+                val copy = pack.copy(id = actions.newThemeId(config.takenThemeIds()), name = copyName(pack.name).take(THEME_NAME_MAX))
+                editing = ThemeEdit(copy, isNew = true, basedOn = pack.id)
+            },
+            onEdit = { id ->
+                config.customEntries().firstNotNullOfOrNull { e ->
+                    when (e) {
+                        is CustomEntry.Usable -> e.custom.takeIf { it.pack.id == id }
+                        is CustomEntry.NeedsFixing -> e.custom.takeIf { it.pack.id == id }
+                        is CustomEntry.Unreadable -> null
+                    }
+                }?.let { editing = ThemeEdit(it.pack, isNew = false, basedOn = it.basedOn) }
+            },
+            onRename = { id, name ->
+                val renamed = config.renameTheme(id, name)
+                if (renamed != null) actions.apply { it.renameTheme(id, name) ?: it }
+                renamed != null
+            },
+            onDelete = { index ->
+                val before = config
+                val removed = before.customPacks.getOrNull(index) ?: return@ThemePicker
+                val after = before.deleteThemeAt(index)
+                actions.apply { it.deleteThemeAt(index) }
+                snackbar.currentSnackbarData?.dismiss()
+                scope.launch {
+                    val result = snackbar.showSnackbar(themeDeleted, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+                    // Only the deleted theme comes back (and the theme in use, if the delete changed it and nothing
+                    // has since): themes saved, renamed or picked meanwhile survive.
+                    if (result == SnackbarResult.ActionPerformed) {
+                        actions.apply { it.undoDeleteTheme(removed, index, before.packId, after.packId) }
+                    }
+                }
+            },
         )
+
+        editing?.let { edit ->
+            ThemeEditor(
+                initial = edit.pack, isNew = edit.isNew, plainFont = config.plainFont, reducedMotion = RewindTheme.current.reducedMotion,
+                onSave = { draft ->
+                    actions.apply { c ->
+                        // A new copy still respects the limit when it is saved.
+                        if (edit.isNew && c.customPacks.size >= CUSTOM_THEME_LIMIT) c else c.saveTheme(draft, basedOn = edit.basedOn)
+                    }
+                    editing = null
+                },
+                onClose = { editing = null },
+            )
+        }
 
         if (iconsOpen) IconChooser(
             installed = installedIconPacks.orEmpty(),
@@ -954,3 +1026,6 @@ private fun HomeContent(
     }
     }
 }
+
+/** A theme open in the editor: [isNew] for a copy not saved yet, which keeps [basedOn] for its first Save. */
+private data class ThemeEdit(val pack: ThemePack, val isNew: Boolean, val basedOn: String)

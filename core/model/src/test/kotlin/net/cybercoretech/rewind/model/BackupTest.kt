@@ -55,4 +55,30 @@ class BackupTest {
         val c = cfg.copy(hiddenApps = listOf(AppKey("p", "A", 0)), swipeDown = GestureAction.NOTHING)
         assertEquals(BackupRead.Ok(c, "2026-12-06T10:00"), decodeBackup(encodeBackup(c, "2026-12-06T10:00", "1.0")))
     }
+
+    private fun unreadableTheme(): kotlinx.serialization.json.JsonElement {
+        val pack = net.cybercoretech.rewind.theme.BuiltInPacks.PLAIN.copy(id = "my-0000000a")
+        val raw = RewindJson.encodeToJsonElement(
+            net.cybercoretech.rewind.theme.CustomPack.serializer(),
+            net.cybercoretech.rewind.theme.CustomPack(pack, "plain"),
+        ).jsonObject
+        val inner = raw.getValue("pack").jsonObject + ("sparkle" to JsonPrimitive(true))
+        return JsonObject(raw + ("pack" to JsonObject(inner)))
+    }
+
+    @Test fun restoreKeepsUnreadableInUseTheme() {
+        val c = cfg.copy(customPacks = listOf(unreadableTheme()), packId = "my-0000000a")
+        val read = decodeBackup(encodeBackup(c, "t", "1.0"))
+        assertEquals(BackupRead.Ok(c, "t"), read)
+    }
+
+    @Test fun unreadableEntryIsNotNewer() {
+        val c = cfg.copy(customPacks = listOf(unreadableTheme()))
+        assertTrue(decodeBackup(encodeBackup(c, "t", "1.0")) is BackupRead.Ok)
+    }
+
+    @Test fun summaryCountsThemes() {
+        val c = cfg.copy(customPacks = listOf(unreadableTheme(), unreadableTheme()))
+        assertEquals(2, c.backupSummary("t") { true }.themes)
+    }
 }

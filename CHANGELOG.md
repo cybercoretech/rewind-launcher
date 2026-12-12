@@ -5,6 +5,12 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### 🖌️ My themes
+- **Duplicate** any theme from its card's menu in the theme picker, then edit every part of it with a live preview: colours, fonts, icon frame and tiles, backdrop, panels, motion and page indicator.
+- Save is blocked while text would be hard to read; the preview keeps showing your colours and one line says what to fix.
+- Saving uses the theme. Your themes are listed under **My themes** with Edit, Duplicate, Rename and Delete (with Undo), up to 20.
+- Backups carry your themes ("N themes of yours" in the summary). A theme made by a newer Rewind, or one a later update finds hard to read, is kept and marked instead of dropped.
+
 ### 🧱 Widgets
 - **Add widget** in the page sheet, on Grid, List and Modules pages. The picker groups widgets by app and shows each one's size in cells.
 - Grid pages place a widget at its smallest size; move it with the edit drag, and Resize or Remove it from its menu.

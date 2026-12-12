@@ -1,6 +1,6 @@
 package net.cybercoretech.rewind.theme
 
-private const val PACK_SCHEMA = 1
+internal const val PACK_SCHEMA = 1
 private const val MIN_TEXT = 4.5
 private const val MIN_ACCENT = 3.0
 private val ID_RE = Regex("^[a-z0-9-]{1,32}$")
@@ -59,3 +59,48 @@ fun ThemePack.scrimAlpha(): Float =
             listOf(hex(palette.text) to MIN_TEXT, hex(palette.textMuted) to MIN_TEXT, hex(palette.accent) to MIN_ACCENT),
         ),
     ) { "pack '$id' has no valid scrim" }
+
+/** Scrim alpha for any well-formed pack: the lowest valid scrim, or the strongest when none is valid. Never throws. */
+fun ThemePack.scrimAlphaOrMax(): Float =
+    Contrast.scrimAlpha(
+        hex(palette.background),
+        listOf(hex(palette.text) to MIN_TEXT, hex(palette.textMuted) to MIN_TEXT, hex(palette.accent) to MIN_ACCENT),
+    ) ?: MAX_SCRIM
+
+private const val MAX_SCRIM = 0.95f
+
+/** True when every colour is #rrggbb, the glyph has 2..3 stops and the tile opacity is in 0..1: it can be drawn. */
+fun ThemePack.isDrawable(): Boolean {
+    val colours = listOf(
+        palette.background, palette.surface, palette.surfaceText, palette.text, palette.textMuted,
+        palette.accent, palette.accentAlt, palette.glow, icons.tile,
+    ) + listOfNotNull(icons.border) + icons.glyph
+    return colours.all { HEX_RE.matches(it) } && icons.glyph.size in 2..3 && icons.tileAlpha in 0f..1f
+}
+
+/** Which readability rule a pack breaks, for the editor's one-line hint. */
+enum class ReadabilityProblem { TEXT, MUTED_TEXT, ACCENT, PANEL_TEXT, BEVEL_TITLE, OTHER }
+
+/** The first rule [validationError] would report, as a [ReadabilityProblem]; null when the pack is valid. */
+fun ThemePack.readabilityProblem(): ReadabilityProblem? {
+    if (validationError() == null) return null
+    if (!isDrawable() || schema != PACK_SCHEMA || !ID_RE.matches(id) || name.isBlank()) return ReadabilityProblem.OTHER
+    val bg = hex(palette.background)
+    val checks = listOf(
+        ReadabilityProblem.TEXT to (hex(palette.text) to MIN_TEXT),
+        ReadabilityProblem.MUTED_TEXT to (hex(palette.textMuted) to MIN_TEXT),
+        ReadabilityProblem.ACCENT to (hex(palette.accent) to MIN_ACCENT),
+    )
+    if (Contrast.scrimAlpha(bg, checks.map { it.second }) == null) {
+        return checks.firstOrNull { Contrast.scrimAlpha(bg, listOf(it.second)) == null }?.first ?: ReadabilityProblem.TEXT
+    }
+    val surface = hex(palette.surface)
+    val surfaceText = hex(palette.surfaceText)
+    if (Contrast.ratio(surfaceText, surface) < MIN_TEXT ||
+        Contrast.ratio(Contrast.composite(surfaceText, 0.75f, surface), surface) < MIN_TEXT
+    ) return ReadabilityProblem.PANEL_TEXT
+    if (this.surface.panel == PanelStyle.BEVEL && Contrast.ratio(hex(palette.text), hex(palette.accentAlt)) < MIN_TEXT) {
+        return ReadabilityProblem.BEVEL_TITLE
+    }
+    return ReadabilityProblem.OTHER
+}

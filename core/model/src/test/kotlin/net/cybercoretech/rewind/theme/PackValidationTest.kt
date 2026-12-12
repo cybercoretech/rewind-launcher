@@ -55,4 +55,31 @@ class PackValidationTest {
     @Test fun schemaMustBe1() {
         assertEquals("pack schema 2 is not supported", plain.copy(schema = 2).validationError())
     }
+
+    @Test fun scrimAlphaOrMaxNeverThrows() {
+        val bad = plain.copy(palette = plain.palette.copy(text = plain.palette.background))
+        assertEquals(0.95f, bad.scrimAlphaOrMax(), 0.0001f)
+        assertEquals(plain.scrimAlpha(), plain.scrimAlphaOrMax(), 0.0001f)
+    }
+
+    @Test fun readabilityProblemNamesTheFailingPair() {
+        val p = plain.palette
+        assertNull(plain.readabilityProblem())
+        assertEquals(ReadabilityProblem.TEXT, plain.copy(palette = p.copy(text = "#000000")).readabilityProblem())
+        assertEquals(ReadabilityProblem.MUTED_TEXT, plain.copy(palette = p.copy(textMuted = "#000000")).readabilityProblem())
+        assertEquals(ReadabilityProblem.ACCENT, plain.copy(palette = p.copy(accent = "#000000")).readabilityProblem())
+        assertEquals(ReadabilityProblem.PANEL_TEXT, plain.copy(palette = p.copy(surfaceText = p.surface)).readabilityProblem())
+        assertEquals(
+            ReadabilityProblem.BEVEL_TITLE,
+            plain.copy(palette = p.copy(accentAlt = "#ffffff"), surface = plain.surface.copy(panel = PanelStyle.BEVEL)).readabilityProblem(),
+        )
+        assertEquals(ReadabilityProblem.OTHER, plain.copy(icons = plain.icons.copy(tile = "red")).readabilityProblem())
+    }
+
+    @Test fun drawableMeansWellFormedNotReadable() {
+        assertTrue(plain.copy(palette = plain.palette.copy(text = "#000000")).isDrawable())
+        assertEquals(false, plain.copy(palette = plain.palette.copy(accent = "#12")).isDrawable())
+        assertEquals(false, plain.copy(icons = plain.icons.copy(glyph = listOf("#ffffff"))).isDrawable())
+        assertEquals(false, plain.copy(icons = plain.icons.copy(tileAlpha = 2f)).isDrawable())
+    }
 }

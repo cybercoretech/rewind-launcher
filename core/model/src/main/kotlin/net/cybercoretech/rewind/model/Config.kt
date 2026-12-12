@@ -90,6 +90,10 @@ data class RewindConfig(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val swipeDown: GestureAction = GestureAction.SEARCH,
+    /** The owner's own themes, kept as raw JSON and decoded one at a time (see `customEntries()`); left out while empty. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val customPacks: List<kotlinx.serialization.json.JsonElement> = emptyList(),
 )
 
 sealed interface IconChoice {
