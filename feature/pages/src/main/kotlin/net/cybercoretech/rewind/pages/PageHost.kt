@@ -58,12 +58,14 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.cybercoretech.rewind.model.DragSource
 import net.cybercoretech.rewind.pages.drag.EdgeFlipTimer
 import net.cybercoretech.rewind.pages.drag.HomeDragState
 import net.cybercoretech.rewind.pages.drag.Hover
 import net.cybercoretech.rewind.pages.drag.LocalHomeDrag
+import net.cybercoretech.rewind.pages.drag.LocalIsDropCopy
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.ceil
@@ -157,6 +159,14 @@ fun PageHost(
     // The page the drag started on, taken in the same composition the drag starts in: a wrapping pager sits
     // thousands of pages from 0, and a stale start would keep every page in between composed.
     val startIndex = remember(dragState.active) { pagerState.currentPage }
+    val latestStart by rememberUpdatedState(startIndex)
+    // A lifted drag waits for its landing page to register; if none does, it ends with no hover.
+    LaunchedEffect(dragState.awaitingTarget) {
+        if (dragState.awaitingTarget) {
+            delay(DROP_WAIT_MS)
+            dragState.giveUp()
+        }
+    }
     val edgePx = with(LocalDensity.current) { DRAG_EDGE.toPx() }
     val scope = rememberCoroutineScope()
     val latestConfig by rememberUpdatedState(config)
@@ -192,7 +202,16 @@ fun PageHost(
                     )
                     if (dir != 0) {
                         val target = pagerState.currentPage + dir
-                        scope.launch { if (reduced) pagerState.scrollToPage(target) else pagerState.animateScrollToPage(target) }
+                        scope.launch {
+                            if (reduced) pagerState.scrollToPage(target) else pagerState.animateScrollToPage(target)
+                            // Round and round a wrapping pager: step back to the same page one round nearer the start,
+                            // already composed, so the pages kept composed never grow past one round.
+                            val n = latestConfig.pages.size
+                            val away = pagerState.currentPage - latestStart
+                            if (latestConfig.wraps && kotlin.math.abs(away) >= n) {
+                                pagerState.scrollToPage(pagerState.currentPage - n * kotlin.math.sign(away.toFloat()).toInt())
+                            }
+                        }
                     }
                 }
             }
@@ -218,6 +237,7 @@ fun PageHost(
             },
         ) { index ->
             val page = config.pages[index.mod(config.pages.size)]
+            val isDropCopy by remember(index) { derivedStateOf { index == pagerState.settledPage } }
             val transition = RewindTheme.current.pageTransition()
             Box(
                 Modifier.fillMaxSize().then(
@@ -227,7 +247,7 @@ fun PageHost(
                     },
                 ),
             ) {
-                pageContent(page)
+                CompositionLocalProvider(LocalIsDropCopy provides isDropCopy) { pageContent(page) }
                 if (page.id == config.homePageId && state.notice != null) {
                     Notice(state.notice, onDismissNotice, Modifier.align(Alignment.TopCenter))
                 }
@@ -260,6 +280,9 @@ fun PageHost(
 
 /** How close to the left or right edge a dragged item must be held to flip the page. */
 private val DRAG_EDGE = 32.dp
+
+/** How long a lifted drag waits for its landing page to register before it ends with no hover. */
+private const val DROP_WAIT_MS = 500L
 
 /** The dragged item's size before the home scale (the grid's own drag ghost is 56 dp too). */
 private val DRAG_GHOST = 56.dp

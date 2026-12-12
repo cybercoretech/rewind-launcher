@@ -50,6 +50,9 @@ class HomeDragState {
     private val targets = HashMap<String, PageDropTarget>()
     private var settledPageId: String? = null
     private var pendingEnd = false
+    /** A drop is waiting for the page it landed on to register; [PageHost] gives up after a moment ([giveUp]). */
+    internal var awaitingTarget: Boolean by mutableStateOf(false)
+        private set
     internal var onDrop: (DragSource, Hover?) -> Unit = { _, _ -> }
 
     fun start(source: DragSource, rootAt: Offset, ghost: @Composable (Dp) -> Unit) {
@@ -67,7 +70,8 @@ class HomeDragState {
     /** The finger lifted: report the drop now, or once the pager settles. */
     fun end() {
         if (source == null) return
-        if (settledPageId == null) pendingEnd = true else finish()
+        pendingEnd = true
+        tryFinish()
     }
 
     fun cancel() = clear()
@@ -75,9 +79,12 @@ class HomeDragState {
     fun register(pageId: String, target: PageDropTarget) {
         targets[pageId] = target
         rehover()
+        if (pageId == settledPageId) tryFinish()
     }
 
-    fun unregister(pageId: String) {
+    /** Removes [pageId]'s target; with [target], only if it is still that one (another copy may have replaced it). */
+    fun unregister(pageId: String, target: PageDropTarget? = null) {
+        if (target != null && targets[pageId] !== target) return
         targets.remove(pageId)
         rehover()
     }
@@ -86,7 +93,20 @@ class HomeDragState {
     internal fun settle(pageId: String?) {
         settledPageId = pageId
         rehover()
-        if (pageId != null && pendingEnd) finish()
+        tryFinish()
+    }
+
+    /** [PageHost]: the landing page never registered; drop with no hover rather than leave the drag hanging. */
+    internal fun giveUp() {
+        if (pendingEnd && source != null) finish()
+    }
+
+    /** Finishes a lifted drag once the pager has settled and the settled page has a target. */
+    private fun tryFinish() {
+        if (!pendingEnd || source == null) return
+        val id = settledPageId ?: return
+        if (targets[id] == null) { awaitingTarget = true; return }
+        finish()
     }
 
     private fun rehover() {
@@ -115,8 +135,15 @@ class HomeDragState {
         hover = null
         hoverPageId = null
         pendingEnd = false
+        awaitingTarget = false
     }
 }
+
+/**
+ * Whether this page is the pager's settled copy: only that copy registers a drop target, since a wrapping pager
+ * composes several copies of one page under the same id. True outside [PageHost].
+ */
+val LocalIsDropCopy: ProvidableCompositionLocal<Boolean> = androidx.compose.runtime.compositionLocalOf { true }
 
 /** The home screen's drag, for pages to start drags and register drop targets; null outside [PageHost]. */
 val LocalHomeDrag: ProvidableCompositionLocal<HomeDragState?> = staticCompositionLocalOf { null }

@@ -196,9 +196,12 @@ fun ListPage(
     }
     val hoverNow by rememberUpdatedState(::hoverFor)
     if (homeDrag != null) {
-        DisposableEffect(homeDrag, active, pageId) {
-            if (active) homeDrag.register(pageId) { root, source -> hoverNow(root, source) }
-            onDispose { if (active) homeDrag.unregister(pageId) }
+        val dropCopy = net.cybercoretech.rewind.pages.drag.LocalIsDropCopy.current
+        DisposableEffect(homeDrag, active, dropCopy, pageId) {
+            val registers = active && dropCopy
+            val target = net.cybercoretech.rewind.pages.drag.PageDropTarget { root, source -> hoverNow(root, source) }
+            if (registers) homeDrag.register(pageId, target)
+            onDispose { if (registers) homeDrag.unregister(pageId, target) }
         }
     }
     // The marker shows where an accepted drop lands; the rows below it make room.
