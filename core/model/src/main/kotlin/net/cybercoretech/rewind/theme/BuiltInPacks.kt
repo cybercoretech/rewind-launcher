@@ -30,5 +30,5 @@ object BuiltInPacks {
     )
 
     const val DEFAULT_ID = "neon-grid"
-    val IDS = listOf("plain", "phosphor", "neon-grid", "beveled")
+    val IDS = listOf("plain", "phosphor", "neon-grid", "beveled", "memphis", "mall-rat")
 }

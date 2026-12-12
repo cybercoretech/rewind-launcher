@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.theme
 
+import kotlin.math.roundToInt
+
 internal const val PACK_SCHEMA = 1
 private const val MIN_TEXT = 4.5
 private const val MIN_ACCENT = 3.0
@@ -103,4 +105,45 @@ fun ThemePack.readabilityProblem(): ReadabilityProblem? {
         return ReadabilityProblem.BEVEL_TITLE
     }
     return ReadabilityProblem.OTHER
+}
+
+/** The strongest a backdrop pattern (Memphis shapes, confetti) is ever drawn. */
+const val PATTERN_MAX_ALPHA = 0.40f
+
+/** The opacity a pattern theme aims for: the scrim is raised, if it must be, until the pattern can show this strongly. */
+const val PATTERN_ALPHA = 0.20f
+
+/** How a backdrop pattern is drawn: the scrim under it and the pattern's own opacity (0 = no pattern). */
+data class PatternLayer(val scrim: Float, val alpha: Float)
+
+/**
+ * The scrim and opacity for the pack's backdrop pattern. A pattern colour (accent, accentAlt, glow) drawn over the scrim
+ * must keep text and muted text at 4.5:1 and the accent at 3:1, over a pure white and a pure black wallpaper. The scrim
+ * starts at [scrimAlphaOrMax] and rises in 0.01 steps (to 0.95) only until the pattern fits at [PATTERN_ALPHA]; the
+ * opacity is then the highest that fits, up to [PATTERN_MAX_ALPHA]. If even 0.95 cannot fit [PATTERN_ALPHA], the scrim
+ * stays where it was and the pattern takes whatever opacity fits there. Never throws.
+ */
+fun ThemePack.patternLayer(): PatternLayer {
+    val base = if (isDrawable()) scrimAlphaOrMax() else return PatternLayer(MAX_SCRIM, 0f)
+    for (pct in (base * 100).roundToInt()..(MAX_SCRIM * 100).roundToInt()) {
+        val scrim = pct / 100f
+        val a = highestPatternAlpha(scrim)
+        if (a >= PATTERN_ALPHA) return PatternLayer(scrim, a)
+    }
+    return PatternLayer(base, highestPatternAlpha(base))
+}
+
+private fun ThemePack.highestPatternAlpha(scrim: Float): Float {
+    val bg = hex(palette.background)
+    val unders = listOf(0xFFFFFF, 0x000000).map { Contrast.composite(bg, scrim, it) }
+    val checks = listOf(hex(palette.text) to MIN_TEXT, hex(palette.textMuted) to MIN_TEXT, hex(palette.accent) to MIN_ACCENT)
+    val shapes = listOf(palette.accent, palette.accentAlt, palette.glow).map(::hex)
+    for (pct in (PATTERN_MAX_ALPHA * 100).roundToInt() downTo 1) {
+        val a = pct / 100f
+        val ok = shapes.all { c ->
+            unders.all { u -> Contrast.composite(c, a, u).let { mix -> checks.all { (t, min) -> Contrast.ratio(t, mix) >= min } } }
+        }
+        if (ok) return a
+    }
+    return 0f
 }

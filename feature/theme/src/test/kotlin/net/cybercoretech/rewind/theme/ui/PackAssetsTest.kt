@@ -3,6 +3,8 @@ package net.cybercoretech.rewind.theme.ui
 import java.io.File
 import net.cybercoretech.rewind.theme.PackFont
 import net.cybercoretech.rewind.theme.parsePack
+import net.cybercoretech.rewind.theme.PATTERN_ALPHA
+import net.cybercoretech.rewind.theme.patternLayer
 import net.cybercoretech.rewind.theme.scrimAlpha
 import net.cybercoretech.rewind.theme.validationError
 import org.junit.Assert.assertEquals
@@ -14,7 +16,9 @@ import org.junit.Test
 class PackAssetsTest {
     private val packsDir = File("src/main/assets/packs")
     private val fontDir = File("src/main/res/font")
-    private val expectedScrim = mapOf("phosphor" to 0.74f, "neon-grid" to 0.71f, "beveled" to 0.82f)
+    private val expectedScrim = mapOf(
+        "phosphor" to 0.74f, "neon-grid" to 0.71f, "beveled" to 0.82f, "memphis" to 0.67f, "mall-rat" to 0.68f,
+    )
 
     @Test
     fun everyBundledPackParsesAndValidates() {
@@ -51,5 +55,15 @@ class PackAssetsTest {
         val ttfs = fontDir.listFiles { f -> f.extension == "ttf" }.orEmpty().map { it.name }
         assertTrue(ttfs.isNotEmpty())
         for (ttf in ttfs) assertTrue("ASSETS.md missing $ttf", md.contains(ttf))
+    }
+
+    /** Batch 1: the pattern themes must actually show their pattern, not have it computed away to nothing. */
+    @Test
+    fun patternPacksShowTheirPattern() {
+        for (dir in listOf("memphis", "mall-rat")) {
+            val pack = parsePack(File(packsDir, "$dir/pack.json").readText()).getOrThrow()
+            val layer = pack.patternLayer()
+            assertTrue("$dir pattern $layer", layer.alpha >= PATTERN_ALPHA)
+        }
     }
 }

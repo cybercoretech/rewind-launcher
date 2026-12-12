@@ -28,6 +28,7 @@ fun Modifier.packBackdrop(state: RewindThemeState): Modifier = drawBehind {
         SurfaceEffect.NONE -> Unit
         SurfaceEffect.SCANLINES -> drawScanlines()
         SurfaceEffect.HORIZON_GRID -> drawHorizonGrid(state.tokens.glow.copy(alpha = 0.25f))
+        SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI -> Unit
     }
 }
 

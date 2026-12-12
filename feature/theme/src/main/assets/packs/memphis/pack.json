@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "memphis",
+  "name": "Memphis",
+  "palette": {
+    "background": "#1b1b1f",
+    "surface": "#fff3d6",
+    "surfaceText": "#1b1b1f",
+    "text": "#ffffff",
+    "textMuted": "#f1e6c8",
+    "accent": "#ffd23f",
+    "accentAlt": "#ff4f79",
+    "glow": "#2ec4f0"
+  },
+  "fonts": { "display": "exo-2", "body": "system" },
+  "icons": {
+    "frame": "circle",
+    "tile": "#fff3d6",
+    "tileAlpha": 1.0,
+    "border": "#1b1b1f",
+    "glyph": ["#ff4f79", "#2b59c3"],
+    "scanlines": false
+  },
+  "surface": { "effect": "memphis", "panel": "flat" },
+  "motion": { "page": "slide", "scroller": "block", "cursor": false },
+  "indicator": "dots"
+}
