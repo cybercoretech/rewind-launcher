@@ -384,7 +384,11 @@ internal fun FolderSheet(
      * drag with it. Returns false when there is none (outside the home screen, or the layout is locked).
      */
     onDragOut: (AppKey, Offset) -> Boolean = { _, _ -> false },
+    /** The other pages an app can be moved to with TalkBack: (page id, 1-based page number). */
+    otherPages: List<Pair<String, Int>> = emptyList(),
+    onMoveToPage: (AppKey, String) -> Unit = { _, _ -> },
 ) {
+    val moveToPageLabel = stringResource(R.string.grid_move_to_page)
     val homeDrag = LocalHomeDrag.current
     // Once an app is dragged out, the sheet hides but stays composed: its tile's gesture keeps feeding the drag.
     var handedOff by remember { mutableStateOf(false) }
@@ -443,6 +447,9 @@ internal fun FolderSheet(
                             if (i > 0) add(CustomAccessibilityAction(moveLeft) { onMove(app.key, order[i - 1].key); true })
                             if (i < order.lastIndex) add(CustomAccessibilityAction(moveRight) { onMove(app.key, order[i + 1].key); true })
                             add(CustomAccessibilityAction(removeLabel) { onRemove(app.key); true })
+                            otherPages.forEach { (id, n) ->
+                                add(CustomAccessibilityAction(moveToPageLabel.format(n)) { onMoveToPage(app.key, id); true })
+                            }
                         }
                         AppIcon(
                             key = app.key, label = app.label, iconSize = 48.dp * net.cybercoretech.rewind.pages.LocalHomeScale.current.icon, showLabel = true, available = true,

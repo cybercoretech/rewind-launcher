@@ -1,0 +1,218 @@
+package net.cybercoretech.rewind.home
+
+import android.content.Context
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
+import net.cybercoretech.rewind.catalog.AppEntry
+import net.cybercoretech.rewind.catalog.ProfileKind
+import net.cybercoretech.rewind.model.AppItem
+import net.cybercoretech.rewind.model.AppKey
+import net.cybercoretech.rewind.model.Cell
+import net.cybercoretech.rewind.model.FolderItem
+import net.cybercoretech.rewind.model.GridContent
+import net.cybercoretech.rewind.model.ListContent
+import net.cybercoretech.rewind.model.Page
+import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.pages.HomeUiState
+import net.cybercoretech.rewind.pages.tileTag
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Dragging apps out of folders and between pages, end to end through HomeScreen. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w360dp-h800dp")
+class HomeDragFlowTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+
+    @Before fun animationsOff() {
+        Settings.Global.putFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+    }
+
+    private fun key(n: String) = AppKey("com.$n", "Main", 0)
+    private val phone = key("phone")
+    private val maps = key("maps")
+    private val mail = key("mail")
+    private val camera = key("camera")
+    private val notes = key("notes")
+    private val entries = listOf("phone", "maps", "mail", "camera", "notes").map { AppEntry(key(it), it.replaceFirstChar(Char::uppercase), ProfileKind.PERSONAL) }
+
+    private fun config(favs: List<AppKey> = listOf(camera, notes), limit: Int = 12, locked: Boolean = false) = RewindConfig(
+        pages = listOf(
+            Page("g", GridContent(items = listOf(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps, mail))))),
+            Page("l", ListContent(favs)),
+        ),
+        homePageId = "g",
+        favouritesLimit = limit,
+        layoutLocked = locked,
+    )
+
+    private var ui by mutableStateOf(HomeUiState(config(), emptyMap(), emptyList(), notice = null))
+
+    private fun show(c: RewindConfig) {
+        ui = HomeUiState(c, entries.associateBy { it.key }, entries.sortedBy { it.label }, notice = null)
+        rule.setContent {
+            HomeScreen(
+                ui = ui,
+                previews = emptyMap(),
+                homePressed = kotlinx.coroutines.flow.MutableSharedFlow(extraBufferCapacity = 1),
+                access = null,
+                icons = net.cybercoretech.rewind.pages.IconLoader.None,
+                actions = HomeActions(
+                    apply = { op -> ui = ui.copy(config = op(ui.config)) },
+                    launch = { _, _ -> },
+                    appInfo = {},
+                    dismissNotice = {},
+                    openPreview = {},
+                    openWallpaperChooser = { true },
+                    openShade = { true },
+                ),
+            )
+        }
+        rule.onNodeWithContentDescription("Folder Tools, 3 apps").performClick()
+        rule.waitForIdle()
+    }
+
+    private val grid get() = (ui.config.pages.first { it.id == "g" }.content as GridContent).items
+    private val favs get() = (ui.config.pages.first { it.id == "l" }.content as ListContent).favourites
+    private val root get() = rule.onRoot().fetchSemanticsNode().size
+
+    private fun inFolder(k: AppKey) = rule.onNode(hasTestTag(k.tileTag()) and hasAnyAncestor(hasTestTag("folder-sheet")))
+    private fun frames(ms: Long) = repeat((ms / 16).toInt()) { rule.mainClock.advanceTimeBy(16) }
+
+    /** Holds [k] in the open folder and drags it below the panel, so it leaves the folder. */
+    private fun dragOut(k: AppKey) {
+        val start = inFolder(k).fetchSemanticsNode().boundsInRoot.center
+        rule.onRoot().performTouchInput { down(start) }
+        rule.mainClock.advanceTimeBy(800)
+        val below = Offset(start.x, root.height * 0.75f)
+        rule.onRoot().performTouchInput { moveTo((start + below) / 2f) }
+        rule.onRoot().performTouchInput { moveTo(below) }
+    }
+
+    private fun moveTo(p: Offset) = rule.onRoot().performTouchInput { moveTo(p) }
+    private fun lift() {
+        rule.onRoot().performTouchInput { up() }
+        rule.waitForIdle()
+    }
+
+    /** From a drag in progress: hold at the right edge until the list page is on screen. */
+    private fun flipToList(y: Float) {
+        rule.mainClock.autoAdvance = false
+        moveTo(Offset(root.width - 6f, y))
+        flush()
+        frames(800) // 600 ms hold, then the flip starts
+        moveTo(Offset(root.width / 2f, y))
+        flush()
+        frames(1200)
+        rule.mainClock.autoAdvance = true
+    }
+
+    /** With the clock paused, state written by injected touches waits for this before Compose sees it. */
+    private fun flush() = rule.runOnIdle { Snapshot.sendApplyNotifications() }
+
+    @Test fun dragAppOutOfFolderOntoEmptyCell() {
+        show(config())
+        dragOut(maps)
+        moveTo(Offset(root.width * 0.7f, root.height * 0.5f))
+        lift()
+        assertEquals(listOf(phone, mail), (grid.first { it.id == "f" } as FolderItem).apps)
+        assertTrue("maps has a tile: $grid", grid.any { it is AppItem && it.key == maps })
+        rule.onNodeWithText("Moved").assertExists()
+    }
+
+    @Test fun dragToEdgeFlipsAndDropsBetweenFavourites() {
+        show(config())
+        dragOut(maps)
+        val y = root.height * 0.5f
+        flipToList(y)
+        val cam = rule.onNode(hasTestTag("row-com.camera/Main/0")).fetchSemanticsNode().boundsInRoot
+        moveTo(Offset(cam.center.x, cam.bottom - 3f)) // bottom half of the first row: between camera and notes
+        lift()
+        assertEquals(listOf(camera, maps, notes), favs)
+        assertEquals(listOf(phone, mail), (grid.single() as FolderItem).apps)
+        rule.onNodeWithText("Moved").assertExists()
+    }
+
+    @Test fun undoRestoresTheFolder() {
+        val start = config()
+        show(start)
+        dragOut(maps)
+        moveTo(Offset(root.width * 0.7f, root.height * 0.5f))
+        lift()
+        rule.onNodeWithText("Undo").performClick()
+        rule.waitForIdle()
+        assertEquals(start.pages, ui.config.pages)
+    }
+
+    @Test fun fullListSnapsBackWithMessage() {
+        val start = config(limit = 2)
+        show(start)
+        dragOut(maps)
+        val y = root.height * 0.5f
+        flipToList(y)
+        lift()
+        assertEquals(start.pages, ui.config.pages)
+        rule.onNodeWithText("Favourites are full").assertExists()
+    }
+
+    @Test fun duplicateFavouriteSnapsBackWithMessage() {
+        val start = config(favs = listOf(maps, notes))
+        show(start)
+        dragOut(maps)
+        flipToList(root.height * 0.5f)
+        lift()
+        assertEquals(start.pages, ui.config.pages)
+        rule.onNodeWithText("Already a favourite").assertExists()
+    }
+
+    @Test fun lockedLayoutDragsNothing() {
+        val start = config(locked = true)
+        show(start)
+        dragOut(maps)
+        moveTo(Offset(root.width * 0.7f, root.height * 0.5f))
+        lift()
+        assertEquals(start.pages, ui.config.pages)
+    }
+
+    @Test fun configChangeMidDragDropsNothing() {
+        show(config())
+        dragOut(maps)
+        val replaced = config().copy(pages = listOf(Page("g", GridContent(items = emptyList())), Page("l", ListContent(listOf(camera)))))
+        rule.runOnIdle { ui = ui.copy(config = replaced) }
+        moveTo(Offset(root.width * 0.7f, root.height * 0.5f))
+        lift()
+        assertEquals(replaced.pages, ui.config.pages)
+    }
+
+    @Test fun talkBackMoveToPage() {
+        show(config())
+        val node = inFolder(maps).fetchSemanticsNode()
+        val action = node.config[SemanticsActions.CustomActions].first { it.label == "Move to page 2" }
+        rule.runOnIdle { action.action() }
+        rule.waitForIdle()
+        assertEquals(listOf(camera, notes, maps), favs)
+        assertEquals(listOf(phone, mail), (grid.single() as FolderItem).apps)
+    }
+}

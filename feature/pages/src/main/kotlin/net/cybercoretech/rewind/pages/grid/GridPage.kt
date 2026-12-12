@@ -147,7 +147,10 @@ fun GridPage(
     pageId: String = "",
     /** The item a drag from anywhere carries (its size, app or folder); null when it no longer exists. */
     draggedItem: (DragSource) -> GridItem? = { null },
+    /** The other pages items can be moved to with TalkBack ([GridEditEvent.MoveToPage]): (page id, 1-based number). */
+    otherPages: List<Pair<String, Int>> = emptyList(),
 ) {
+    val moveToPageLabel = stringResource(R.string.grid_move_to_page)
     val homeDrag = LocalHomeDrag.current
     val homeScale = net.cybercoretech.rewind.pages.LocalHomeScale.current
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -317,7 +320,12 @@ fun GridPage(
                         .semantics {
                             // Picked up (held or dragged) reads as selected to accessibility and to tests.
                             selected = item.id == dragId || item.id == heldId
-                            customActions = listOfNotNull(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true }, coverOpen)
+                            customActions = listOfNotNull(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true }, coverOpen) +
+                                if (locked) emptyList() else otherPages.map { (id, n) ->
+                                    CustomAccessibilityAction(moveToPageLabel.format(n)) {
+                                        currentOnEditEvent(GridEditEvent.MoveToPage(DragSource.Grid(pageId, item.id), id)); true
+                                    }
+                                }
                         }
                     val iconSize = gridIconSize(w, h, homeScale.icon)
                     when (item) {
@@ -417,6 +425,8 @@ fun GridPage(
                     if (d == null || locked) false
                     else { d.start(DragSource.Folder(pageId, folder.id, key), at) { size -> AppImage(key, size, icons) }; true }
                 },
+                otherPages = if (locked) emptyList() else otherPages,
+                onMoveToPage = { key, id -> currentOnEditEvent(GridEditEvent.MoveToPage(DragSource.Folder(pageId, folder.id, key), id)) },
             )
             folderMenuKey?.let { key ->
                 ItemMenu(

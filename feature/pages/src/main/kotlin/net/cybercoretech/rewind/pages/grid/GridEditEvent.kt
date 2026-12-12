@@ -68,6 +68,9 @@ sealed interface GridEditEvent {
 
     /** A folder's menu → Reset icon: back to its previews. */
     data class ResetFolderIcon(val folderId: String) : GridEditEvent
+
+    /** TalkBack's "Move to page N": put [source] on page [pageId] (first free spot, or the end of its favourites). */
+    data class MoveToPage(val source: net.cybercoretech.rewind.model.DragSource, val pageId: String) : GridEditEvent
 }
 
 /** The config change for this event on grid page [pageId], or null for events that change nothing ([LongPressEmpty], [AppInfo]). */
@@ -87,5 +90,5 @@ fun GridEditEvent.toOp(pageId: String): ((RewindConfig) -> RewindConfig)? = when
     is GridEditEvent.RenameInFolder -> { c -> c.renameInFolder(pageId, folderId, key, label) }
     is GridEditEvent.ResetFolderIcon -> { c -> c.setFolderIcon(pageId, folderId, null) }
     GridEditEvent.LongPressEmpty, is GridEditEvent.AppInfo, is GridEditEvent.OpenFolderOptions, is GridEditEvent.ChangeIcon,
-    is GridEditEvent.ChangeFolderIcon -> null
+    is GridEditEvent.ChangeFolderIcon, is GridEditEvent.MoveToPage -> null
 }

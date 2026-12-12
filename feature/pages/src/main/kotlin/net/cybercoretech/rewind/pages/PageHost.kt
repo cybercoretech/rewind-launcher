@@ -208,8 +208,9 @@ fun PageHost(
                 .onGloballyPositioned { pagerBounds = it.boundsInRoot() },
             userScrollEnabled = pagingEnabled && !dragState.active,
             // While dragging, the page the drag started on stays composed however far the pager has flipped,
-            // so its gesture keeps receiving the finger.
-            beyondViewportPageCount = if (dragState.active) abs(pagerState.currentPage - startIndex) else 0,
+            // so its gesture keeps receiving the finger. One extra page: currentPage reaches this count a frame
+            // late, and for that frame the start page would otherwise be disposed (cancelling the touch).
+            beyondViewportPageCount = if (dragState.active) abs(pagerState.currentPage - startIndex) + 1 else 0,
             // A wrapping pager shows each page in many copies: each copy needs its own key.
             key = { i ->
                 val id = config.pages.getOrNull(i.mod(config.pages.size.coerceAtLeast(1)))?.id
