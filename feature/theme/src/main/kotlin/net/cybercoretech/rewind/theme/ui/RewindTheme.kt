@@ -73,7 +73,9 @@ private fun tokensOf(pack: ThemePack, scrimAlpha: Float = pack.scrimAlpha()): Re
     )
 }
 
-private val PATTERN_EFFECTS = setOf(SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI)
+private val PATTERN_EFFECTS = setOf(
+    SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI, SurfaceEffect.TRACKING, SurfaceEffect.LCD, SurfaceEffect.STARFIELD,
+)
 
 private val plainState = RewindThemeState(
     pack = BuiltInPacks.PLAIN,

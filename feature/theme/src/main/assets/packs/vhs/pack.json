@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "vhs",
+  "name": "VHS",
+  "palette": {
+    "background": "#0b0a1a",
+    "surface": "#1c1b33",
+    "surfaceText": "#ffffff",
+    "text": "#ffffff",
+    "textMuted": "#d9d6f0",
+    "accent": "#3ee6ff",
+    "accentAlt": "#ff3d5a",
+    "glow": "#c9c5e0"
+  },
+  "fonts": { "display": "vt323", "body": "ibm-plex-mono" },
+  "icons": {
+    "frame": "square",
+    "tile": "#1c1b33",
+    "tileAlpha": 0.9,
+    "border": "#3ee6ff",
+    "glyph": ["#ffffff", "#ff3d5a"],
+    "scanlines": false
+  },
+  "surface": { "effect": "tracking", "panel": "flat" },
+  "motion": { "page": "flicker", "scroller": "block", "cursor": false },
+  "indicator": "counter"
+}

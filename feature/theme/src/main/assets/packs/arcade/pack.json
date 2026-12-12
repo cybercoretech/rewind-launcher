@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "arcade",
+  "name": "Arcade",
+  "palette": {
+    "background": "#06061c",
+    "surface": "#15154a",
+    "surfaceText": "#ffffff",
+    "text": "#ffffff",
+    "textMuted": "#dcdcff",
+    "accent": "#ffe14d",
+    "accentAlt": "#ff5ad9",
+    "glow": "#4dd8ff"
+  },
+  "fonts": { "display": "orbitron", "body": "system" },
+  "icons": {
+    "frame": "circle",
+    "tile": "#15154a",
+    "tileAlpha": 0.9,
+    "border": "#ffe14d",
+    "glyph": ["#ffe14d", "#4dd8ff", "#ff5ad9"],
+    "scanlines": false
+  },
+  "surface": { "effect": "starfield", "panel": "glow" },
+  "motion": { "page": "fade", "scroller": "wave", "cursor": false },
+  "indicator": "dots"
+}

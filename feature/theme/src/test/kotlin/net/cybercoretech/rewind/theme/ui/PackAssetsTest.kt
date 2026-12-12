@@ -18,6 +18,7 @@ class PackAssetsTest {
     private val fontDir = File("src/main/res/font")
     private val expectedScrim = mapOf(
         "phosphor" to 0.74f, "neon-grid" to 0.71f, "beveled" to 0.82f, "memphis" to 0.67f, "mall-rat" to 0.68f,
+        "vhs" to 0.66f, "lcd-pocket" to 0.71f, "arcade" to 0.64f,
     )
 
     @Test
@@ -60,7 +61,7 @@ class PackAssetsTest {
     /** Batch 1: the pattern themes must actually show their pattern, not have it computed away to nothing. */
     @Test
     fun patternPacksShowTheirPattern() {
-        for (dir in listOf("memphis", "mall-rat")) {
+        for (dir in listOf("memphis", "mall-rat", "vhs", "lcd-pocket", "arcade")) {
             val pack = parsePack(File(packsDir, "$dir/pack.json").readText()).getOrThrow()
             val layer = pack.patternLayer()
             assertTrue("$dir pattern $layer", layer.alpha >= PATTERN_ALPHA)

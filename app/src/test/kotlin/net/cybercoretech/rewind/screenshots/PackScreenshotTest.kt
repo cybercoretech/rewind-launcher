@@ -92,7 +92,7 @@ class PackScreenshotTest(private val packId: String) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun packs(): List<String> = listOf("plain", "phosphor", "neon-grid", "beveled", "memphis", "mall-rat")
+        fun packs(): List<String> = listOf("plain", "phosphor", "neon-grid", "beveled", "memphis", "mall-rat", "vhs", "lcd-pocket", "arcade")
 
         private val OPTIONS by lazy { RoborazziOptions(compareOptions = CompareOptions(changeThreshold = 0.01F)) }
         private const val ICON_WAIT_MS = 10_000L
