@@ -5,6 +5,12 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### 🎨 Folder shapes, previews and colours
+- Seven new folder shapes: Pentagon, Hexagon, Octagon, Diamond, Star, Shield and Cloud, plus **Match icons**, which follows the theme's icon frame, or the phone's icon shape with the System icon style.
+- Four new previews: Fan, Line, Ring and Cascade.
+- Purple joins the colour swatches (badges get it too).
+- **More colours** opens a chooser with a 32-colour palette and a colour square with a hue bar, both with a hex field. It works for all folders and in a single folder's options.
+
 ### 🫳 Moving between pages
 - Drag an app out of an open folder (popup or full screen) and drop it on the page, where you let go.
 - Hold a dragged item at the screen's left or right edge to flip pages, and drop it on any Grid page; wrapping pagers wrap.
