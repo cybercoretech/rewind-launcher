@@ -44,4 +44,33 @@ class FolderLookTest {
             assertTrue("$bad -> $err", err != null && "folders" in err)
         }
     }
+
+    @Test fun newShapesAndPreviewsRoundTrip() {
+        val shapes = mapOf(
+            FolderShape.PENTAGON to "pentagon", FolderShape.HEXAGON to "hexagon", FolderShape.OCTAGON to "octagon",
+            FolderShape.DIAMOND to "diamond", FolderShape.STAR to "star", FolderShape.SHIELD to "shield",
+            FolderShape.CLOUD to "cloud", FolderShape.MATCH_ICONS to "match_icons",
+        )
+        val previews = mapOf(FolderPreview.FAN to "fan", FolderPreview.LINE to "line", FolderPreview.RING to "ring", FolderPreview.CASCADE to "cascade")
+        for ((v, name) in shapes) {
+            val json = RewindJson.encodeToString(FolderLook.serializer(), FolderLook(shape = v))
+            assertTrue(json, json.contains("\"$name\""))
+            assertEquals(v, RewindJson.decodeFromString(FolderLook.serializer(), json).shape)
+        }
+        for ((v, name) in previews) {
+            val json = RewindJson.encodeToString(FolderLook.serializer(), FolderLook(preview = v))
+            assertTrue(json, json.contains("\"$name\""))
+            assertEquals(v, RewindJson.decodeFromString(FolderLook.serializer(), json).preview)
+        }
+    }
+
+    @Test fun oldNamesUnchanged() {
+        val look = RewindJson.decodeFromString(FolderLook.serializer(), """{"shape":"rounded","preview":"grid2"}""")
+        assertEquals(FolderShape.ROUNDED, look.shape)
+        assertEquals(FolderPreview.GRID_2, look.preview)
+    }
+
+    @Test fun purpleSitsAfterCyan() {
+        assertEquals(listOf("#ff4fb8", "#5ee0ff", "#9b5cff", "#39ff6a", "#ffcc00", "#ff3b30", "#ffffff"), BADGE_COLORS)
+    }
 }

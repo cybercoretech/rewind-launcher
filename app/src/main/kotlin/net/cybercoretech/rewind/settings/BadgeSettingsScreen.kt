@@ -58,7 +58,7 @@ import net.cybercoretech.rewind.theme.ui.badges.LocalBadges
 private val PREVIEW_COUNTS = listOf(1, 7, 128)
 private val PREVIEW_ICON = 56.dp
 internal val COLOR_NAMES = listOf(
-    R.string.badges_color_pink, R.string.badges_color_cyan, R.string.badges_color_green,
+    R.string.badges_color_pink, R.string.badges_color_cyan, R.string.badges_color_purple, R.string.badges_color_green,
     R.string.badges_color_yellow, R.string.badges_color_red, R.string.badges_color_white,
 )
 

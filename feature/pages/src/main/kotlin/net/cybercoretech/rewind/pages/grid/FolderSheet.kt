@@ -273,7 +273,8 @@ private fun MarkDots(size: Dp, color: androidx.compose.ui.graphics.Color) {
 private fun FolderPreviewIcons(preview: FolderPreview, visible: List<AppEntry>, area: Dp, icons: IconLoader) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when (preview) {
-            FolderPreview.GRID_2 -> PreviewGrid(visible.take(4), 2, area * 0.42f, icons)
+            FolderPreview.GRID_2, FolderPreview.FAN, FolderPreview.LINE, FolderPreview.RING, FolderPreview.CASCADE -> // drawn in Task 3
+                PreviewGrid(visible.take(4), 2, area * 0.42f, icons)
             FolderPreview.GRID_3 -> PreviewGrid(visible.take(9), 3, area * 0.28f, icons)
             FolderPreview.STACK -> {
                 val shown = visible.take(3)

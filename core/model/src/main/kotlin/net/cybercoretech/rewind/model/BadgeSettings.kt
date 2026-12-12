@@ -76,7 +76,7 @@ data class BadgeSettings(
 )
 
 /** The colours offered for [BadgeLook.CUSTOM], in settings order. */
-val BADGE_COLORS: List<String> = listOf("#ff4fb8", "#5ee0ff", "#39ff6a", "#ffcc00", "#ff3b30", "#ffffff")
+val BADGE_COLORS: List<String> = listOf("#ff4fb8", "#5ee0ff", "#9b5cff", "#39ff6a", "#ffcc00", "#ff3b30", "#ffffff")
 
 private const val MAX_SHOWN = 99
 

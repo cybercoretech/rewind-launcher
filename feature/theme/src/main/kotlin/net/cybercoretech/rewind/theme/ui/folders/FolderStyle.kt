@@ -56,6 +56,7 @@ fun FolderShape.toShape(size: Dp): Shape = when (this) {
     FolderShape.CIRCLE -> CircleShape
     FolderShape.SQUIRCLE -> RoundedCornerShape(size * 0.36f)
     FolderShape.SQUARE -> RoundedCornerShape(size * 0.06f)
+    else -> RoundedCornerShape(size * 0.22f) // drawn in Task 2
 }
 
 /** Draws the folder background: effect behind, fill, effect inside (clipped to the shape), outline. Static: nothing animates. */

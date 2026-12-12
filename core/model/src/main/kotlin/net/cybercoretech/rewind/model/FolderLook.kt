@@ -9,6 +9,15 @@ enum class FolderShape {
     @SerialName("circle") CIRCLE,
     @SerialName("squircle") SQUIRCLE,
     @SerialName("square") SQUARE,
+    @SerialName("pentagon") PENTAGON,
+    @SerialName("hexagon") HEXAGON,
+    @SerialName("octagon") OCTAGON,
+    @SerialName("diamond") DIAMOND,
+    @SerialName("star") STAR,
+    @SerialName("shield") SHIELD,
+    @SerialName("cloud") CLOUD,
+    /** The shape app icons are drawn in: the pack's frame, or the phone's icon shape when there is none. */
+    @SerialName("match_icons") MATCH_ICONS,
 }
 
 /** THEME takes the pack's colours; CUSTOM uses [FolderLook.customColor] for the fill, outline and glow. */
@@ -34,13 +43,17 @@ enum class FolderEffect {
     @SerialName("bevel") BEVEL,
 }
 
-/** How many of a folder's apps its icon previews: up to 4, 9, 3 or 1. */
+/** How a folder's icon previews its apps: 2×2 (4), 3×3 (9), stack (3), first (1), fan (5), line (4), ring (6), cascade (3). */
 @Serializable
 enum class FolderPreview {
     @SerialName("grid2") GRID_2,
     @SerialName("grid3") GRID_3,
     @SerialName("stack") STACK,
     @SerialName("first") FIRST,
+    @SerialName("fan") FAN,
+    @SerialName("line") LINE,
+    @SerialName("ring") RING,
+    @SerialName("cascade") CASCADE,
 }
 
 @Serializable
