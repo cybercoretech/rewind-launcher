@@ -8,7 +8,7 @@ Three new built-in themes. Each one's look comes from a new drawn backdrop effec
 ## Goals
 - **VHS:** a paused tape on a dark blue-black background. Broken tracking bands run across the screen: short red and cyan dashes, each with a colour-fringe ghost, plus a little white noise between the bands. VT323 display font and a tape-counter page indicator.
 - **LCD Pocket:** a backlit handheld LCD in olive and lime. A fine pixel grid covers the whole backdrop. Square tiles, Silkscreen display font and an LED indicator.
-- **Arcade:** a space-shooter starfield on deep navy. Square pixel stars in three sizes and a few four-point sparkles, in yellow, magenta and cyan. Round "button" tiles and glowing panels.
+- **Arcade:** a space-shooter starfield on deep navy. Square pixel stars from 1.5 to 4 dp and a few four-point sparkles, in yellow, magenta and cyan. Round "button" tiles and glowing panels.
 - **Three new effects anyone can pick in the theme editor:** **Tape tracking** (`tracking`), **LCD pixels** (`lcd`) and **Starfield** (`starfield`).
 - **Readability:** same rule as batch 1. Every pixel of the effect keeps text and muted text at 4.5:1 and the accent at 3:1, over a pure white and a pure black wallpaper.
 
@@ -30,13 +30,13 @@ Three new built-in themes. Each one's look comes from a new drawn backdrop effec
 ## How (calls I made)
 - **Effects join the pattern effects:** `tokensOf` sets `pattern = patternLayer()` for MEMPHIS, CONFETTI, TRACKING, LCD and STARFIELD.
 - **Tracking layout:**
-  - Rows 20 dp tall, anchored top-left. A row is a tracking band when `hash(row) % 6 == 0`.
-  - A band row puts one dash in each 32 dp column. Most cells have a dash (`hash % 5 != 0`). Each dash is 8–28 dp long and 2 dp thick, red or cyan, with a ghost of the other colour 2 dp to the right.
+  - Rows 20 dp tall, anchored top-left. A row is a tracking band when `hash(row) % 4 == 0` (my call while building: one in six looked likely to be too sparse; not measured).
+  - A band row puts one dash in each 32 dp column. Most cells have a dash (`hash % 5 != 0`). Each dash is 8–28 dp long and 3 dp thick, red or cyan, with a ghost of the other colour 2 dp to the right.
   - Other rows get a rare white noise fleck (one cell in 9): 2–5 dp long and 1.5 dp thick.
 - **LCD:** 1 dp lines every 6 dp, both ways, in the glow colour, starting at (0, 0). It covers about 31 % of pixels before opacity. A bigger canvas only adds lines.
 - **Starfield:**
   - 34 dp cells, one in three left empty.
-  - Kinds: square pixel stars of 1.5–4 dp, and a sparkle (four-point star of 5–8 dp, one in 7 drawn shapes).
+  - Kinds: square pixel stars of 1.5–4 dp (continuous, not three fixed sizes), and a sparkle (four-point star reaching 3–8 dp, one in 7 drawn shapes).
   - Nothing is rotated: pixel art stays axis-aligned.
 - **Pack schema stays 1:** the new values are added to `SurfaceEffect`. Older builds fall back as in batch 1.
 - **Packs:**
