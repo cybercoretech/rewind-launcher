@@ -96,4 +96,26 @@ class FolderShapesTest {
     @Test fun matchIconsUsesTheMatchedShape() {
         assertEquals(CircleShape, FolderShape.MATCH_ICONS.toShape(100.dp, CircleShape))
     }
+
+    /** Drawing a folder asks for its outline every frame: the same size must not rebuild the path. */
+    @Test fun outlinesAreReusedForTheSameSize() {
+        // The path-built shapes; the rounded-corner and circle shapes are cheap Compose shapes.
+        val built = listOf(FolderShape.PENTAGON, FolderShape.HEXAGON, FolderShape.OCTAGON, FolderShape.DIAMOND, FolderShape.STAR, FolderShape.SHIELD, FolderShape.CLOUD)
+        for (s in built) {
+            val shape = s.at100()
+            assertTrue("$s", shape.createOutline(box, LayoutDirection.Ltr, density) === shape.createOutline(box, LayoutDirection.Ltr, density))
+        }
+        val triangle = android.graphics.Path().apply { moveTo(0f, 100f); lineTo(50f, 0f); lineTo(100f, 100f); close() }
+        val mask = matchedFolderShape(IconMatch(IconChoice.System, triangle), FrameShape.SQUIRCLE)
+        assertTrue(mask.createOutline(box, LayoutDirection.Ltr, density) === mask.createOutline(box, LayoutDirection.Ltr, density))
+    }
+
+    /** Match icons lays previews out for the shape it resolved to: a circle or an unknown mask needs the circle's area. */
+    @Test fun matchIconsPreviewAreaFollowsTheResolvedShape() {
+        val triangle = android.graphics.Path().apply { moveTo(0f, 100f); lineTo(50f, 0f); lineTo(100f, 100f); close() }
+        assertEquals(0.7f, FolderShape.MATCH_ICONS.previewArea(CircleShape))
+        assertEquals(0.7f, FolderShape.MATCH_ICONS.previewArea(matchedFolderShape(IconMatch(IconChoice.System, triangle), FrameShape.SQUIRCLE)))
+        assertEquals(1f, FolderShape.MATCH_ICONS.previewArea(matchedFolderShape(IconMatch(IconChoice.Rewind, null), FrameShape.SQUIRCLE)))
+        assertEquals(1f, FolderShape.MATCH_ICONS.previewArea(null))
+    }
 }

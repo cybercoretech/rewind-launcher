@@ -205,7 +205,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        iconMask = SystemIconMask.read()
+        // Assigned only on a real change: a new Path every resume would redraw the whole home screen each time.
+        val mask = SystemIconMask.read()
+        if (!SystemIconMask.sameShape(mask, iconMask)) iconMask = mask
     }
 
     override fun onNewIntent(intent: Intent) {

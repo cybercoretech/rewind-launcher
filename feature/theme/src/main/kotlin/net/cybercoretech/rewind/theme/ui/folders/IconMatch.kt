@@ -1,10 +1,9 @@
 package net.cybercoretech.rewind.theme.ui.folders
 
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposePath
@@ -36,13 +35,17 @@ fun matchedFolderShape(match: IconMatch, frame: FrameShape): Shape = when (match
 
 private fun maskShape(mask: android.graphics.Path): Shape {
     val copy = android.graphics.Path(mask)
-    return GenericShape { size, _ ->
+    return CachedPathShape { size ->
         val scaled = android.graphics.Path(copy)
         scaled.transform(android.graphics.Matrix().apply { setScale(size.width / MASK_SPACE, size.height / MASK_SPACE) })
         addPath(scaled.asComposePath())
     }
 }
 
-/** The matched shape for the current icon style and pack. */
-@Composable @ReadOnlyComposable
-fun rememberMatchedFolderShape(): Shape = matchedFolderShape(LocalIconMatch.current, RewindTheme.current.pack.icons.frame)
+/** The matched shape for the current icon style and pack, kept while they stay the same (so its outline cache lasts). */
+@Composable
+fun rememberMatchedFolderShape(): Shape {
+    val match = LocalIconMatch.current
+    val frame = RewindTheme.current.pack.icons.frame
+    return remember(match, frame) { matchedFolderShape(match, frame) }
+}

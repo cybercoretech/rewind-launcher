@@ -95,4 +95,16 @@ class FolderPreviewTest {
     @Test fun lineStaysInside() = assertInsideOnStar(FolderPreview.LINE)
     @Test fun ringStaysInside() = assertInsideOnStar(FolderPreview.RING)
     @Test fun cascadeStaysInside() = assertInsideOnStar(FolderPreview.CASCADE)
+
+    /** Fan cards mirror each other about the face's centre, for any count. */
+    private fun assertFanSymmetric(count: Int) {
+        show(FolderPreview.FAN, count = count)
+        val face = rule.onNodeWithTag("folder-face", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val xs = previews().fetchSemanticsNodes().map { it.boundsInRoot.center.x }.sorted()
+        assertEquals(count, xs.size)
+        for (k in xs.indices) assertEquals("fan of $count: $xs about ${face.center.x}", 2 * face.center.x, xs[k] + xs[xs.size - 1 - k], 1f)
+    }
+
+    @Test fun fanOfTwoIsSymmetric() = assertFanSymmetric(2)
+    @Test fun fanOfFourIsSymmetric() = assertFanSymmetric(4)
 }

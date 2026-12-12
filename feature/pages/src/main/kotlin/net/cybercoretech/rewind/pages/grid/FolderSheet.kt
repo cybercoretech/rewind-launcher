@@ -205,7 +205,7 @@ internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader
         return
     }
     // Narrow shapes only hold a smaller centred square (a circle: side d / sqrt 2): the preview is laid out in it.
-    val area = iconSize * look.shape.previewArea()
+    val area = iconSize * look.shape.previewArea(matched)
     Box(Modifier.size(iconSize).folderBackground(style, iconSize, matched).testTag("folder-face"), contentAlignment = Alignment.Center) {
         Box(Modifier.size(area), contentAlignment = Alignment.Center) { FolderPreviewIcons(look.preview, visible, area, icons) }
     }
@@ -326,9 +326,9 @@ private fun PreviewFan(apps: List<AppEntry>, area: Dp, icons: IconLoader) {
     val mini = area * 0.36f
     val reach = area * 0.3f
     val n = apps.size
-    // Slots left to right; app 0 takes the middle, then alternate outwards (1 left, 2 right, ...).
-    val mid = (n - 1) / 2
-    val slotOf = IntArray(n) { i -> if (i == 0) mid else mid + (if (i % 2 == 1) -(i + 1) / 2 else i / 2) }
+    // Slots left to right; app 0 takes the slot nearest the middle, later apps the next nearest, so any count is even.
+    val order = (0 until n).sortedBy { abs(it - (n - 1) / 2f) }
+    val slotOf = IntArray(n) { i -> order[i] }
     val spread = if (n == 1) 0f else FAN_DEGREES
     val drop = reach * (1 - cos(spread / 2 * PI / 180)).toFloat()
     for (i in (0 until n).reversed()) {

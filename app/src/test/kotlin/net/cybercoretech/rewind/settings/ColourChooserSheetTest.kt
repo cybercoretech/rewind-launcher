@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -81,6 +82,18 @@ class ColourChooserSheetTest {
         rule.waitForIdle()
         click("cc-use")
         val hsv = hexToHsv(used.single())!!
+        assertTrue("$hsv", hsv.s > 0.9f && hsv.v > 0.9f)
+    }
+
+    @Test fun hueDragKeepsSaturationAndBrightness() {
+        show("#808080")
+        click("cc-tab-square")
+        rule.onNodeWithTag("cc-square").performTouchInput { this.click(topRight) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("cc-hue").performTouchInput { swipe(topCenter, center, durationMillis = 300) }
+        rule.waitForIdle()
+        val hsv = hexToHsv(hex())!!
+        assertTrue("dragged to mid-bar: $hsv", hsv.h in 150f..210f)
         assertTrue("$hsv", hsv.s > 0.9f && hsv.v > 0.9f)
     }
 

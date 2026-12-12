@@ -69,8 +69,12 @@ fun FolderShape.toShape(size: Dp, matched: Shape? = null): Shape = when (this) {
     FolderShape.MATCH_ICONS -> matched ?: RoundedCornerShape(size * 0.22f)
 }
 
-/** The share of the icon's side a folder's previews are laid out in, so they stay inside narrow shapes. */
-fun FolderShape.previewArea(): Float = when (this) {
+/**
+ * The share of the icon's side a folder's previews are laid out in, so they stay inside narrow shapes. MATCH_ICONS
+ * follows the shape it resolved to ([matched]): rounded corners keep the full side; a circle or a phone mask (whose
+ * shape isn't known) takes the circle's area.
+ */
+fun FolderShape.previewArea(matched: Shape? = null): Float = when (this) {
     FolderShape.ROUNDED, FolderShape.SQUIRCLE, FolderShape.SQUARE -> 1f
     FolderShape.CIRCLE -> 0.7f
     FolderShape.PENTAGON -> 0.55f
@@ -80,7 +84,12 @@ fun FolderShape.previewArea(): Float = when (this) {
     FolderShape.STAR -> 0.32f
     FolderShape.SHIELD -> 0.48f
     FolderShape.CLOUD -> 0.4f
-    FolderShape.MATCH_ICONS -> 0.8f
+    // CircleShape is itself a RoundedCornerShape (50 %), so it's matched first.
+    FolderShape.MATCH_ICONS -> when {
+        matched == CircleShape -> 0.7f
+        matched == null || matched is RoundedCornerShape -> 1f
+        else -> 0.7f
+    }
 }
 
 /** Draws the folder background: effect behind, fill, effect inside (clipped to the shape), outline. Static: nothing animates. */

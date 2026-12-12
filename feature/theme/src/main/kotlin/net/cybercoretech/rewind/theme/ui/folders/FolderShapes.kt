@@ -1,11 +1,14 @@
 package net.cybercoretech.rewind.theme.ui.folders
 
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -13,8 +16,22 @@ import kotlin.math.sin
 /** How far along each edge a corner's softening reaches, as a share of the edge. */
 private const val SOFT = 0.16f
 
+/**
+ * A shape whose path is built by [build] once per size: folders ask for their outline on every draw, and a path
+ * (unions for Cloud, a copied mask for Match icons) is too dear to rebuild each frame. Drawn on the main thread only.
+ */
+internal class CachedPathShape(private val build: Path.(Size) -> Unit) : Shape {
+    private var lastSize: Size? = null
+    private var last: Outline? = null
+
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        last?.takeIf { size == lastSize }?.let { return it }
+        return Outline.Generic(Path().apply { build(size) }).also { last = it; lastSize = size }
+    }
+}
+
 /** A polygon through [points] (in a unit box), scaled to fill the layout and centred, with softened corners. */
-private fun softPolygon(points: List<Offset>, soft: Float = SOFT): Shape = GenericShape { size, _ ->
+private fun softPolygon(points: List<Offset>, soft: Float = SOFT): Shape = CachedPathShape { size ->
     val fitted = fit(points)
     val p = fitted.map { Offset(it.x * size.width, it.y * size.height) }
     val n = p.size
@@ -58,7 +75,7 @@ internal val ShieldShape = softPolygon(
 )
 
 /** A flat base with three bumps on top: two circles and a larger middle one over a rounded slab. */
-internal val CloudShape: Shape = GenericShape { size, _ ->
+internal val CloudShape: Shape = CachedPathShape { size ->
     val w = size.width; val h = size.height
     fun circle(cx: Float, cy: Float, r: Float) = Path().apply { addOval(Rect(Offset(cx * w, cy * h), r * minOf(w, h))) }
     val base = Path().apply {

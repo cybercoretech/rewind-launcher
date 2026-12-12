@@ -11,4 +11,10 @@ object SystemIconMask {
     fun read(): Path? = runCatching {
         Path(AdaptiveIconDrawable(Color.BLACK.toDrawable(), Color.BLACK.toDrawable()).iconMask)
     }.getOrNull()?.takeUnless { it.isEmpty }
+
+    /** Whether [a] and [b] trace the same outline (a fresh read is a new Path even when the shape hasn't changed). */
+    fun sameShape(a: Path?, b: Path?): Boolean = when {
+        a == null || b == null -> a == null && b == null
+        else -> a.approximate(0.5f).contentEquals(b.approximate(0.5f))
+    }
 }
