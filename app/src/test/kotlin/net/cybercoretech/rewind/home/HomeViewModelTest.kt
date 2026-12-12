@@ -49,7 +49,9 @@ import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.defaultConfig
 import net.cybercoretech.rewind.pages.HomeUiState
 import net.cybercoretech.rewind.theme.BuiltInPacks
+import net.cybercoretech.rewind.theme.saveTheme
 import net.cybercoretech.rewind.theme.ui.PackLoad
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -238,6 +240,43 @@ class HomeViewModelTest {
         val state = vm.state.value!!
         assertEquals(BuiltInPacks.PLAIN, state.pack)
         assertTrue("notice names the pack: ${state.notice}", state.notice!!.contains("phosphor"))
+    }
+
+    private val mine = BuiltInPacks.PLAIN.copy(id = "my-0000000a", name = "Mine", palette = BuiltInPacks.PLAIN.palette.copy(accent = "#22e6ff"))
+
+    @Test fun customPackIdLoadsWithoutCatalog() = scope.runTest {
+        val asked = mutableListOf<String>()
+        val vm = vm(packs = { id -> asked += id; PackLoad.Ok(BuiltInPacks.PLAIN) })
+        runCurrent()
+        vm.apply { it.saveTheme(mine, basedOn = "plain") }
+        assertEquals(mine, vm.state.value!!.pack)
+        runCurrent()
+        assertEquals(listOf("neon-grid"), asked)
+        assertEquals(mine, vm.state.value!!.pack)
+    }
+
+    @Test fun savingInUseCustomReapplies() = scope.runTest {
+        val vm = vm()
+        runCurrent()
+        vm.apply { it.saveTheme(mine, basedOn = "plain") }
+        val edited = mine.copy(palette = mine.palette.copy(accent = "#ff2bd6"))
+        vm.apply { it.saveTheme(edited) }
+        runCurrent()
+        assertEquals(edited, vm.state.value!!.pack)
+    }
+
+    @Test fun unusableCustomPackIdFallsBackWithNotice() = scope.runTest {
+        val vm = vm(packs = { PackLoad.Fallback(BuiltInPacks.PLAIN, it, "unknown pack id") })
+        runCurrent()
+        vm.apply { it.saveTheme(mine, basedOn = "plain") }
+        val raw = vm.state.value!!.config.customPacks.single()
+        val broken = kotlinx.serialization.json.JsonObject(
+            raw.jsonObject + ("pack" to kotlinx.serialization.json.JsonObject(raw.jsonObject.getValue("pack").jsonObject + ("sparkle" to kotlinx.serialization.json.JsonPrimitive(1))))
+        )
+        vm.apply { it.copy(customPacks = listOf(broken)) }
+        runCurrent()
+        assertEquals(BuiltInPacks.PLAIN, vm.state.value!!.pack)
+        assertTrue(vm.state.value!!.notice!!.contains("my-0000000a"))
     }
 
     @Test fun packReloadsOnlyWhenThePackIdChanges() = scope.runTest {

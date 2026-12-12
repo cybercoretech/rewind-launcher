@@ -111,13 +111,16 @@ fun RewindConfig.renameTheme(id: String, name: String): RewindConfig? {
  * Removes the first entry with [id], readable or not. If it was in use, [RewindConfig.packId] becomes the theme it
  * was copied from when that still resolves, else Plain.
  */
-fun RewindConfig.deleteTheme(id: String): RewindConfig {
-    val index = customPacks.indexOfFirst { entryId(it) == id }
-    if (index < 0) return this
+fun RewindConfig.deleteTheme(id: String): RewindConfig = deleteThemeAt(customPacks.indexOfFirst { entryId(it) == id })
+
+/** [deleteTheme] by place in [RewindConfig.customPacks], for an entry this build can't read an id from. */
+fun RewindConfig.deleteThemeAt(index: Int): RewindConfig {
+    if (index !in customPacks.indices) return this
+    val id = entryId(customPacks[index])
     val basedOn = (customEntries()[index] as? CustomEntry.Usable)?.custom?.basedOn
         ?: (customEntries()[index] as? CustomEntry.NeedsFixing)?.custom?.basedOn
     val left = copy(customPacks = customPacks.filterIndexed { i, _ -> i != index })
-    if (packId != id) return left
+    if (id == null || packId != id) return left
     val fallback = basedOn?.takeIf { it in BuiltInPacks.IDS || left.usableCustomPack(it) != null } ?: BuiltInPacks.PLAIN.id
     return left.copy(packId = fallback)
 }
@@ -127,3 +130,10 @@ private fun CustomEntry.idOrNull(): String? = when (this) {
     is CustomEntry.NeedsFixing -> custom.pack.id
     is CustomEntry.Unreadable -> null
 }
+
+/** The id an unreadable entry was stored under, when it has one. */
+val CustomEntry.Unreadable.storedId: String? get() = entryId(raw)
+
+/** The name an unreadable entry was stored under, when it has one. */
+val CustomEntry.Unreadable.storedName: String?
+    get() = (((raw as? JsonObject)?.get("pack") as? JsonObject)?.get("name") as? JsonPrimitive)?.contentOrNull

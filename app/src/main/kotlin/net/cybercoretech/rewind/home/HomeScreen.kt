@@ -145,7 +145,12 @@ import net.cybercoretech.rewind.settings.previewApps
 import net.cybercoretech.rewind.settings.SettingsScreen
 import net.cybercoretech.rewind.settings.ThemePicker
 import net.cybercoretech.rewind.theme.BuiltInPacks
+import net.cybercoretech.rewind.theme.CUSTOM_THEME_LIMIT
 import net.cybercoretech.rewind.theme.ThemePack
+import net.cybercoretech.rewind.theme.customEntries
+import net.cybercoretech.rewind.theme.deleteThemeAt
+import net.cybercoretech.rewind.theme.newCustomThemeId
+import net.cybercoretech.rewind.theme.renameTheme
 import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.model.IconChoice
 import androidx.compose.runtime.produceState
@@ -174,6 +179,8 @@ class HomeActions(
     val iconPackMatch: (String, AppKey) -> String? = { _, _ -> null },
     /** The packs the theme picker lists (Plain first); blocking, called off the main thread. */
     val themePacks: () -> List<ThemePack> = { listOf(BuiltInPacks.PLAIN) },
+    /** A fresh id for one of the owner's themes, not in the given set. */
+    val newThemeId: (taken: Set<String>) -> String = { taken -> newCustomThemeId(taken) { kotlin.random.Random.nextInt() } },
     /** Opens the system Save screen and writes a backup there; the callback gets true (saved), false (failed) or null (cancelled). */
     val exportBackup: ((Boolean?) -> Unit) -> Unit = {},
     /** Opens the system Open screen; the callback gets the read file, or nothing if cancelled. */
@@ -356,6 +363,7 @@ private fun HomeContent(
     val pageRemoved = stringResource(R.string.page_removed)
     val pageChanged = stringResource(R.string.page_changed)
     val undoLabel = stringResource(R.string.undo)
+    val themeDeleted = stringResource(R.string.theme_deleted)
     // Layout lock backstop: an edit from a sheet that was already open when the lock went on is dropped here.
     val lockedNow by rememberUpdatedState(config.layoutLocked)
     fun edit(op: (RewindConfig) -> RewindConfig) { if (!lockedNow) actions.apply(op) }
@@ -793,6 +801,25 @@ private fun HomeContent(
             selectedId = config.packId,
             onPick = { id -> actions.apply { it.copy(packId = id) } },
             onClose = { themeOpen = false },
+            custom = config.customEntries(),
+            canDuplicate = config.customPacks.size < CUSTOM_THEME_LIMIT,
+            onRename = { id, name ->
+                val renamed = config.renameTheme(id, name)
+                if (renamed != null) actions.apply { it.renameTheme(id, name) ?: it }
+                renamed != null
+            },
+            onDelete = { index ->
+                val before = config
+                actions.apply { it.deleteThemeAt(index) }
+                snackbar.currentSnackbarData?.dismiss()
+                scope.launch {
+                    val result = snackbar.showSnackbar(themeDeleted, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+                    // Only the themes and the theme in use come back; anything else changed meanwhile stays.
+                    if (result == SnackbarResult.ActionPerformed) {
+                        actions.apply { it.copy(customPacks = before.customPacks, packId = before.packId) }
+                    }
+                }
+            },
         )
 
         if (iconsOpen) IconChooser(
