@@ -14,6 +14,7 @@ import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.Page
 import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.model.WidgetItem
 import net.cybercoretech.rewind.model.collapsed
 
 /** Every app key the config places anywhere: favourites, grid items, folders, the dock and Modules rows. */
@@ -22,7 +23,13 @@ fun RewindConfig.allAppKeys(): Set<AppKey> = buildSet {
     addAll(modules.placedKeys())
     for (page in pages) when (val c = page.content) {
         is ListContent -> addAll(c.favourites)
-        is GridContent -> c.items.forEach { if (it is AppItem) add(it.key) else addAll((it as FolderItem).apps) }
+        is GridContent -> c.items.forEach {
+            when (it) {
+                is AppItem -> add(it.key)
+                is FolderItem -> addAll(it.apps)
+                is WidgetItem -> Unit
+            }
+        }
         ModulesContent -> Unit
     }
 }
@@ -89,6 +96,7 @@ private fun RewindConfig.removeKeys(match: (AppKey) -> Boolean): RewindConfig = 
 private fun GridItem.withoutKeys(match: (AppKey) -> Boolean): GridItem? = when (this) {
     is AppItem -> if (match(key)) null else this
     is FolderItem -> collapsed(apps.filterNot(match))
+    is WidgetItem -> this
 }
 
 private fun RewindConfig.remapKey(old: AppKey, new: AppKey): RewindConfig = copy(
@@ -113,7 +121,13 @@ private fun List<AppKey>.remapped(old: AppKey, new: AppKey): List<AppKey> =
 private fun Page.remapKey(old: AppKey, new: AppKey): Page = when (val c = content) {
     is ListContent -> copy(content = ListContent(c.favourites.remapped(old, new)))
     is GridContent -> {
-        val newOnPage = c.items.any { if (it is AppItem) it.key == new else new in (it as FolderItem).apps }
+        val newOnPage = c.items.any {
+            when (it) {
+                is AppItem -> it.key == new
+                is FolderItem -> new in it.apps
+                is WidgetItem -> false
+            }
+        }
         val items = if (newOnPage) {
             c.items.mapNotNull { it.withoutKeys { k -> k == old } }
         } else {
@@ -121,6 +135,7 @@ private fun Page.remapKey(old: AppKey, new: AppKey): Page = when (val c = conten
                 when (it) {
                     is AppItem -> if (it.key == old) it.copy(key = new) else it
                     is FolderItem -> it.copy(apps = it.apps.remapped(old, new), labels = it.labels.map { l -> if (l.key == old) l.copy(key = new) else l })
+                    is WidgetItem -> it
                 }
             }
         }

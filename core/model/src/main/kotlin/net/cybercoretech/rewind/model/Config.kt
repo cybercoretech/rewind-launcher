@@ -154,6 +154,7 @@ fun RewindConfig.validationError(): String? {
     iconOverrides.iconOverridesError()?.let { return it }
     if (homePageId !in ids) return "homePageId '$homePageId' is not a page"
     if (pages.count { it.content is ModulesContent } > 1) return "more than one Modules page"
+    widgetsError(this)?.let { return it }
     for (page in pages) {
         val grid = page.content as? GridContent ?: continue
         gridError(page.id, grid)?.let { return it }

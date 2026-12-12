@@ -71,6 +71,7 @@ import net.cybercoretech.rewind.model.withAppsPlaced
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.pages.AppIcon
 import net.cybercoretech.rewind.model.GridItem
+import net.cybercoretech.rewind.model.WidgetItem
 import net.cybercoretech.rewind.model.firstFreeCell
 import net.cybercoretech.rewind.pages.AppImage
 import net.cybercoretech.rewind.pages.IconLoader
@@ -257,6 +258,7 @@ fun GridPage(
             when (item) {
                 is AppItem -> AppImage(item.key, size, icons)
                 is FolderItem -> FolderFace(item.apps.mapNotNull { apps[it] }.inFolderOrder(item.options.sortAz), size, icons, item.options)
+                is WidgetItem -> Unit // TODO(widgets T4): drawn in Task 4
             }
         }
         val callbacks = rememberUpdatedState(
@@ -355,6 +357,7 @@ fun GridPage(
                                 onLaunchFirst = { onLaunch(it, null) },
                             )
                         }
+                        is WidgetItem -> Unit // TODO(widgets T4)
                     }
                 }
             }
@@ -384,6 +387,7 @@ fun GridPage(
                         when (dragged) {
                             is AppItem -> AppImage(dragged.key, size, icons)
                             is FolderItem -> FolderFace(dragged.apps.mapNotNull { apps[it] }.inFolderOrder(dragged.options.sortAz), size, icons, dragged.options)
+                            is WidgetItem -> Unit // TODO(widgets T4)
                         }
                     },
                     ownCell = dragged.cell,
@@ -505,6 +509,7 @@ fun GridPage(
                     },
                     unlock,
                 )
+                is WidgetItem -> listOf(unlock) // TODO(widgets T4)
             } else when (item) {
                 is AppItem -> listOfNotNull(
                     MenuAction(stringResource(R.string.grid_menu_remove), "menu-remove") {
@@ -565,9 +570,10 @@ fun GridPage(
                         currentOnEditEvent(GridEditEvent.Remove(item.id))
                     },
                 )
+                is WidgetItem -> emptyList() // TODO(widgets T4)
             }
             ItemMenu(
-                title = when (item) { is AppItem -> item.label ?: apps[item.key]?.label ?: ""; is FolderItem -> item.title },
+                title = when (item) { is AppItem -> item.label ?: apps[item.key]?.label ?: ""; is FolderItem -> item.title; is WidgetItem -> "" },
                 actions = actions,
                 onDismiss = { menuItemId = null },
             )

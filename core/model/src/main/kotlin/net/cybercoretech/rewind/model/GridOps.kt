@@ -51,6 +51,8 @@ internal fun GridContent.mergeApp(drag: AppItem, targetId: String): GridContent?
             apps = target.apps + drag.key,
             labels = target.labels + listOfNotNull(drag.label?.let { FolderLabel(drag.key, it) }),
         )
+        // An app dropped on a widget makes nothing.
+        is WidgetItem -> return null
     }
     return copy(items = items.map { if (it.id == targetId) merged else it })
 }
@@ -212,6 +214,7 @@ internal fun GridContent.replacing(old: GridItem, new: GridItem) = copy(items = 
 internal fun GridItem.withCell(cell: Cell): GridItem = when (this) {
     is AppItem -> copy(cell = cell)
     is FolderItem -> copy(cell = cell)
+    is WidgetItem -> copy(cell = cell)
 }
 
 private fun Cell.overlaps(o: Cell): Boolean = x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h

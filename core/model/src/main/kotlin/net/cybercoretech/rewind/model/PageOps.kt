@@ -141,6 +141,12 @@ private fun ListContent.toGrid(columns: Int, rows: Int): GridContent {
 
 private fun GridContent.toList(): ListContent = ListContent(
     items.sortedWith(compareBy({ it.cell.y }, { it.cell.x }))
-        .flatMap { if (it is FolderItem) it.apps else listOf((it as AppItem).key) }
+        .flatMap {
+            when (it) {
+                is AppItem -> listOf(it.key)
+                is FolderItem -> it.apps
+                is WidgetItem -> emptyList()
+            }
+        }
         .distinct(),
 )
