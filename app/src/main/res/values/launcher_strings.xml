@@ -106,6 +106,14 @@
     <string name="folders_shape_circle">Circle</string>
     <string name="folders_shape_squircle">Squircle</string>
     <string name="folders_shape_square">Square</string>
+    <string name="folders_shape_pentagon">Pentagon</string>
+    <string name="folders_shape_hexagon">Hexagon</string>
+    <string name="folders_shape_octagon">Octagon</string>
+    <string name="folders_shape_diamond">Diamond</string>
+    <string name="folders_shape_star">Star</string>
+    <string name="folders_shape_shield">Shield</string>
+    <string name="folders_shape_cloud">Cloud</string>
+    <string name="folders_shape_match_icons">Match icons</string>
     <string name="folders_color">Colour</string>
     <string name="folders_color_theme">Match theme</string>
     <string name="folders_color_theme_short">Theme</string>
@@ -130,6 +138,10 @@
     <string name="folders_preview_grid3">3×3 grid</string>
     <string name="folders_preview_stack">Stack</string>
     <string name="folders_preview_first">First app</string>
+    <string name="folders_preview_fan">Fan</string>
+    <string name="folders_preview_line">Line</string>
+    <string name="folders_preview_ring">Ring</string>
+    <string name="folders_preview_cascade">Cascade</string>
     <string name="folders_open">Open as</string>
     <string name="folders_open_popup">Popup</string>
     <string name="folders_open_full">Full screen</string>

@@ -11,7 +11,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +41,7 @@ import net.cybercoretech.rewind.home.HomeActions
 import net.cybercoretech.rewind.home.HomeScreen
 import net.cybercoretech.rewind.home.HomeViewModel
 import net.cybercoretech.rewind.home.NotificationShade
+import net.cybercoretech.rewind.home.SystemIconMask
 import net.cybercoretech.rewind.home.openWallpaperChooser
 import net.cybercoretech.rewind.onboarding.PlatformAccess
 import net.cybercoretech.rewind.onboarding.isPreviewListenerEnabled
@@ -47,6 +50,8 @@ import net.cybercoretech.rewind.apps.icons.IconPackRepository
 import net.cybercoretech.rewind.model.IconChoice
 import net.cybercoretech.rewind.theme.ui.PackCatalog
 import net.cybercoretech.rewind.theme.ui.assetReader
+import net.cybercoretech.rewind.theme.ui.folders.IconMatch
+import net.cybercoretech.rewind.theme.ui.folders.LocalIconMatch
 import net.cybercoretech.rewind.theme.ui.preloadPackFonts
 
 class MainActivity : ComponentActivity() {
@@ -55,6 +60,9 @@ class MainActivity : ComponentActivity() {
 
     /** Bumped on every Home press so an open grid folder closes even when already on its page. */
     private var homeTick by mutableIntStateOf(0)
+
+    /** The phone's icon shape for Match icons folders; re-read on resume, as it can change in system settings. */
+    private var iconMask by mutableStateOf(SystemIconMask.read())
 
     /** Called when the home role prompt is answered; set only while a prompt is open. */
     private var roleAnswered: (() -> Unit)? = null
@@ -174,22 +182,30 @@ class MainActivity : ComponentActivity() {
             }
             state?.let { ui ->
                 // Selected during the first composition (and on every later change), so no icon is drawn in a stale pack or choice.
-                remember(ui.pack, ui.config.iconChoice, ui.config.iconOverrides) {
+                val choice = remember(ui.pack, ui.config.iconChoice, ui.config.iconOverrides) {
                     val choice = IconChoice.parse(ui.config.iconChoice) ?: IconChoice.Rewind
                     icons.select(ui.pack, choice, ui.config.iconOverrides.associateBy { it.app })
                     choice
                 }
-                HomeScreen(
-                    ui = ui,
-                    previews = previews,
-                    icons = icons,
-                    actions = actions,
-                    homePressed = homePressed,
-                    closeFolderSignal = homeTick,
-                    access = access,
-                )
+                // Folders set to Match icons follow this style's shape (see IconMatch), on home and in Settings.
+                CompositionLocalProvider(LocalIconMatch provides IconMatch(choice, iconMask)) {
+                    HomeScreen(
+                        ui = ui,
+                        previews = previews,
+                        icons = icons,
+                        actions = actions,
+                        homePressed = homePressed,
+                        closeFolderSignal = homeTick,
+                        access = access,
+                    )
+                }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        iconMask = SystemIconMask.read()
     }
 
     override fun onNewIntent(intent: Intent) {

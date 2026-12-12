@@ -45,6 +45,10 @@ import net.cybercoretech.rewind.theme.ui.RewindTheme
 private val OPTION_SHAPES = listOf(
     FolderShape.ROUNDED to R.string.folders_shape_rounded, FolderShape.CIRCLE to R.string.folders_shape_circle,
     FolderShape.SQUIRCLE to R.string.folders_shape_squircle, FolderShape.SQUARE to R.string.folders_shape_square,
+    FolderShape.PENTAGON to R.string.folders_shape_pentagon, FolderShape.HEXAGON to R.string.folders_shape_hexagon,
+    FolderShape.OCTAGON to R.string.folders_shape_octagon, FolderShape.DIAMOND to R.string.folders_shape_diamond,
+    FolderShape.STAR to R.string.folders_shape_star, FolderShape.SHIELD to R.string.folders_shape_shield,
+    FolderShape.CLOUD to R.string.folders_shape_cloud, FolderShape.MATCH_ICONS to R.string.folders_shape_match_icons,
 )
 
 /**

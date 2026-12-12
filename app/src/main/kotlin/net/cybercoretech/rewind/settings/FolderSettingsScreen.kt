@@ -52,6 +52,10 @@ import net.cybercoretech.rewind.theme.ui.folders.LocalFolderLook
 private val SHAPES = listOf(
     FolderShape.ROUNDED to R.string.folders_shape_rounded, FolderShape.CIRCLE to R.string.folders_shape_circle,
     FolderShape.SQUIRCLE to R.string.folders_shape_squircle, FolderShape.SQUARE to R.string.folders_shape_square,
+    FolderShape.PENTAGON to R.string.folders_shape_pentagon, FolderShape.HEXAGON to R.string.folders_shape_hexagon,
+    FolderShape.OCTAGON to R.string.folders_shape_octagon, FolderShape.DIAMOND to R.string.folders_shape_diamond,
+    FolderShape.STAR to R.string.folders_shape_star, FolderShape.SHIELD to R.string.folders_shape_shield,
+    FolderShape.CLOUD to R.string.folders_shape_cloud, FolderShape.MATCH_ICONS to R.string.folders_shape_match_icons,
 )
 private val OPACITY_LABELS = mapOf(
     12 to R.string.folders_opacity_12, 0 to R.string.folders_opacity_0, 30 to R.string.folders_opacity_30,
@@ -130,6 +134,8 @@ fun FolderSettingsScreen(
             listOf(
                 FolderPreview.GRID_2 to (R.string.folders_preview_grid2 to "grid2"), FolderPreview.GRID_3 to (R.string.folders_preview_grid3 to "grid3"),
                 FolderPreview.STACK to (R.string.folders_preview_stack to "stack"), FolderPreview.FIRST to (R.string.folders_preview_first to "first"),
+                FolderPreview.FAN to (R.string.folders_preview_fan to "fan"), FolderPreview.LINE to (R.string.folders_preview_line to "line"),
+                FolderPreview.RING to (R.string.folders_preview_ring to "ring"), FolderPreview.CASCADE to (R.string.folders_preview_cascade to "cascade"),
             ).forEach { (v, p) -> Choice(p.first, "folders-preview-${p.second}", look.preview == v) { onApply { it.copy(preview = v) } } }
         }
         Group(R.string.folders_open) {

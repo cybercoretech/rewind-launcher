@@ -58,6 +58,12 @@ class FolderOptionsSheetTest {
         for (tag in listOf("fo-cover", "fo-sort", "fo-hide-label")) rule.onNodeWithTag(tag).performScrollTo().assertIsOff()
     }
 
+    @Test fun optionsOfferEveryShape() {
+        show()
+        for (s in FolderShape.entries) rule.onNodeWithTag("fo-shape-${s.name.lowercase()}").performScrollTo().assertExists()
+        click("fo-shape-hexagon"); assertEquals(FolderShape.HEXAGON, folder.options.shape)
+    }
+
     @Test fun shapeAndColourChoices() {
         show()
         click("fo-shape-circle"); assertEquals(FolderShape.CIRCLE, folder.options.shape)
