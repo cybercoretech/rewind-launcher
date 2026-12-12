@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "id": "y2k-chrome",
+  "name": "Y2K Chrome",
+  "palette": {
+    "background": "#0c1a2e",
+    "surface": "#c9d3df",
+    "surfaceText": "#0c1a2e",
+    "text": "#ffffff",
+    "textMuted": "#dbe6f2",
+    "accent": "#7fe3ff",
+    "accentAlt": "#c9a7ff",
+    "glow": "#a9b8c9"
+  },
+  "fonts": { "display": "exo-2", "body": "system" },
+  "icons": {
+    "frame": "squircle",
+    "tile": "#c9d3df",
+    "tileAlpha": 1.0,
+    "border": "#0c1a2e",
+    "glyph": ["#0c1a2e", "#3a5f8f"],
+    "scanlines": false
+  },
+  "surface": { "effect": "bubbles", "panel": "glow" },
+  "motion": { "page": "fade", "scroller": "wave", "cursor": false },
+  "indicator": "dots"
+}

@@ -71,6 +71,7 @@ enum class SurfaceEffect {
     @SerialName("tracking") TRACKING,
     @SerialName("lcd") LCD,
     @SerialName("starfield") STARFIELD,
+    @SerialName("bubbles") BUBBLES,
 }
 
 @Serializable
