@@ -36,7 +36,7 @@ export const themes = [
     name: "Memphis",
     tone: "80s shapes",
     description: "Squiggles, triangles, dots and half rings in yellow, pink and cyan, with cream panels and round tiles.",
-    image: "/screenshots/themes/memphis-list.png",
+    image: "/screenshots/s25/memphis.png",
     accent: "#ffd23f"
   },
   {
@@ -44,7 +44,7 @@ export const themes = [
     name: "Mall Rat",
     tone: "90s confetti",
     description: "Food-court confetti on deep purple, teal glowing panels and pixel-type headings.",
-    image: "/screenshots/themes/mall-rat-list.png",
+    image: "/screenshots/s25/mall-rat.png",
     accent: "#3ef0d0"
   }
 ] as const;

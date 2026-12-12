@@ -65,6 +65,8 @@ Memphis and Mall Rat draw their pattern themselves (no images). The pattern neve
 <tr><th>Memphis</th><th>Mall Rat</th></tr>
 <tr><td><img src="docs/screenshots/themes/memphis-list.png" width="170" alt="Memphis list page"></td><td><img src="docs/screenshots/themes/mall-rat-list.png" width="170" alt="Mall Rat list page"></td></tr>
 <tr><td><img src="docs/screenshots/themes/memphis-grid.png" width="170" alt="Memphis grid page"></td><td><img src="docs/screenshots/themes/mall-rat-grid.png" width="170" alt="Mall Rat grid page"></td></tr>
+<tr><th colspan="2">On the S25, over a real wallpaper</th></tr>
+<tr><td><img src="docs/screenshots/s25/memphis.png" width="170" alt="Memphis home screen on the S25"></td><td><img src="docs/screenshots/s25/mall-rat.png" width="170" alt="Mall Rat home screen on the S25"></td></tr>
 </table>
 
 <table>
