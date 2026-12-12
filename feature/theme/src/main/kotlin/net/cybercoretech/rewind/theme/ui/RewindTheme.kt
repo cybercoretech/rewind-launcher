@@ -25,7 +25,9 @@ import net.cybercoretech.rewind.theme.PackFont
 import net.cybercoretech.rewind.theme.PageTransition
 import net.cybercoretech.rewind.theme.ScrollerStyle
 import net.cybercoretech.rewind.theme.ThemePack
+import net.cybercoretech.rewind.theme.isDrawable
 import net.cybercoretech.rewind.theme.scrimAlpha
+import net.cybercoretech.rewind.theme.scrimAlphaOrMax
 import net.cybercoretech.rewind.theme.validationError
 
 /** Resolved colours of a pack. [scrimAlpha] is the lowest valid scrim for [background]. */
@@ -51,10 +53,10 @@ data class RewindThemeState(
 
 private fun hex(s: String): Color = Color(0xFF000000L or s.substring(1).toLong(16))
 
-private fun tokensOf(pack: ThemePack): RewindTokens = pack.palette.let {
+private fun tokensOf(pack: ThemePack, scrimAlpha: Float = pack.scrimAlpha()): RewindTokens = pack.palette.let {
     RewindTokens(
         background = hex(it.background),
-        scrimAlpha = pack.scrimAlpha(),
+        scrimAlpha = scrimAlpha,
         surface = hex(it.surface),
         surfaceText = hex(it.surfaceText),
         text = hex(it.text),
@@ -181,20 +183,23 @@ private fun rewindColorScheme(t: RewindTokens): ColorScheme {
 
 /**
  * Provides [pack] to [content]. An invalid pack (only possible in tests; the catalog guarantees validity)
- * is replaced by Plain rather than applied partly.
+ * is replaced by Plain rather than applied partly. With [allowInvalid] (the theme editor's preview) a well-formed
+ * but unreadable pack is drawn as it is, over the strongest scrim; a malformed one still falls back to Plain.
  */
 @Composable
 fun RewindTheme(
     pack: ThemePack,
     plainFont: Boolean,
     reducedMotion: Boolean,
+    allowInvalid: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val state = remember(pack, plainFont, reducedMotion) {
-        val usable = if (pack.validationError() == null) pack else BuiltInPacks.PLAIN
+    val state = remember(pack, plainFont, reducedMotion, allowInvalid) {
+        val draft = allowInvalid && pack.isDrawable()
+        val usable = if (draft || pack.validationError() == null) pack else BuiltInPacks.PLAIN
         RewindThemeState(
             pack = usable,
-            tokens = tokensOf(usable),
+            tokens = if (draft) tokensOf(usable, usable.scrimAlphaOrMax()) else tokensOf(usable),
             display = if (plainFont) FontFamily.Default else usable.fonts.display.family(),
             body = if (plainFont) FontFamily.Default else usable.fonts.body.family(),
             reducedMotion = reducedMotion,
