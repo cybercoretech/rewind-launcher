@@ -328,15 +328,18 @@ private fun HomeContent(
         val before = config
         if (before.dropItem(source, target) == null) return
         actions.apply { it.dropItem(source, target) ?: it }
+        // Only the latest move offers Undo: an older one's snapshot would take later moves back with it.
+        snackbar.currentSnackbarData?.dismiss()
         scope.launch {
             val result = snackbar.showSnackbar(movedMessage, actionLabel = undoLabel, duration = SnackbarDuration.Long)
             if (result == SnackbarResult.ActionPerformed) actions.apply { before }
         }
     }
-    fun refusalMessage(reason: DropRefusal) = when (reason) {
-        DropRefusal.FULL -> say(favouritesFull)
-        DropRefusal.DUPLICATE -> say(alreadyFavourite)
-        DropRefusal.NOT_HERE -> Unit
+    fun refusalMessage(reason: DropRefusal) {
+        if (reason == DropRefusal.NOT_HERE) return
+        // Said at once, not queued behind an earlier move's Undo.
+        snackbar.currentSnackbarData?.dismiss()
+        say(if (reason == DropRefusal.FULL) favouritesFull else alreadyFavourite)
     }
     fun onDrop(source: DragSource, hover: Hover?) {
         when (hover) {

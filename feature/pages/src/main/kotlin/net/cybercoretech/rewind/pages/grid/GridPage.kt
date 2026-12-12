@@ -14,6 +14,8 @@ import net.cybercoretech.rewind.model.DropTarget
 import net.cybercoretech.rewind.pages.drag.DropRefusal
 import net.cybercoretech.rewind.pages.drag.Hover
 import net.cybercoretech.rewind.pages.drag.LocalHomeDrag
+import net.cybercoretech.rewind.pages.drag.LocalIsDropCopy
+import net.cybercoretech.rewind.pages.drag.PageDropTarget
 import net.cybercoretech.rewind.pages.grid.edit.resolveForeignDrop
 import android.graphics.Rect
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -235,19 +237,20 @@ fun GridPage(
         }
         val resolveNow by rememberUpdatedState(::resolve)
         val toLocalNow by rememberUpdatedState(::toLocal)
+        val dropCopy = LocalIsDropCopy.current
         if (homeDrag != null) {
-            DisposableEffect(homeDrag, active, pageId) {
-                if (active) {
-                    homeDrag.register(pageId) { root, source ->
-                        when (val r = resolveNow(source, toLocalNow(root))) {
-                            is DropResult.Move -> Hover.Accept(DropTarget.GridCell(pageId, r.cell))
-                            is DropResult.MakeFolder -> Hover.Accept(DropTarget.GridMerge(pageId, r.targetId))
-                            is DropResult.SnapBack -> Hover.Refuse(DropRefusal.NOT_HERE)
-                            null -> null
-                        }
+            DisposableEffect(homeDrag, active, dropCopy, pageId) {
+                val registers = active && dropCopy
+                val target = PageDropTarget { root, source ->
+                    when (val r = resolveNow(source, toLocalNow(root))) {
+                        is DropResult.Move -> Hover.Accept(DropTarget.GridCell(pageId, r.cell))
+                        is DropResult.MakeFolder -> Hover.Accept(DropTarget.GridMerge(pageId, r.targetId))
+                        is DropResult.SnapBack -> Hover.Refuse(DropRefusal.NOT_HERE)
+                        null -> null
                     }
                 }
-                onDispose { if (active) homeDrag.unregister(pageId) }
+                if (registers) homeDrag.register(pageId, target)
+                onDispose { if (registers) homeDrag.unregister(pageId, target) }
             }
         }
         fun ghostFor(item: GridItem): @Composable (Dp) -> Unit = { size ->

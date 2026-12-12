@@ -68,6 +68,17 @@ class HomeDragFlowTest {
         layoutLocked = locked,
     )
 
+    /** Two Grid pages: the folder's page and an empty one, optionally wrapping. */
+    private fun twoGrids(wraps: Boolean) = RewindConfig(
+        pages = listOf(
+            Page("g", GridContent(items = listOf(FolderItem("f", Cell(0, 0), "Tools", listOf(phone, maps, mail))))),
+            Page("g2", GridContent(items = emptyList())),
+        ),
+        homePageId = "g",
+        infiniteScroll = wraps,
+    )
+    private val grid2 get() = (ui.config.pages.first { it.id == "g2" }.content as GridContent).items
+
     private var ui by mutableStateOf(HomeUiState(config(), emptyMap(), emptyList(), notice = null))
 
     private fun show(c: RewindConfig) {
@@ -131,6 +142,48 @@ class HomeDragFlowTest {
 
     /** With the clock paused, state written by injected touches waits for this before Compose sees it. */
     private fun flush() = rule.runOnIdle { Snapshot.sendApplyNotifications() }
+
+    /** A wrapping pager composes copies of the landing page; the drop must land on the copy on screen. */
+    @Test fun wrappingPagerDropsOnTheVisibleCopy() {
+        show(twoGrids(wraps = true))
+        dragOut(maps)
+        val y = root.height * 0.5f
+        flipToList(y)
+        moveTo(Offset(root.width * 0.5f, y))
+        lift()
+        assertTrue("maps should be on g2: $grid2", grid2.any { it is AppItem && it.key == maps })
+    }
+
+    /** Lifting while the flip still animates drops on the Grid page it lands on. */
+    @Test fun liftDuringFlipDropsOnTheLandingGridPage() {
+        show(twoGrids(wraps = false))
+        dragOut(maps)
+        val y = root.height * 0.5f
+        rule.mainClock.autoAdvance = false
+        moveTo(Offset(root.width - 6f, y))
+        flush()
+        frames(720) // the flip has just started
+        rule.onRoot().performTouchInput { up() }
+        flush()
+        frames(1500)
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertTrue("maps should be on g2: $grid2", grid2.any { it is AppItem && it.key == maps })
+    }
+
+    /** Two quick moves: only the latest offers Undo, and Undo takes back only that one. */
+    @Test fun undoTakesBackOnlyTheLatestMove() {
+        show(config())
+        for (k in listOf(maps, mail)) {
+            val action = inFolder(k).fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == "Move to page 2" }
+            rule.runOnIdle { action.action() }
+            rule.waitForIdle()
+        }
+        assertEquals(listOf(camera, notes, maps, mail), favs)
+        rule.onNodeWithText("Undo").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(camera, notes, maps), favs)
+    }
 
     @Test fun dragAppOutOfFolderOntoEmptyCell() {
         show(config())

@@ -114,6 +114,45 @@ class HomeDragTest {
         assertTrue("pages composed at drag start: ${entered - before}", entered - before <= 4)
     }
 
+    /** Holding at the edge on a wrapping pager goes round without the pager drifting ever further from the start. */
+    @Test fun wrappingFlipsStayWithinOneRound() {
+        show(3, wraps = true)
+        val start = pager.currentPage
+        rule.mainClock.autoAdvance = false
+        startAt(width / 2f)
+        repeat(5) { flipOnce() }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals("p2", listOf("p0", "p1", "p2")[pager.currentPage.mod(3)])
+        assertTrue("pager drifted ${pager.currentPage - start} pages", kotlin.math.abs(pager.currentPage - start) < 3)
+    }
+
+    /** A copy leaving must not remove the target another copy of the same page registered. */
+    @Test fun unregisterRemovesOnlyItsOwnTarget() {
+        val state = HomeDragState()
+        val a = PageDropTarget { _, _ -> Hover.Refuse(DropRefusal.NOT_HERE) }
+        val b = PageDropTarget { _, _ -> Hover.Accept(DropTarget.GridCell("p", Cell(1, 1))) }
+        state.register("p", a)
+        state.register("p", b)
+        state.unregister("p", a)
+        state.settle("p")
+        state.start(src, Offset(1f, 1f)) {}
+        assertEquals(Hover.Accept(DropTarget.GridCell("p", Cell(1, 1))), state.hover)
+    }
+
+    /** A lift before the landing page has registered waits for it instead of dropping nothing. */
+    @Test fun endWaitsForTheLandingPageToRegister() {
+        val state = HomeDragState()
+        val got = mutableListOf<Hover?>()
+        state.onDrop = { _, h -> got += h }
+        state.start(src, Offset(1f, 1f)) {}
+        state.end()
+        state.settle("p")
+        assertEquals(emptyList<Hover?>(), got)
+        state.register("p") { _, _ -> Hover.Accept(DropTarget.GridCell("p", Cell(2, 2))) }
+        assertEquals(listOf<Hover?>(Hover.Accept(DropTarget.GridCell("p", Cell(2, 2)))), got)
+    }
+
     @Test fun startShowsGhostAndEndReportsHover() {
         show(3)
         startAt(100f)

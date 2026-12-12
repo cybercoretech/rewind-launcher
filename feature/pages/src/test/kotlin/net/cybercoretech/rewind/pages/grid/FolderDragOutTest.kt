@@ -149,6 +149,9 @@ class FolderDragOutTest {
         rule.onNodeWithTag("folder-handed-off").assertExists() // hidden, but still composed and following the finger
         rule.onRoot().performTouchInput { moveTo(Offset(c.x + 5f, root.height - 12f)) }
         lift()
+        // No page took over the drop; in the app PageHost ends the wait after a moment.
+        rule.runOnIdle { drag.giveUp() }
+        rule.waitForIdle()
         assertEquals(1, drops.size)
         rule.onNodeWithTag("folder-handed-off").assertDoesNotExist()
     }
