@@ -206,7 +206,7 @@ internal fun FolderFace(visible: List<AppEntry>, iconSize: Dp, icons: IconLoader
     }
     // Narrow shapes only hold a smaller centred square (a circle: side d / sqrt 2): the preview is laid out in it.
     val area = iconSize * look.shape.previewArea()
-    Box(Modifier.size(iconSize).folderBackground(style, iconSize, matched), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(iconSize).folderBackground(style, iconSize, matched).testTag("folder-face"), contentAlignment = Alignment.Center) {
         Box(Modifier.size(area), contentAlignment = Alignment.Center) { FolderPreviewIcons(look.preview, visible, area, icons) }
     }
 }
@@ -298,13 +298,13 @@ private fun FolderPreviewIcons(preview: FolderPreview, visible: List<AppEntry>, 
             FolderPreview.LINE -> {
                 val shown = visible.take(4)
                 Row(horizontalArrangement = Arrangement.spacedBy(area * 0.03f), verticalAlignment = Alignment.CenterVertically) {
-                    shown.forEach { Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, area / 4.4f, icons) } }
+                    shown.forEach { Box(Modifier.testTag("folder-preview-icon")) { AppImage(it.key, area / 5.2f, icons) } }
                 }
             }
             FolderPreview.RING -> {
                 val shown = visible.take(6)
-                val mini = area * 0.3f
-                val radius = area * 0.32f
+                val mini = area * 0.26f
+                val radius = area * 0.3f
                 shown.forEachIndexed { i, app ->
                     // One app sits in the middle; more go evenly round, the first at the top.
                     val a = if (shown.size == 1) 0.0 else -PI / 2 + 2 * PI * i / shown.size
@@ -323,8 +323,8 @@ private fun FolderPreviewIcons(preview: FolderPreview, visible: List<AppEntry>, 
 @Composable
 private fun PreviewFan(apps: List<AppEntry>, area: Dp, icons: IconLoader) {
     if (apps.isEmpty()) return
-    val mini = area * 0.42f
-    val reach = area * 0.34f
+    val mini = area * 0.36f
+    val reach = area * 0.3f
     val n = apps.size
     // Slots left to right; app 0 takes the middle, then alternate outwards (1 left, 2 right, ...).
     val mid = (n - 1) / 2

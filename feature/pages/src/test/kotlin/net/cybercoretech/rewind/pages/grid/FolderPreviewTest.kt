@@ -67,14 +67,29 @@ class FolderPreviewTest {
     @Test fun ringWithOneApp() = assertOneCentred(FolderPreview.RING)
 
     /** Every preview icon stays inside the folder tile, on the narrow Star. */
-    private fun assertInsideOnStar(p: FolderPreview) {
-        show(p, shape = FolderShape.STAR)
-        val tile = rule.onNodeWithTag("folder-f").fetchSemanticsNode().boundsInRoot
+    private fun assertInsideOnStar(p: FolderPreview) = assertInside(p, FolderShape.STAR, margin = 0f)
+
+    /**
+     * Every preview icon keeps at least [margin] of the folder face's side clear of its edges (a rotated Fan card is
+     * measured by its unrotated layout box, so its margin is generous).
+     */
+    private fun assertInside(p: FolderPreview, shape: FolderShape, margin: Float) {
+        show(p, shape = shape)
+        val face = rule.onNodeWithTag("folder-face", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val gap = face.width * margin
         for (n in previews().fetchSemanticsNodes()) {
             val b = n.boundsInRoot
-            assertTrue("$p $b outside $tile", b.left >= tile.left - 0.5f && b.right <= tile.right + 0.5f && b.top >= tile.top - 0.5f)
+            assertTrue(
+                "$p on $shape: $b not $gap inside face $face",
+                b.left >= face.left + gap - 0.5f && b.right <= face.right - gap + 0.5f &&
+                    b.top >= face.top + gap - 0.5f && b.bottom <= face.bottom - gap + 0.5f,
+            )
         }
     }
+
+    @Test fun lineClearsTheEdgesOnRounded() = assertInside(FolderPreview.LINE, FolderShape.ROUNDED, margin = 0.04f)
+    @Test fun ringClearsTheEdgesOnRounded() = assertInside(FolderPreview.RING, FolderShape.ROUNDED, margin = 0.04f)
+    @Test fun fanClearsTheEdgesOnRounded() = assertInside(FolderPreview.FAN, FolderShape.ROUNDED, margin = 0.08f)
 
     @Test fun fanStaysInside() = assertInsideOnStar(FolderPreview.FAN)
     @Test fun lineStaysInside() = assertInsideOnStar(FolderPreview.LINE)
