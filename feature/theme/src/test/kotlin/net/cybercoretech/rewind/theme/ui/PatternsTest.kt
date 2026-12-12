@@ -29,7 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private val SHAPE_EFFECTS = listOf(SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI, SurfaceEffect.TRACKING, SurfaceEffect.STARFIELD)
+private val SHAPE_EFFECTS = listOf(SurfaceEffect.MEMPHIS, SurfaceEffect.CONFETTI, SurfaceEffect.TRACKING, SurfaceEffect.STARFIELD, SurfaceEffect.BUBBLES)
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -68,6 +68,7 @@ class PatternsTest {
         assertEquals(emptyList<PatternShape>(), patternShapes(SurfaceEffect.NONE, 300f, 300f, 1f))
         assertEquals(emptyList<PatternShape>(), patternShapes(SurfaceEffect.TRACKING, 0f, 500f, 1f))
         assertEquals(emptyList<PatternShape>(), patternShapes(SurfaceEffect.STARFIELD, 500f, 500f, 0f))
+        assertEquals(emptyList<PatternShape>(), patternShapes(SurfaceEffect.BUBBLES, 500f, 0f, 2f))
         // The LCD grid is lines, not shapes.
         assertEquals(emptyList<PatternShape>(), patternShapes(SurfaceEffect.LCD, 300f, 300f, 1f))
     }
@@ -86,6 +87,24 @@ class PatternsTest {
         // Bands, not a wash: most 20 dp rows have no dash at all.
         val bandRows = dashes.map { (it.centre.y / 20f).toInt() }.toSet()
         assertTrue("$bandRows", bandRows.size in 3..(900 / 20 / 2))
+    }
+
+    /** Batch 3: unrotated bubbles (highlights all face the same way), a few sparkles, every mark inside its 80 dp cell. */
+    @Test fun bubblesAreUnrotatedBubblesAndAFewSparklesInsideTheirCells() {
+        val shapes = patternShapes(SurfaceEffect.BUBBLES, 400f, 900f, 1f)
+        assertTrue(shapes.size > 20)
+        assertTrue(shapes.all { it.rotation == 0f })
+        assertEquals(setOf(ShapeKind.BUBBLE, ShapeKind.SPARKLE), shapes.map { it.kind }.toSet())
+        assertTrue(shapes.count { it.kind == ShapeKind.SPARKLE } * 2 < shapes.size)
+        assertEquals(setOf(0, 1, 2), shapes.map { it.colour }.toSet())
+        for (sh in shapes) {
+            // Bubbles reach radius + half their 2 dp ring; sparkles twice the radius.
+            val reach = if (sh.kind == ShapeKind.SPARKLE) sh.radius * 2 else sh.radius + 1f
+            val col = (sh.centre.x / 80f).toInt()
+            val row = (sh.centre.y / 80f).toInt()
+            assertTrue("$sh leaves its cell", sh.centre.x - reach >= col * 80f && sh.centre.x + reach <= (col + 1) * 80f)
+            assertTrue("$sh leaves its cell", sh.centre.y - reach >= row * 80f && sh.centre.y + reach <= (row + 1) * 80f)
+        }
     }
 
     @Test fun starfieldIsAxisAlignedPixelStarsAndAFewSparkles() {
@@ -131,6 +150,8 @@ class PatternsTest {
     @Test fun vhsKeepsTextReadableAtEveryPixel() = readable("vhs")
     @Test fun lcdPocketKeepsTextReadableAtEveryPixel() = readable("lcd-pocket")
     @Test fun arcadeKeepsTextReadableAtEveryPixel() = readable("arcade")
+    @Test fun y2kChromeDrawsBubblesOverItsScrim() = drawsShapes("y2k-chrome", minFraction = 1f / 200)
+    @Test fun y2kChromeKeepsTextReadableAtEveryPixel() = readable("y2k-chrome")
 
     /** The LCD grid shows, but leaves most of the wallpaper's light through: about a third of pixels are grid. */
     @Test fun lcdGridCoversAboutAThird() {

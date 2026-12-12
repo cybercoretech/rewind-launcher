@@ -277,6 +277,7 @@ private fun optLabel(name: String): String = stringResource(
         "TRACKING" -> R.string.opt_tracking
         "LCD" -> R.string.opt_lcd
         "STARFIELD" -> R.string.opt_starfield
+        "BUBBLES" -> R.string.opt_bubbles
         "FLAT" -> R.string.opt_flat
         "GLOW" -> R.string.opt_glow
         "SLIDE" -> R.string.opt_slide

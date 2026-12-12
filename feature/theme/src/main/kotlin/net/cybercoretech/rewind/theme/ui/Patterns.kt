@@ -16,9 +16,9 @@ import net.cybercoretech.rewind.theme.SurfaceEffect
 
 /**
  * The shapes the pattern effects are made of: Memphis uses squiggles to half rings, confetti strips to wedges, tape
- * tracking dashes and flecks, the starfield pixel stars and sparkles.
+ * tracking dashes and flecks, the starfield pixel stars and sparkles, Y2K bubbles and sparkles.
  */
-internal enum class ShapeKind { SQUIGGLE, TRIANGLE, DOT, HALF_RING, STRIP, SPECK, WEDGE, DASH, FLECK, PIXEL_STAR, SPARKLE }
+internal enum class ShapeKind { SQUIGGLE, TRIANGLE, DOT, HALF_RING, STRIP, SPECK, WEDGE, DASH, FLECK, PIXEL_STAR, SPARKLE, BUBBLE }
 
 /** One shape of a backdrop pattern, in pixels. [colour] indexes accent, accentAlt, glow. */
 internal data class PatternShape(val kind: ShapeKind, val centre: Offset, val radius: Float, val rotation: Float, val colour: Int)
@@ -39,6 +39,14 @@ private val CONFETTI = PatternSpec(26f, 0x434f4e, 4, listOf(ShapeKind.STRIP, Sha
 /** One sparkle for every six pixel stars; the radius is the pixel star's side, a sparkle reaches twice as far. */
 private val STARFIELD = PatternSpec(
     34f, 0x535446, 3, List(6) { ShapeKind.PIXEL_STAR } + ShapeKind.SPARKLE, 1.5f..4f, rotates = false,
+)
+
+/**
+ * Three bubbles for every sparkle. A sparkle reaches twice the radius, at most 20 dp: the cell margin (0.25 × 80 dp),
+ * so no mark leaves its cell. Unrotated, so every bubble's highlight faces the same way.
+ */
+private val BUBBLES = PatternSpec(
+    80f, 0x59324b, 3, List(3) { ShapeKind.BUBBLE } + ShapeKind.SPARKLE, 6f..10f, rotates = false,
 )
 
 private const val TRACK_SEED = 0x564853
@@ -72,6 +80,7 @@ internal fun patternShapes(style: SurfaceEffect, width: Float, height: Float, de
         SurfaceEffect.MEMPHIS -> MEMPHIS
         SurfaceEffect.CONFETTI -> CONFETTI
         SurfaceEffect.STARFIELD -> STARFIELD
+        SurfaceEffect.BUBBLES -> BUBBLES
         SurfaceEffect.TRACKING -> return trackingShapes(width, height, density)
         else -> return emptyList()
     }
@@ -198,6 +207,15 @@ private fun DrawScope.drawShape(s: PatternShape, colour: Color) {
             ShapeKind.FLECK -> drawRect(colour, Offset(c.x - r, c.y - 0.75f * density), Size(2 * r, 1.5f * density))
             ShapeKind.PIXEL_STAR -> drawRect(colour, Offset(c.x - r / 2, c.y - r / 2), Size(r, r))
             ShapeKind.SPARKLE -> drawPath(sparkle(c, r * 2f), colour)
+            ShapeKind.BUBBLE -> {
+                drawCircle(colour, r, c, style = Stroke(2f * density))
+                // The gloss: a short arc up and to the left, inside the ring.
+                val h = r * 0.6f
+                drawArc(
+                    colour, 200f, 50f, false, topLeft = Offset(c.x - h, c.y - h), size = Size(2 * h, 2 * h),
+                    style = Stroke(1.5f * density, cap = StrokeCap.Round),
+                )
+            }
         }
     }
 }
