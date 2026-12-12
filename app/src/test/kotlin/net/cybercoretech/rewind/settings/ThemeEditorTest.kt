@@ -175,4 +175,12 @@ class ThemeEditorTest {
         rule.onNodeWithText("Text is hard to read on this background").assertExists()
         rule.onNodeWithTag("editor-save").assertIsNotEnabled()
     }
+
+    /** Review: every control is labelled for TalkBack, the opacity slider included. */
+    @Test fun tileOpacitySliderIsLabelled() {
+        show()
+        val desc = rule.onNodeWithTag("tile-alpha").performScrollTo().fetchSemanticsNode()
+            .config[SemanticsProperties.ContentDescription]
+        assertEquals(listOf("Tile opacity"), desc)
+    }
 }

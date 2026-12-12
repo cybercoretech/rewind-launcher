@@ -141,4 +141,28 @@ class CustomThemesTest {
         listOf(c, saved, renamed, deleted).forEach { assertEquals(bad, it.customPacks.first()) }
         assertTrue(withRaw(bad).deleteTheme("my-0000000e").customPacks.isEmpty())
     }
+
+    @Test fun undoDeletePutsBackOnlyThatEntry() {
+        val x = plain.copy(id = "my-0000000a", name = "X")
+        val y = plain.copy(id = "my-0000000b", name = "Y")
+        val start = cfg.saveTheme(x, basedOn = "neon-grid").saveTheme(y, basedOn = "plain").copy(packId = "phosphor")
+        val removed = start.customPacks[0]
+        val deleted = start.deleteThemeAt(0)
+        // Meanwhile: Y renamed and another theme picked.
+        val later = deleted.renameTheme("my-0000000b", "Y2")!!.copy(packId = "beveled")
+        val undone = later.undoDeleteTheme(removed, 0, packIdBefore = start.packId, packIdAfter = deleted.packId)
+        assertEquals(listOf("X", "Y2"), undone.customEntries().map { (it as CustomEntry.Usable).custom.pack.name })
+        assertEquals("beveled", undone.packId)
+    }
+
+    @Test fun undoDeleteRestoresThePackIdOnlyIfStillTheFallback() {
+        val x = plain.copy(id = "my-0000000a", name = "X")
+        val start = cfg.saveTheme(x, basedOn = "neon-grid")
+        val removed = start.customPacks[0]
+        val deleted = start.deleteThemeAt(0)
+        assertEquals("neon-grid", deleted.packId)
+        assertEquals("my-0000000a", deleted.undoDeleteTheme(removed, 0, start.packId, deleted.packId).packId)
+        val picked = deleted.copy(packId = "phosphor")
+        assertEquals("phosphor", picked.undoDeleteTheme(removed, 0, start.packId, deleted.packId).packId)
+    }
 }

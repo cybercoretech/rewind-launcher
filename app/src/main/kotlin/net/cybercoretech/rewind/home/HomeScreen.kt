@@ -151,6 +151,7 @@ import net.cybercoretech.rewind.theme.CustomEntry
 import net.cybercoretech.rewind.theme.THEME_NAME_MAX
 import net.cybercoretech.rewind.theme.saveTheme
 import net.cybercoretech.rewind.theme.takenThemeIds
+import net.cybercoretech.rewind.theme.undoDeleteTheme
 import net.cybercoretech.rewind.theme.ThemePack
 import net.cybercoretech.rewind.theme.customEntries
 import net.cybercoretech.rewind.theme.deleteThemeAt
@@ -837,13 +838,16 @@ private fun HomeContent(
             },
             onDelete = { index ->
                 val before = config
+                val removed = before.customPacks.getOrNull(index) ?: return@ThemePicker
+                val after = before.deleteThemeAt(index)
                 actions.apply { it.deleteThemeAt(index) }
                 snackbar.currentSnackbarData?.dismiss()
                 scope.launch {
                     val result = snackbar.showSnackbar(themeDeleted, actionLabel = undoLabel, duration = SnackbarDuration.Long)
-                    // Only the themes and the theme in use come back; anything else changed meanwhile stays.
+                    // Only the deleted theme comes back (and the theme in use, if the delete changed it and nothing
+                    // has since): themes saved, renamed or picked meanwhile survive.
                     if (result == SnackbarResult.ActionPerformed) {
-                        actions.apply { it.copy(customPacks = before.customPacks, packId = before.packId) }
+                        actions.apply { it.undoDeleteTheme(removed, index, before.packId, after.packId) }
                     }
                 }
             },

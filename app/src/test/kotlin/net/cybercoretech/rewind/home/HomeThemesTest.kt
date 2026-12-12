@@ -159,4 +159,20 @@ class HomeThemesTest {
         rule.waitForIdle()
         rule.onNodeWithTag("theme-picker").assertExists()
     }
+
+    /** Review I1: Undo puts back only the deleted theme; changes made while it was on screen survive. */
+    @Test fun undoAfterDeleteKeepsChangesMadeMeanwhile() {
+        val other = BuiltInPacks.PLAIN.copy(id = "my-0000000b", name = "Other")
+        show(base.saveTheme(mine, basedOn = "plain").saveTheme(other, basedOn = "plain").copy(packId = "plain"))
+        openPicker()
+        menu("my-0000000a", "menu-delete")
+        menu("my-0000000b", "menu-rename")
+        rule.onNodeWithTag("rename-field").performTextReplacement("Dusk")
+        rule.onNodeWithTag("rename-save").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Undo").performClick()
+        rule.waitForIdle()
+        val names = ui.config.customEntries().map { (it as CustomEntry.Usable).custom.pack.name }
+        assertEquals(listOf("Night Neon", "Dusk"), names)
+    }
 }

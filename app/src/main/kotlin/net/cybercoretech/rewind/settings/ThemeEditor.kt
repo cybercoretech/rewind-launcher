@@ -168,10 +168,11 @@ fun ThemeEditor(
                 Choices(stringResource(R.string.editor_frame), FrameShape.entries, draft.icons.frame, "frame", FrameShape.serializer(), { optLabel(it.name) }) {
                     draft = draft.copy(icons = draft.icons.copy(frame = it))
                 }
-                Text(stringResource(R.string.editor_tile_alpha), color = text, fontSize = 15.sp)
+                val tileAlphaLabel = stringResource(R.string.editor_tile_alpha)
+                Text(tileAlphaLabel, color = text, fontSize = 15.sp)
                 Slider(
                     draft.icons.tileAlpha, { draft = draft.copy(icons = draft.icons.copy(tileAlpha = (it * 100).toInt() / 100f)) },
-                    Modifier.fillMaxWidth().testTag("tile-alpha"),
+                    Modifier.fillMaxWidth().testTag("tile-alpha").semantics { contentDescription = tileAlphaLabel },
                 )
                 SwitchRow(stringResource(R.string.editor_scanlines), draft.icons.scanlines, "scanlines-switch") {
                     draft = draft.copy(icons = draft.icons.copy(scanlines = it))

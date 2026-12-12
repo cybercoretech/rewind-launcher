@@ -137,3 +137,14 @@ val CustomEntry.Unreadable.storedId: String? get() = entryId(raw)
 /** The name an unreadable entry was stored under, when it has one. */
 val CustomEntry.Unreadable.storedName: String?
     get() = (((raw as? JsonObject)?.get("pack") as? JsonObject)?.get("name") as? JsonPrimitive)?.contentOrNull
+
+/**
+ * Undoes one delete: [raw] goes back at [index] (or the end, if the list got shorter) in the *current* list, so changes
+ * made meanwhile survive. [RewindConfig.packId] goes back to [packIdBefore] only if the delete changed it and it is
+ * still the fallback the delete chose ([packIdAfter]).
+ */
+fun RewindConfig.undoDeleteTheme(raw: JsonElement, index: Int, packIdBefore: String, packIdAfter: String): RewindConfig {
+    val list = customPacks.toMutableList().also { it.add(index.coerceIn(0, it.size), raw) }
+    val pack = if (packIdBefore != packIdAfter && packId == packIdAfter) packIdBefore else packId
+    return copy(customPacks = list, packId = pack)
+}
