@@ -52,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -250,7 +251,7 @@ fun PageHost(
                 Modifier.offset {
                     val at = dragState.pointer - origin
                     IntOffset((at.x - half).roundToInt(), (at.y - half).roundToInt())
-                }.size(size).testTag("home-drag-ghost"),
+                }.size(size).alpha(0.9f).testTag("home-drag-ghost"),
             ) { ghost(size) }
         }
     }
@@ -259,8 +260,8 @@ fun PageHost(
 /** How close to the left or right edge a dragged item must be held to flip the page. */
 private val DRAG_EDGE = 32.dp
 
-/** The dragged item's size before the home scale. */
-private val DRAG_GHOST = 48.dp
+/** The dragged item's size before the home scale (the grid's own drag ghost is 56 dp too). */
+private val DRAG_GHOST = 56.dp
 
 @Composable
 private fun Notice(text: String, onDismiss: () -> Unit, modifier: Modifier) {
