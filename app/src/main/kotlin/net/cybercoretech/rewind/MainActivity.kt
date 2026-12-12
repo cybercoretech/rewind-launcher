@@ -1,5 +1,15 @@
 package net.cybercoretech.rewind
 
+import net.cybercoretech.rewind.widgets.host.pickableProviders
+import net.cybercoretech.rewind.widgets.host.WidgetBindCoordinator
+import net.cybercoretech.rewind.widgets.widgetAdder
+import net.cybercoretech.rewind.widgets.cleanupWidgets
+import net.cybercoretech.rewind.pages.widgets.LocalWidgetViews
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.ui.graphics.asImageBitmap
+import android.os.UserManager
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import net.cybercoretech.rewind.model.BackupRead
@@ -95,6 +105,39 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { done(withContext(Dispatchers.IO) { readBackup({ contentResolver.openInputStream(uri) }) }) }
     }
 
+    private val widgets get() = (application as RewindApp).widgets
+
+    /** Widget messages for the home screen's snackbar (no room any more, the widget's app didn't open). */
+    private val widgetMessages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    private val widgetBindLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        widgetCoordinator.onBindResult(result.resultCode == RESULT_OK)
+    }
+
+    /** One bind at a time; the flow lives on the app, so a recreated activity carries on with it. */
+    private val widgetCoordinator: WidgetBindCoordinator by lazy {
+        WidgetBindCoordinator(
+            flow = widgets.flow,
+            launchBind = { widgetBindLauncher.launch(it) },
+            launchConfigure = { id -> widgets.host.host.startAppWidgetConfigureActivityForResult(this, id, 0, REQUEST_CONFIGURE_WIDGET, null) },
+            addWidget = widgetAdder(
+                current = { viewModel.state.value?.config },
+                apply = { next -> viewModel.apply { next } },
+                page = { widgets.pageSize },
+                say = { widgetMessages.tryEmit(it) },
+                noRoom = getString(R.string.widget_no_room),
+            ),
+            onFailed = { widgetMessages.tryEmit(it) },
+        )
+    }
+
+    // A widget's configure screen can only be started by the host, with a request code, so its result comes here.
+    @Deprecated("Needed for AppWidgetHost.startAppWidgetConfigureActivityForResult")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_CONFIGURE_WIDGET) widgetCoordinator.onConfigureResult(resultCode == RESULT_OK)
+        else @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+    }
+
     private fun appVersion(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: "?"
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -117,6 +160,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        widgetCoordinator.restore(widgets.pending)
+        // Host ids nothing uses any more (removed widgets, pages, a cancelled bind, a restore) are given back after
+        // each change. Unknown ids (config not loaded, or unreadable) mean nothing is deleted.
+        lifecycleScope.launch {
+            viewModel.state.map { it?.config }.distinctUntilChanged().collectLatest {
+                val inFlight = widgets.flow.inFlightId
+                val inUse = viewModel.widgetIdsInUse()
+                withContext(Dispatchers.Default) { runCatching { cleanupWidgets(widgets.host, inUse, inFlight) } }
+            }
+        }
         // Pack fonts would otherwise load on the main thread the first time text uses them.
         lifecycleScope.launch(Dispatchers.Default) { preloadPackFonts(applicationContext) }
         val themedIcons = themedIconsFor(applicationContext)
@@ -167,6 +220,15 @@ class MainActivity : ComponentActivity() {
                     undoImport = viewModel::undoImport,
                     canUndoImport = viewModel.canUndoImport,
                     openShade = { NotificationShade.open(this) },
+                    widgetProviders = { pickableProviders(widgets.providers.list(), unavailableProfiles()) },
+                    widgetPreview = { entry, px -> widgets.providers.preview(entry, px)?.asImageBitmap() },
+                    addWidget = { entry, target, size ->
+                        widgets.pageSize = size
+                        widgetCoordinator.start(entry, target)
+                        widgets.pending = widgetCoordinator.pending
+                    },
+                    widgetBusy = { widgetCoordinator.busy },
+                    widgetMessages = widgetMessages,
                 )
             }
             // The window shows the system wallpaper; HomeScreen puts a subtle scrim over it.
@@ -188,7 +250,7 @@ class MainActivity : ComponentActivity() {
                     choice
                 }
                 // Folders set to Match icons follow this style's shape (see IconMatch), on home and in Settings.
-                CompositionLocalProvider(LocalIconMatch provides IconMatch(choice, iconMask)) {
+                CompositionLocalProvider(LocalIconMatch provides IconMatch(choice, iconMask), LocalWidgetViews provides widgets.views) {
                     HomeScreen(
                         ui = ui,
                         previews = previews,
@@ -201,6 +263,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Widgets update only while the home screen can be seen.
+        runCatching { widgets.host.start() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        runCatching { widgets.host.stop() }
+    }
+
+    /** Serials of profiles that are paused or locked: their widgets can't be bound. */
+    private fun unavailableProfiles(): Set<Long> {
+        val users = getSystemService(UserManager::class.java)
+        return users.userProfiles.filter { users.isQuietModeEnabled(it) || !users.isUserUnlocked(it) }
+            .mapTo(HashSet()) { users.getSerialNumberForUser(it) }
     }
 
     override fun onResume() {
@@ -219,5 +299,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private const val REQUEST_CONFIGURE_WIDGET = 2049
 private val BACKUP_STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
 private val BACKUP_FILE_STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm")

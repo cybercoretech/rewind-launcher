@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.model.forgetWidgetIds
+import net.cybercoretech.rewind.model.allWidgetIds
 import net.cybercoretech.rewind.catalog.resolveStale
 import net.cybercoretech.rewind.model.withModulesPage
 import net.cybercoretech.rewind.model.BackupSummary
@@ -156,7 +158,10 @@ class HomeViewModel(
             }.let { it.copy(pack = packs(it.config.packId)) }
         }
         persist = loaded.persist
-        _canUndoImport.value = withContext(io) { store.kept() != null }
+        val kept = withContext(io) { store.kept() }
+        _canUndoImport.value = kept != null
+        // The setup kept for undo comes back with its widgets, so their host ids aren't orphans.
+        undoWidgetIds = kept?.allWidgetIds() ?: emptySet()
         otherNotice = loaded.notice
         packId = loaded.config.packId
         loaded.pack?.let(::takePack)
@@ -261,8 +266,10 @@ class HomeViewModel(
         }
         if (!ok) return false
         val cleaned = withContext(io) {
-            config.withModulesPage().resolveStale(state).pruneUninstalled(state) { pkg, user -> installed.isInstalled(pkg, user) }
+            // Widget host ids belong to the install that made them: restored widgets ask to be set up again.
+            config.forgetWidgetIds().withModulesPage().resolveStale(state).pruneUninstalled(state) { pkg, user -> installed.isInstalled(pkg, user) }
         }
+        undoWidgetIds = current.config.allWidgetIds()
         persist = true
         publish(cleaned)
         save(cleaned)
@@ -281,7 +288,21 @@ class HomeViewModel(
         save(kept)
         withContext(io) { runCatching { store.dropKept() } }
         _canUndoImport.value = false
+        undoWidgetIds = emptySet()
         return true
+    }
+
+    /** The widget host ids of the setup kept for [undoImport]: not orphans while it can come back. */
+    @Volatile private var undoWidgetIds: Set<Int> = emptySet()
+
+    /**
+     * Every widget host id in use: the config's and the setup kept for undo. Null before the config has loaded or
+     * when the file was unreadable, so orphan cleanup never deletes widgets of a config it can't see.
+     */
+    fun widgetIdsInUse(): Set<Int>? {
+        val config = _state.value?.config ?: return null
+        if (!persist) return null
+        return config.allWidgetIds() + undoWidgetIds
     }
 
     /** What [config] from a backup holds; an app counts as installed if the catalog lists it or the system has its package. */

@@ -76,6 +76,8 @@ fun PageEditSheet(
     onOpenDrawer: () -> Unit = {},
     /** Called after Unlock layout turns the lock off (the caller says so). */
     onUnlocked: () -> Unit = {},
+    /** Opens the widget picker for that page (every page type). */
+    onAddWidget: () -> Unit = {},
 ) {
     BackHandler(onBack = onDismiss)
     val page = config.pages.firstOrNull { it.id == pageId } ?: return
@@ -102,6 +104,7 @@ fun PageEditSheet(
                 if (!config.layoutLocked) {
                 if (isGrid) SheetRow(stringResource(R.string.sheet_add_app), "sheet-add-app") { onAddApp(); onDismiss() }
                 if (isGrid) SheetRow(stringResource(R.string.sheet_add_folder), "sheet-add-folder") { onAddFolder(); onDismiss() }
+                SheetRow(stringResource(R.string.sheet_add_widget), "sheet-add-widget") { onAddWidget(); onDismiss() }
                 // The Modules page has no other form to change into.
                 if (!isModules) SheetRow(
                     stringResource(if (isGrid) R.string.sheet_to_list else R.string.sheet_to_grid), "sheet-convert",

@@ -1,5 +1,8 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.model.WIDGET_UNBOUND
+import net.cybercoretech.rewind.model.WidgetRef
+import net.cybercoretech.rewind.model.StripWidget
 import net.cybercoretech.rewind.model.AppModuleRow
 import net.cybercoretech.rewind.model.ModulesEdit
 import net.cybercoretech.rewind.model.applyModules
@@ -356,6 +359,48 @@ class HomeViewModelTest {
         assertEquals(old, loaded())
         assertFalse(vm.canUndoImport.value)
         assertFalse(vm.undoImport())
+    }
+
+    private fun withWidget(c: RewindConfig, id: Int) = c.copy(
+        pages = c.pages.map { if (it.content is ListContent) it.copy(widgets = listOf(StripWidget("s$id", WidgetRef(id, "com.w/.Clock", 0), 2))) else it },
+    )
+
+    @Test fun importForgetsIds() = scope.runTest {
+        val vm = started()
+        val old = vm.state.value!!.config
+        assertTrue(vm.importConfig(withWidget(old, 7)))
+        runCurrent()
+        val strip = vm.state.value!!.config.pages.first { it.content is ListContent }.widgets.single()
+        assertEquals(WIDGET_UNBOUND, strip.widget.appWidgetId)
+        assertEquals("com.w/.Clock", strip.widget.provider)
+    }
+
+    @Test fun widgetIdsInUseCoverTheSetupKeptForUndo() = scope.runTest {
+        val vm = started()
+        vm.apply { withWidget(it, 5) }
+        runCurrent()
+        assertEquals(setOf(5), vm.widgetIdsInUse())
+        vm.importConfig(vm.state.value!!.config.copy(favouritesLimit = 7))
+        runCurrent()
+        assertEquals("the old setup's widgets survive until undo is gone", setOf(5), vm.widgetIdsInUse())
+        assertTrue(vm.undoImport())
+        runCurrent()
+        assertEquals(setOf(5), vm.widgetIdsInUse())
+    }
+
+    @Test fun undoWidgetIdsSurviveARestart() = scope.runTest {
+        store.keep(withWidget(defaultConfig(listOf(dialer, sms)).withModulesPage(), 6))
+        val vm = started()
+        assertEquals(setOf(6), vm.widgetIdsInUse())
+    }
+
+    @Test fun widgetIdsInUseUnknownWhenTheFileWasUnreadable() = scope.runTest {
+        val file = File(tmp.root, "files/config.json")
+        store.save(defaultConfig(listOf(sms)))
+        store = ConfigStore(file.parentFile, reader = { throw java.io.IOException("denied") })
+        val vm = vm()
+        runCurrent()
+        assertNull(vm.widgetIdsInUse())
     }
 
     @Test fun importAbortsWhenKeepFails() = scope.runTest {

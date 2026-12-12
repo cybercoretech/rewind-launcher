@@ -1,5 +1,23 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.widgets.host.WidgetTarget
+import net.cybercoretech.rewind.widgets.host.ProviderEntry
+import net.cybercoretech.rewind.widgets.placeWidget
+import net.cybercoretech.rewind.widgets.cellDp
+import net.cybercoretech.rewind.widgets.WidgetPickerSheet
+import net.cybercoretech.rewind.widgets.PageSizeDp
+import net.cybercoretech.rewind.pages.widgets.WidgetEvent
+import net.cybercoretech.rewind.model.widgetRef
+import net.cybercoretech.rewind.model.resizeStripWidget
+import net.cybercoretech.rewind.model.resizeGridWidget
+import net.cybercoretech.rewind.model.removeWidget
+import net.cybercoretech.rewind.model.moveStripWidget
+import net.cybercoretech.rewind.model.WidgetRef
+import net.cybercoretech.rewind.model.WIDGET_UNBOUND
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.ImageBitmap
+import android.content.ComponentName
 import net.cybercoretech.rewind.model.DragSource
 import net.cybercoretech.rewind.model.DropTarget
 import net.cybercoretech.rewind.model.FavouriteRefusal
@@ -169,6 +187,16 @@ class HomeActions(
     val canUndoImport: StateFlow<Boolean> = MutableStateFlow(false),
     /** Opens the system notification shade; returns false when the platform rejects the request. */
     val openShade: () -> Boolean = { false },
+    /** The installed widgets the picker lists; blocking, called off the main thread. */
+    val widgetProviders: () -> List<ProviderEntry> = { emptyList() },
+    /** A widget's preview at a size in px, or null; blocking, called off the main thread. */
+    val widgetPreview: (ProviderEntry, Int) -> ImageBitmap? = { _, _ -> null },
+    /** Starts binding a widget for a page, or for an item being set up again; the page size sets its size. */
+    val addWidget: (ProviderEntry, WidgetTarget, PageSizeDp) -> Unit = { _, _, _ -> },
+    /** True while a widget bind is in flight (reads Compose state): the picker's rows are disabled. */
+    val widgetBusy: () -> Boolean = { false },
+    /** Messages from the widget bind, shown in the snackbar. */
+    val widgetMessages: Flow<String> = emptyFlow(),
 )
 
 /**
@@ -230,6 +258,10 @@ private fun HomeContent(
     var drawerMenuKey by remember { mutableStateOf<AppKey?>(null) }
     var sheetPageId by remember { mutableStateOf<String?>(null) }
     var pickerPageId by remember { mutableStateOf<String?>(null) }
+    var widgetPickerPageId by remember { mutableStateOf<String?>(null) }
+    // The size one page is drawn at: new widgets get their size in cells from it.
+    var pageSizeDp by remember { mutableStateOf(PageSizeDp(0f, 0f)) }
+    val density = LocalDensity.current
     var folderAddPageId by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
     var themeOpen by remember { mutableStateOf(false) }
@@ -261,7 +293,7 @@ private fun HomeContent(
     fun pageOverlay(id: String, open: Boolean) { overlayPages = if (open) overlayPages + id else overlayPages - id }
 
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
-    val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || folderAddPageId != null || drawerOpen || onboarding ||
+    val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || widgetPickerPageId != null || folderAddPageId != null || drawerOpen || onboarding ||
         sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen || badgesOpen ||
         folderOptions != null || changeIconFor != null || folderIconFor != null || advancedOpen || hiddenAppsOpen || hiddenAppsLaunchOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
@@ -273,6 +305,8 @@ private fun HomeContent(
         if (id != null && latestConfig.pages.indexOfFirst { it.id == id } != realSettledPage) pickerPageId = null
         val folderId = folderAddPageId
         if (folderId != null && latestConfig.pages.indexOfFirst { it.id == folderId } != realSettledPage) folderAddPageId = null
+        val widgetId = widgetPickerPageId
+        if (widgetId != null && latestConfig.pages.indexOfFirst { it.id == widgetId } != realSettledPage) widgetPickerPageId = null
     }
 
     // A page that went away (or is no longer a grid) takes its sheet and picker with it.
@@ -280,6 +314,7 @@ private fun HomeContent(
         if (pickerPageId?.let { id -> config.pages.firstOrNull { it.id == id }?.content !is GridContent } == true) pickerPageId = null
         if (folderAddPageId?.let { id -> config.pages.firstOrNull { it.id == id }?.content !is GridContent } == true) folderAddPageId = null
         if (sheetPageId?.let { id -> config.pages.none { it.id == id } } == true) sheetPageId = null
+        if (widgetPickerPageId?.let { id -> config.pages.none { it.id == id } } == true) widgetPickerPageId = null
     }
 
     LaunchedEffect(Unit) {
@@ -288,6 +323,7 @@ private fun HomeContent(
             drawerMenuKey = null
             sheetPageId = null
             pickerPageId = null
+            widgetPickerPageId = null
             folderAddPageId = null
             settingsOpen = false
             themeOpen = false
@@ -320,6 +356,40 @@ private fun HomeContent(
     // Layout lock backstop: an edit from a sheet that was already open when the lock went on is dropped here.
     val lockedNow by rememberUpdatedState(config.layoutLocked)
     fun edit(op: (RewindConfig) -> RewindConfig) { if (!lockedNow) actions.apply(op) }
+    LaunchedEffect(actions.widgetMessages) { actions.widgetMessages.collect { say(it) } }
+    val widgetProviders by produceState<List<ProviderEntry>?>(null, widgetPickerPageId != null) {
+        value = null
+        if (widgetPickerPageId != null) value = withContext(Dispatchers.IO) { runCatching { actions.widgetProviders() }.getOrDefault(emptyList()) }
+    }
+    val noRoom = stringResource(R.string.widget_no_room)
+    val widgetGone = stringResource(net.cybercoretech.rewind.pages.R.string.widget_unavailable)
+    /** A picked widget: refused at once (no system prompts) when the page has no room for it. */
+    fun pickWidget(pageId: String, entry: ProviderEntry) {
+        widgetPickerPageId = null
+        if (lockedNow) return
+        val target = WidgetTarget(pageId, null)
+        val probe = WidgetRef(WIDGET_UNBOUND, entry.provider.flattenToString(), entry.userSerial)
+        if (latestConfig.placeWidget(probe, entry, target, pageSizeDp) == null) return say(noRoom)
+        actions.addWidget(entry, target, pageSizeDp)
+    }
+    fun onWidgetEvent(e: WidgetEvent) {
+        when (e) {
+            // Setting a restored widget up again binds a new id for the same provider, if it is still installed.
+            is WidgetEvent.SetUp -> {
+                val ref = latestConfig.widgetRef(e.pageId, e.itemId) ?: return
+                val wanted = ComponentName.unflattenFromString(ref.provider)
+                scope.launch {
+                    val all = withContext(Dispatchers.IO) { runCatching { actions.widgetProviders() }.getOrDefault(emptyList()) }
+                    val entry = all.firstOrNull { it.provider == wanted && it.userSerial == ref.userSerial }
+                    if (entry == null) say(widgetGone) else actions.addWidget(entry, WidgetTarget(e.pageId, e.itemId), pageSizeDp)
+                }
+            }
+            is WidgetEvent.Remove -> edit { it.removeWidget(e.pageId, e.itemId) }
+            is WidgetEvent.ResizeGrid -> edit { it.resizeGridWidget(e.pageId, e.itemId, e.w, e.h) }
+            is WidgetEvent.ResizeStrip -> edit { it.resizeStripWidget(e.pageId, e.itemId, e.height) }
+            is WidgetEvent.Move -> edit { it.moveStripWidget(e.pageId, e.itemId, e.delta) }
+        }
+    }
     val alreadyFavourite = stringResource(R.string.drop_already_favourite)
     val movedMessage = stringResource(R.string.drop_moved)
     /** A move across pages or out of a folder: one change, with an Undo that restores the layout before it. */
@@ -415,6 +485,9 @@ private fun HomeContent(
                 Modifier.alpha(0f).clearAndSetSemantics { }
             } else Modifier,
         ) { page ->
+            Box(Modifier.fillMaxSize().onSizeChanged { px ->
+                with(density) { pageSizeDp = PageSizeDp(px.width.toDp().value, px.height.toDp().value) }
+            }) {
             when (val content = page.content) {
                 is ListContent -> ListPage(
                     content = content,
@@ -448,6 +521,11 @@ private fun HomeContent(
                         }
                     },
                     draggedKey = { (config.dragged(it) as? AppItem)?.key },
+                    widgets = page.widgets,
+                    gridRows = config.gridRows,
+                    locked = config.layoutLocked,
+                    onUnlock = ::unlock,
+                    onWidgetEvent = ::onWidgetEvent,
                 )
                 is GridContent -> GridPage(
                     content = content,
@@ -483,6 +561,7 @@ private fun HomeContent(
                     pageId = page.id,
                     draggedItem = { config.dragged(it) },
                     otherPages = otherPagesOf(page.id),
+                    onWidgetEvent = ::onWidgetEvent,
                 )
                 ModulesContent -> ModulesPage(
                     modules = config.modules,
@@ -499,7 +578,12 @@ private fun HomeContent(
                     locked = config.layoutLocked,
                     onUnlock = ::unlock,
                     pageId = page.id,
+                    widgets = page.widgets,
+                    gridRows = config.gridRows,
+                    active = page.id == config.pages.getOrNull(realPage)?.id,
+                    onWidgetEvent = ::onWidgetEvent,
                 )
+            }
             }
         }
 
@@ -664,6 +748,19 @@ private fun HomeContent(
                 onOpenDrawer = { openDrawer(search = false) },
                 onUnlocked = { say(unlockedMessage) },
                 onDismiss = { sheetPageId = null },
+                onAddWidget = { widgetPickerPageId = id },
+            )
+        }
+
+        widgetPickerPageId?.let { id ->
+            val grid = config.pages.firstOrNull { it.id == id }?.content as? GridContent
+            WidgetPickerSheet(
+                providers = widgetProviders.orEmpty(),
+                cellDp = pageSizeDp.cellDp(grid?.columns ?: config.gridColumns, grid?.rows ?: config.gridRows),
+                preview = actions.widgetPreview,
+                busy = actions.widgetBusy() || widgetProviders == null,
+                onPick = { pickWidget(id, it) },
+                onClose = { widgetPickerPageId = null },
             )
         }
 

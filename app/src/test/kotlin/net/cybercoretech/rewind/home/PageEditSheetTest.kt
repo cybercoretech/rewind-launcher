@@ -28,12 +28,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35], qualifiers = "w360dp-h800dp") // Robolectric's SDK ceiling; a tall screen so every row is on it
+@Config(sdk = [35], qualifiers = "w360dp-h900dp") // Robolectric's SDK ceiling; a tall screen so every row is on it
 class PageEditSheetTest {
     @get:Rule val rule = createComposeRule()
 
@@ -49,12 +51,14 @@ class PageEditSheetTest {
     private var settings = 0
     private var theme = 0
     private var dismissed = 0
+    private var addWidget = 0
 
     private fun show(config: RewindConfig, pageId: String) = rule.setContent {
         PageEditSheet(
             config = config, pageId = pageId,
             onApply = { ops += it },
             onAddApp = { addApp++ }, onAddFolder = { addFolder++ }, onWallpaper = { wallpaper++ }, onSettings = { settings++ }, onTheme = { theme++ }, onDismiss = { dismissed++ },
+            onAddWidget = { addWidget++ },
         )
     }
 
@@ -260,5 +264,25 @@ class PageEditSheetTest {
             rule.onNodeWithTag(t).performScrollTo().assertExists()
         rule.onNodeWithTag("sheet-unlock").performClick()
         assertEquals(false, ops.single()(two.copy(layoutLocked = true)).layoutLocked)
+    }
+
+    @Test fun addWidgetOnEveryPageType() {
+        val modules = Page("m", net.cybercoretech.rewind.model.ModulesContent)
+        val three = RewindConfig(pages = listOf(list, grid, modules), homePageId = "l")
+        var page by androidx.compose.runtime.mutableStateOf("l")
+        rule.setContent {
+            PageEditSheet(config = three, pageId = page, onApply = {}, onAddApp = {}, onWallpaper = {}, onSettings = {}, onDismiss = { dismissed++ }, onAddWidget = { addWidget++ })
+        }
+        for (id in listOf("l", "g", "m")) {
+            page = id
+            rule.waitForIdle()
+            rule.onNodeWithTag("sheet-add-widget").performClick()
+        }
+        assertEquals(3, addWidget)
+    }
+
+    @Test fun noAddWidgetWhenLocked() {
+        show(two.copy(layoutLocked = true), "l")
+        rule.onNodeWithTag("sheet-add-widget").assertDoesNotExist()
     }
 }
