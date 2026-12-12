@@ -275,3 +275,11 @@ S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restor
 - [x] Arcade: stars and sparkles over the wallpaper, round yellow-rimmed dock buttons.
 - [x] Paging cost (12 swipes, `dumpsys gfxinfo`): Plain 19.5 % janky, VHS 17.7 %, LCD Pocket 19.0 %, Arcade 17.3 %; median 9–10 ms. Within Plain's run-to-run spread.
 - [x] PR #50 fix on main: **Add app**, then drag the new app onto a folder: it drops in (it used to snap back).
+
+## Y2K Chrome
+
+S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restored byte for byte (`docs/screenshots/s25/y2k-chrome.png`):
+
+- [x] Bubbles and sparkles over the real wallpaper; names read clearly.
+- [x] First version had silver tiles: the owner's colourful icon pack washed out on them in the dock. Changed to dark tiles with a silver rim; dock icons now read clearly.
+- [x] Paging cost (12 swipes, `dumpsys gfxinfo`): Plain 17.1 % janky, Y2K Chrome 15.0 %; median 9 ms.

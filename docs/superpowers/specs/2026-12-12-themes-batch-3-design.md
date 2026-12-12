@@ -9,7 +9,7 @@ Build one new theme, Y2K Chrome. Its look comes from a new drawn backdrop effect
 - **Y2K Chrome:** a turn-of-the-millennium look.
   - Backdrop: glossy bubbles and four-point sparkles, in ice blue, lilac and chrome grey, on deep blue.
   - Each bubble is an outlined circle with a small highlight arc at its upper left. The light always comes from the same side.
-  - Silver squircle tiles with dark glyphs, glowing panels and Exo 2 headings.
+  - Dark glossy squircle tiles with a silver rim and light glyphs, silver glowing panels and Exo 2 headings.
 - **New effect:** **Bubbles** (`bubbles`), which anyone can pick in the theme editor.
 - **Readability:** same rule as batches 1 and 2. Every pixel of the effect keeps text and muted text at 4.5:1 and the accent at 3:1, over a pure white and a pure black wallpaper.
 
@@ -41,11 +41,12 @@ Build one new theme, Y2K Chrome. Its look comes from a new drawn backdrop effect
   - Both are in the shape's colour, drawn opaque into the one layer.
 - **Pack (`y2k-chrome`, "Y2K Chrome"):**
   - Colours: background #0c1a2e, ice-blue accent #7fe3ff, lilac second colour #c9a7ff, chrome-grey glow #a9b8c9.
-  - Silver surface and tile #c9d3df with dark text and glyphs.
+  - Silver surface #c9d3df with dark text. Tiles #1d2b44 at 0.9 with a silver #c9d3df rim, glyphs #e8f0f8 → #7fe3ff.
+  - Changed after the S25 check: silver tiles washed out colourful icon packs, and dark glyphs vanished on the tile-less List page.
   - Squircle frame, glow panels, fade page transition, wave scroller, dots indicator.
   - Fonts: Exo 2 display, system body.
   - Pack schema stays 1.
 - **Badge:** glow panels give the neon badge.
 
 ## Left to the builder
-The exact silver and glyph colours. They must pass validation and give 3:1 outlines.
+The exact colours. They must pass validation and give 3:1 outlines.
