@@ -146,4 +146,17 @@ class HomeThemesTest {
         assertEquals("Night Neon", rule.onNodeWithTag("editor-name").fetchSemanticsNode()
             .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
     }
+
+    /** S25 check: the preview is see-through for the wallpaper, so nothing of the picker or the pages may sit under it. */
+    @Test fun editorHidesPickerAndPagesBehindIt() {
+        show(base)
+        openPicker()
+        menu("plain", "menu-duplicate")
+        rule.onNodeWithTag("theme-editor").assertExists()
+        rule.onNodeWithTag("theme-picker").assertDoesNotExist()
+        rule.onNodeWithTag("page-grid").assertDoesNotExist()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("theme-picker").assertExists()
+    }
 }

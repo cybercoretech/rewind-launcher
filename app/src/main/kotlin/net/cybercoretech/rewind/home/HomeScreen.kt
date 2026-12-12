@@ -502,7 +502,8 @@ private fun HomeContent(
             onDrop = ::onDrop,
             // The see-through drawer shows the wallpaper, not the pages: hidden (and silent to TalkBack) while it
             // is fully open, kept composed so pager and widget state survive, shown again as it starts to close.
-            modifier = if (drawerShown.currentState && drawerShown.targetState) {
+            // The theme editor's preview is see-through for the same reason.
+            modifier = if ((drawerShown.currentState && drawerShown.targetState) || editing != null) {
                 Modifier.alpha(0f).clearAndSetSemantics { }
             } else Modifier,
         ) { page ->
@@ -811,6 +812,8 @@ private fun HomeContent(
             selectedId = config.packId,
             onPick = { id -> actions.apply { it.copy(packId = id) } },
             onClose = { themeOpen = false },
+            // Under the editor the picker is hidden (kept composed, so its scroll survives): the preview shows the wallpaper.
+            modifier = if (editing != null) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier,
             custom = config.customEntries(),
             canDuplicate = config.customPacks.size < CUSTOM_THEME_LIMIT,
             onDuplicate = { pack ->
