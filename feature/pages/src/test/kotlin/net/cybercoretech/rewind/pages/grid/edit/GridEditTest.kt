@@ -643,7 +643,7 @@ class GridEditTest {
     }
 
     /** Items without their ids (new items get fresh random ids), for comparing two configs. */
-    private fun RewindConfig.shape() = items().map { when (it) { is AppItem -> it.copy(id = ""); is FolderItem -> it.copy(id = "") } }
+    private fun RewindConfig.shape() = items().map { when (it) { is AppItem -> it.copy(id = ""); is FolderItem -> it.copy(id = ""); is net.cybercoretech.rewind.model.WidgetItem -> it.copy(id = "") } }
 
     @Test fun newEventsMapToTheirOps() {
         val withFolder = config.copy(pages = listOf(Page("g", content(a, FolderItem("f", Cell(4, 4), "Tools", listOf(maps, mail, phone))))))
