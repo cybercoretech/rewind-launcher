@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_set_up_again">Tap to set up again</string>
+    <string name="widget_unavailable">Widget unavailable</string>
+    <string name="widget_remove">Remove</string>
+    <string name="widget_menu_title">Widget</string>
+    <string name="widget_menu_resize">Resize</string>
+    <string name="widget_menu_move_up">Move up</string>
+    <string name="widget_menu_move_down">Move down</string>
+    <string name="widget_edit">Edit widget</string>
+    <string name="widget_resize_width">Width</string>
+    <string name="widget_resize_height">Height</string>
+    <string name="widget_resize_done">Done</string>
+    <string name="widget_resize_more">More %1$s</string>
+    <string name="widget_resize_less">Less %1$s</string>
+</resources>
