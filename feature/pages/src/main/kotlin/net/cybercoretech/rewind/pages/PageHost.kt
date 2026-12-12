@@ -44,7 +44,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -155,7 +154,9 @@ fun PageHost(
     val reduced = RewindTheme.current.reducedMotion
     var origin by remember { mutableStateOf(Offset.Zero) }
     var pagerBounds by remember { mutableStateOf(Rect.Zero) }
-    var startIndex by remember { mutableIntStateOf(0) }
+    // The page the drag started on, taken in the same composition the drag starts in: a wrapping pager sits
+    // thousands of pages from 0, and a stale start would keep every page in between composed.
+    val startIndex = remember(dragState.active) { pagerState.currentPage }
     val edgePx = with(LocalDensity.current) { DRAG_EDGE.toPx() }
     val scope = rememberCoroutineScope()
     val latestConfig by rememberUpdatedState(config)
@@ -166,7 +167,6 @@ fun PageHost(
             else latestConfig.pages.getOrNull(pagerState.realPage(latestConfig.pages.size))?.id
         }.collect { dragState.settle(it) }
     }
-    LaunchedEffect(dragState.active) { if (dragState.active) startIndex = pagerState.currentPage }
     // While dragging: a finger held at the left or right edge flips one page per hold. The frame loop runs only
     // while the finger is in an edge zone, so a resting drag leaves the app idle.
     val inEdge by remember(dragState) {

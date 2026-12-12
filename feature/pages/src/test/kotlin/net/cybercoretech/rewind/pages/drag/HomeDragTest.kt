@@ -53,6 +53,7 @@ class HomeDragTest {
     private val drag = HomeDragState()
     private val drops = mutableListOf<Pair<DragSource, Hover?>>()
     private val disposed = mutableListOf<String>()
+    private var entered = 0
 
     private fun show(pages: Int, home: Int = 0, wraps: Boolean = false, reduced: Boolean = false) {
         val ids = (0 until pages).map { "p$it" }
@@ -67,6 +68,7 @@ class HomeDragTest {
                 pager = rememberPageHostState(state.config)
                 PageHost(state, pagerState = pager, dragState = drag, onDrop = { s, h -> drops += s to h }) { page ->
                     DisposableEffect(page.id) {
+                        entered++
                         drag.register(page.id) { _, _ -> Hover.Accept(DropTarget.GridCell(page.id, Cell(0, 0))) }
                         onDispose { drag.unregister(page.id); disposed += page.id }
                     }
@@ -101,6 +103,15 @@ class HomeDragTest {
         holdAtRightEdge(800) // 600 ms hold plus a few frames for the effect to start
         moveTo(width / 2f)
         frames(1000)
+    }
+
+    /** A wrapping pager starts far from page 0: the drag must keep only the pages it needs, not thousands. */
+    @Test fun dragOnWrappingPagerComposesOnlyNearbyPages() {
+        show(3, home = 1, wraps = true)
+        val before = entered
+        startAt(100f)
+        frames(100)
+        assertTrue("pages composed at drag start: ${entered - before}", entered - before <= 4)
     }
 
     @Test fun startShowsGhostAndEndReportsHover() {
