@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -182,5 +183,12 @@ class ThemeEditorTest {
         val desc = rule.onNodeWithTag("tile-alpha").performScrollTo().fetchSemanticsNode()
             .config[SemanticsProperties.ContentDescription]
         assertEquals(listOf("Tile opacity"), desc)
+    }
+
+    /** Themes batch 1: the two pattern effects are named in the editor, not shown under another option's name. */
+    @Test fun patternEffectsAreNamed() {
+        show()
+        rule.onNodeWithTag("effect-memphis").performScrollTo().assertTextEquals("Memphis shapes")
+        rule.onNodeWithTag("effect-confetti").performScrollTo().assertTextEquals("Confetti")
     }
 }
