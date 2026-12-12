@@ -101,11 +101,13 @@ fun ModulesPage(
 ) {
     val homeDrag = net.cybercoretech.rewind.pages.drag.LocalHomeDrag.current
     if (homeDrag != null) {
-        androidx.compose.runtime.DisposableEffect(homeDrag, pageId) {
-            homeDrag.register(pageId) { _, _ ->
+        val dropCopy = net.cybercoretech.rewind.pages.drag.LocalIsDropCopy.current
+        androidx.compose.runtime.DisposableEffect(homeDrag, dropCopy, pageId) {
+            val target = net.cybercoretech.rewind.pages.drag.PageDropTarget { _, _ ->
                 net.cybercoretech.rewind.pages.drag.Hover.Refuse(net.cybercoretech.rewind.pages.drag.DropRefusal.NOT_HERE)
             }
-            onDispose { homeDrag.unregister(pageId) }
+            if (dropCopy) homeDrag.register(pageId, target)
+            onDispose { if (dropCopy) homeDrag.unregister(pageId, target) }
         }
     }
     val state = rememberModulesOverlayState()
