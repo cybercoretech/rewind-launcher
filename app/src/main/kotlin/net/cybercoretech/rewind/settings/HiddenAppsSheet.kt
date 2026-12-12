@@ -32,6 +32,7 @@ import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.pages.AppIcon
 import net.cybercoretech.rewind.pages.IconLoader
+import net.cybercoretech.rewind.pages.tileTag
 import net.cybercoretech.rewind.theme.ui.RewindTheme
 
 @Composable
@@ -86,7 +87,7 @@ fun HiddenAppsSheet(
             Switch(checked = showRow, onCheckedChange = null)
         }
         LazyColumn(Modifier.fillMaxWidth()) {
-            items(apps, key = { it.key }) { app ->
+            items(apps, key = { it.key.tileTag() }) { app ->
                 val checked = app.key in hiddenSet
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 64.dp)
@@ -140,7 +141,7 @@ fun HiddenAppsLaunchSheet(
             )
         }
         LazyColumn(Modifier.fillMaxWidth()) {
-            items(apps, key = { it.key }) { app ->
+            items(apps, key = { it.key.tileTag() }) { app ->
                 AppIcon(
                     key = app.key,
                     label = app.label,
