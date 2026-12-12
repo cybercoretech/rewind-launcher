@@ -119,11 +119,14 @@ internal fun Modifier.holdOrDrag(
     onDragStart: (Offset) -> Unit,
     onDrag: (Offset) -> Unit,
     onDrop: () -> Unit,
+    /** The gesture was cancelled (by the system, or the pointer was lost) after the hold: neither a drop nor a hold. */
+    onCancel: () -> Unit = {},
 ): Modifier {
     val hold by rememberUpdatedState(onHold)
     val start by rememberUpdatedState(onDragStart)
     val drag by rememberUpdatedState(onDrag)
     val drop by rememberUpdatedState(onDrop)
+    val cancel by rememberUpdatedState(onCancel)
     return pointerInput(Unit) { awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         val early = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
@@ -131,17 +134,30 @@ internal fun Modifier.holdOrDrag(
         }
         if (early != null) return@awaitEachGesture
         var dragging = false
-        while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            event.changes.forEach { it.consume() }
-            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-            if (!change.pressed) break
-            if (!dragging && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
-                dragging = true
-                start(down.position)
+        // Only a normal lift completes the gesture; a cancel or the composable leaving reaches the finally as a cancel.
+        var completed = false
+        try {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id }
+                // Already consumed before us (a cancel arrives that way): not a lift.
+                val takenByOther = change?.isConsumed == true
+                event.changes.forEach { it.consume() }
+                if (change == null || takenByOther) break
+                if (!change.pressed) {
+                    completed = true
+                    break
+                }
+                if (!dragging && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                    dragging = true
+                    start(down.position)
+                }
+                if (dragging) drag(change.position)
             }
-            if (dragging) drag(change.position)
+        } finally {
+            if (!completed) cancel()
         }
+        if (!completed) return@awaitEachGesture
         if (dragging) drop() else hold()
     } }
 }

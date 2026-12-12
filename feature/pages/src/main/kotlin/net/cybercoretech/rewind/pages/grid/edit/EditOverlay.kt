@@ -43,6 +43,8 @@ internal fun DragLayer(
     targetRect: (String) -> Rect?,
     ghost: @Composable (Dp) -> Unit,
     ownCell: Cell,
+    /** False inside the home screen's drag, where PageHost draws the ghost above every page. */
+    showGhost: Boolean = true,
 ) {
     val density = LocalDensity.current
     val accent = RewindTheme.current.tokens.accent
@@ -61,6 +63,7 @@ internal fun DragLayer(
                 .clearAndSetSemantics { testTag = tag },
         )
     }
+    if (!showGhost) return
     val ghostPx = with(density) { GHOST_SIZE.toPx() }
     Box(
         Modifier.offset { IntOffset((pointer.x - ghostPx / 2).toInt(), (pointer.y - ghostPx / 2).toInt()) }

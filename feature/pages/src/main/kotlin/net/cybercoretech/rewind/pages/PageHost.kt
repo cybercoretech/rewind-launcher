@@ -39,7 +39,33 @@ import net.cybercoretech.rewind.theme.PageTransition
 import net.cybercoretech.rewind.theme.ui.PackPanel
 import net.cybercoretech.rewind.theme.ui.RewindTheme
 import net.cybercoretech.rewind.theme.ui.pageTransition
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.launch
+import net.cybercoretech.rewind.model.DragSource
+import net.cybercoretech.rewind.pages.drag.EdgeFlipTimer
+import net.cybercoretech.rewind.pages.drag.HomeDragState
+import net.cybercoretech.rewind.pages.drag.Hover
+import net.cybercoretech.rewind.pages.drag.LocalHomeDrag
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.ceil
 
 /** Index of the home page in [RewindConfig.pages]; 0 if the id is somehow missing. */
@@ -116,15 +142,75 @@ fun PageHost(
     onMoveDock: (from: Int, to: Int) -> Unit = { _, _ -> },
     /** A long press (released without a drag) or the TalkBack options action on a dock icon. */
     onDockOptions: (AppKey) -> Unit = {},
+    /** A drag ended: what was dragged and what the settled page said a drop there does (null: nothing). */
+    onDrop: (DragSource, Hover?) -> Unit = { _, _ -> },
+    /** The home screen's one drag, handed to pages through [LocalHomeDrag]. */
+    dragState: HomeDragState = remember { HomeDragState() },
     pageContent: @Composable (Page) -> Unit,
 ) {
     val config = state.config
-    Column(modifier.fillMaxSize().drawerSwipe(onSwipeUp, onSwipeDown, swipeEnabled)) {
+    val latestOnDrop by rememberUpdatedState(onDrop)
+    SideEffect { dragState.onDrop = { s, h -> latestOnDrop(s, h) } }
+    val reduced = RewindTheme.current.reducedMotion
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var pagerBounds by remember { mutableStateOf(Rect.Zero) }
+    // The page the drag started on, taken in the same composition the drag starts in: a wrapping pager sits
+    // thousands of pages from 0, and a stale start would keep every page in between composed.
+    val startIndex = remember(dragState.active) { pagerState.currentPage }
+    val edgePx = with(LocalDensity.current) { DRAG_EDGE.toPx() }
+    val scope = rememberCoroutineScope()
+    val latestConfig by rememberUpdatedState(config)
+    // Tells the drag which page is settled (null while the pager moves), so hovers and drops use the landing page.
+    LaunchedEffect(pagerState, dragState) {
+        snapshotFlow {
+            if (pagerState.isScrollInProgress) null
+            else latestConfig.pages.getOrNull(pagerState.realPage(latestConfig.pages.size))?.id
+        }.collect { dragState.settle(it) }
+    }
+    // While dragging: a finger held at the left or right edge flips one page per hold. The frame loop runs only
+    // while the finger is in an edge zone, so a resting drag leaves the app idle.
+    val inEdge by remember(dragState) {
+        derivedStateOf {
+            dragState.active && pagerBounds.width > 0f &&
+                (dragState.pointer.x - pagerBounds.left).let { it <= edgePx || it >= pagerBounds.width - edgePx }
+        }
+    }
+    LaunchedEffect(inEdge) {
+        if (!inEdge) return@LaunchedEffect
+        val timer = EdgeFlipTimer(edgePx)
+        while (true) {
+            withFrameMillis { now ->
+                if (pagerState.isScrollInProgress) {
+                    timer.reset()
+                } else {
+                    val wraps = latestConfig.wraps
+                    val x = dragState.pointer.x - pagerBounds.left
+                    val dir = timer.update(
+                        x, pagerBounds.width, now,
+                        canBack = wraps || pagerState.currentPage > 0,
+                        canForward = wraps || pagerState.currentPage < pagerState.pageCount - 1,
+                    )
+                    if (dir != 0) {
+                        val target = pagerState.currentPage + dir
+                        scope.launch { if (reduced) pagerState.scrollToPage(target) else pagerState.animateScrollToPage(target) }
+                    }
+                }
+            }
+        }
+    }
+    Box(modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+    CompositionLocalProvider(LocalHomeDrag provides dragState) {
+    Column(Modifier.fillMaxSize().drawerSwipe(onSwipeUp, onSwipeDown, swipeEnabled)) {
         // The window is edge to edge: pages stay below the status bar, the indicator and dock above the navigation bar.
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars),
-            userScrollEnabled = pagingEnabled,
+            modifier = Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
+                .onGloballyPositioned { pagerBounds = it.boundsInRoot() },
+            userScrollEnabled = pagingEnabled && !dragState.active,
+            // While dragging, the page the drag started on stays composed however far the pager has flipped,
+            // so its gesture keeps receiving the finger. One extra page: currentPage reaches this count a frame
+            // late, and for that frame the start page would otherwise be disposed (cancelling the touch).
+            beyondViewportPageCount = if (dragState.active) abs(pagerState.currentPage - startIndex) + 1 else 0,
             // A wrapping pager shows each page in many copies: each copy needs its own key.
             key = { i ->
                 val id = config.pages.getOrNull(i.mod(config.pages.size.coerceAtLeast(1)))?.id
@@ -156,7 +242,27 @@ fun PageHost(
             }
         }
     }
+    }
+        // The dragged item, under the finger, above every page.
+        val ghost = dragState.ghost
+        if (dragState.active && ghost != null) {
+            val size = DRAG_GHOST * LocalHomeScale.current.icon
+            val half = with(LocalDensity.current) { size.toPx() / 2f }
+            Box(
+                Modifier.offset {
+                    val at = dragState.pointer - origin
+                    IntOffset((at.x - half).roundToInt(), (at.y - half).roundToInt())
+                }.size(size).alpha(0.9f).testTag("home-drag-ghost"),
+            ) { ghost(size) }
+        }
+    }
 }
+
+/** How close to the left or right edge a dragged item must be held to flip the page. */
+private val DRAG_EDGE = 32.dp
+
+/** The dragged item's size before the home scale (the grid's own drag ghost is 56 dp too). */
+private val DRAG_GHOST = 56.dp
 
 @Composable
 private fun Notice(text: String, onDismiss: () -> Unit, modifier: Modifier) {

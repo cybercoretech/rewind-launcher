@@ -96,7 +96,18 @@ fun ModulesPage(
     /** Advanced options → Layout lock: every menu offers only [onUnlock]. */
     locked: Boolean = false,
     onUnlock: () -> Unit = {},
+    /** This page's id inside the home screen's drag: it never takes a drop. */
+    pageId: String = "",
 ) {
+    val homeDrag = net.cybercoretech.rewind.pages.drag.LocalHomeDrag.current
+    if (homeDrag != null) {
+        androidx.compose.runtime.DisposableEffect(homeDrag, pageId) {
+            homeDrag.register(pageId) { _, _ ->
+                net.cybercoretech.rewind.pages.drag.Hover.Refuse(net.cybercoretech.rewind.pages.drag.DropRefusal.NOT_HERE)
+            }
+            onDispose { homeDrag.unregister(pageId) }
+        }
+    }
     val state = rememberModulesOverlayState()
     LaunchedEffect(state.isOpen) { onOverlayChange(state.isOpen) }
     val root = modifier.fillMaxSize().testTag("modules-page")

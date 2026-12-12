@@ -73,6 +73,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
+import net.cybercoretech.rewind.pages.drag.LocalHomeDrag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -347,6 +355,12 @@ private fun windowBlur(context: Context): (Int) -> Unit {
 
 private const val WINDOW_BLUR_RADIUS = 48
 
+/** How far past the folder panel a dragged app must go to leave the folder. */
+private val DRAG_OUT_EXIT = 24.dp
+
+/** A dragged app within this distance of a side edge leaves the folder at once (and starts the page flip). */
+private val DRAG_OUT_EDGE = 32.dp
+
 /**
  * The open folder: its [title] and its [apps] (the caller passes only the visible ones) over a scrim. A tap on an
  * app launches it with its bounds; Back or a tap on the scrim calls [onDismiss].
@@ -365,7 +379,24 @@ internal fun FolderSheet(
     onMove: (AppKey, AppKey) -> Unit = { _, _ -> },
     /** TalkBack's "Remove from folder". */
     onRemove: (AppKey) -> Unit = {},
+    /**
+     * The dragged app left the panel (or reached a side edge) at the given window position: start the home screen's
+     * drag with it. Returns false when there is none (outside the home screen, or the layout is locked).
+     */
+    onDragOut: (AppKey, Offset) -> Boolean = { _, _ -> false },
+    /** The other pages an app can be moved to with TalkBack: (page id, 1-based page number). */
+    otherPages: List<Pair<String, Int>> = emptyList(),
+    onMoveToPage: (AppKey, String) -> Unit = { _, _ -> },
 ) {
+    val moveToPageLabel = stringResource(R.string.grid_move_to_page)
+    val homeDrag = LocalHomeDrag.current
+    // Once an app is dragged out, the sheet hides but stays composed: its tile's gesture keeps feeding the drag.
+    var handedOff by remember { mutableStateOf(false) }
+    var panelBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val tileCoords = remember { HashMap<AppKey, LayoutCoordinates>() }
+    val density = LocalDensity.current
+    val exitPx = with(density) { DRAG_OUT_EXIT.toPx() }
+    val edgePx = with(density) { DRAG_OUT_EDGE.toPx() }
     val moveLeft = stringResource(R.string.grid_menu_move_left)
     val moveRight = stringResource(R.string.grid_menu_move_right)
     val removeLabel = stringResource(R.string.grid_menu_remove_from_folder)
@@ -376,11 +407,11 @@ internal fun FolderSheet(
     var dragKey by remember { mutableStateOf<AppKey?>(null) }
     var dragStart by remember { mutableStateOf(Offset.Zero) }
     var dragShift by remember { mutableStateOf(Offset.Zero) }
-    BackHandler(onBack = onDismiss)
+    BackHandler(enabled = !handedOff, onBack = onDismiss)
     val closeLabel = stringResource(R.string.grid_close_folder)
     val tokens = RewindTheme.current.tokens
     val fullScreen = LocalFolderLook.current.open == FolderOpen.FULL_SCREEN
-    if (folderBlurOn() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    if (folderBlurOn() && !handedOff && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val context = LocalContext.current
         val setBlur = LocalWindowBlur.current ?: remember(context) { windowBlur(context) }
         DisposableEffect(setBlur) {
@@ -388,16 +419,20 @@ internal fun FolderSheet(
             onDispose { setBlur(0) }
         }
     }
-    Box(modifier.fillMaxSize().consumeNestedScrollLeftovers(), contentAlignment = Alignment.Center) {
+    Box(
+        modifier.fillMaxSize().consumeNestedScrollLeftovers()
+            .then(if (handedOff) Modifier.alpha(0f).clearAndSetSemantics { testTag = "folder-handed-off" } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
         Box(
             Modifier.fillMaxSize().testTag("folder-scrim").background(tokens.background.copy(alpha = 0.55f))
                 .semantics { role = Role.Button; contentDescription = closeLabel }
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+                .clickable(enabled = !handedOff, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
                 .swallowHorizontalDrags(),
         )
         val panel = if (fullScreen) Modifier.testTag("folder-sheet").fillMaxSize().statusBarsPadding().navigationBarsPadding()
         else Modifier.testTag("folder-sheet").padding(24.dp).fillMaxWidth()
-        PackPanel(panel, title = title) {
+        PackPanel(panel.onGloballyPositioned { panelBounds = it.boundsInRoot() }, title = title) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 PanelTitle(title, size = 16.sp)
                 LazyVerticalGrid(
@@ -412,6 +447,9 @@ internal fun FolderSheet(
                             if (i > 0) add(CustomAccessibilityAction(moveLeft) { onMove(app.key, order[i - 1].key); true })
                             if (i < order.lastIndex) add(CustomAccessibilityAction(moveRight) { onMove(app.key, order[i + 1].key); true })
                             add(CustomAccessibilityAction(removeLabel) { onRemove(app.key); true })
+                            otherPages.forEach { (id, n) ->
+                                add(CustomAccessibilityAction(moveToPageLabel.format(n)) { onMoveToPage(app.key, id); true })
+                            }
                         }
                         AppIcon(
                             key = app.key, label = app.label, iconSize = 48.dp * net.cybercoretech.rewind.pages.LocalHomeScale.current.icon, showLabel = true, available = true,
@@ -422,10 +460,29 @@ internal fun FolderSheet(
                                 .then(if (dragged || reduced) Modifier else Modifier.animateItem())
                                 .zIndex(if (dragged) 1f else 0f)
                                 // Outside the layer that shifts the dragged tile, so the finger is read in the slot's coordinates.
+                                .onGloballyPositioned { tileCoords[app.key] = it }
                                 .holdOrDrag(
                                     onHold = { onAppLongPress(app.key) },
                                     onDragStart = { dragKey = app.key; dragStart = it; dragShift = Offset.Zero },
                                     onDrag = { local ->
+                                        val coords = tileCoords[app.key]?.takeIf { it.isAttached }
+                                        val root = coords?.localToRoot(local)
+                                        if (handedOff) {
+                                            if (root != null) homeDrag?.move(root)
+                                            return@holdOrDrag
+                                        }
+                                        if (root != null && coords != null) {
+                                            val screenW = coords.findRootCoordinates().size.width
+                                            val left = !panelBounds.inflate(exitPx).contains(root) ||
+                                                root.x <= edgePx || root.x >= screenW - edgePx
+                                            if (left && onDragOut(app.key, root)) {
+                                                handedOff = true
+                                                dragKey = null
+                                                dragShift = Offset.Zero
+                                                order.clear(); order.addAll(apps)
+                                                return@holdOrDrag
+                                            }
+                                        }
                                         // local is in the tile's current slot; the slot moves as the others make room.
                                         dragShift = local - dragStart
                                         val slots = gridState.layoutInfo.visibleItemsInfo
@@ -439,12 +496,22 @@ internal fun FolderSheet(
                                         if (over != null && over.key != mine.key && from >= 0) order.add(over.index, order.removeAt(from))
                                     },
                                     onDrop = {
+                                        if (handedOff) {
+                                            homeDrag?.end()
+                                            return@holdOrDrag
+                                        }
                                         dragKey = null
                                         dragShift = Offset.Zero
                                         val at = order.indexOfFirst { it.key == app.key }
                                         val target = apps.getOrNull(at)?.key
                                         if (target != null && target != app.key) onMove(app.key, target)
                                         else { order.clear(); order.addAll(apps) }
+                                    },
+                                    onCancel = {
+                                        if (handedOff) homeDrag?.cancel()
+                                        dragKey = null
+                                        dragShift = Offset.Zero
+                                        order.clear(); order.addAll(apps)
                                     },
                                 )
                                 .graphicsLayer { if (dragged) { translationX = dragShift.x; translationY = dragShift.y } }

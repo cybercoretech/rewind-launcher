@@ -59,6 +59,8 @@
     <string name="menu_reset_icon">Reset icon</string>
     <string name="page_full">This page is full</string>
     <string name="favourites_full">Favourites are full</string>
+    <string name="drop_already_favourite">Already a favourite</string>
+    <string name="drop_moved">Moved</string>
     <plurals name="dock_full">
         <item quantity="one">The dock is full (%1$d app)</item>
         <item quantity="other">The dock is full (%1$d apps)</item>

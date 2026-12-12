@@ -41,4 +41,5 @@
         <item quantity="other">%d apps didn\'t fit: this page is full</item>
     </plurals>
     <string name="picker_close">Close app picker</string>
+    <string name="grid_move_to_page">Move to page %1$d</string>
 </resources>

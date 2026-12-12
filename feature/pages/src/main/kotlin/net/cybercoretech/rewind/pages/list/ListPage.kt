@@ -26,6 +26,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
+import androidx.compose.ui.layout.boundsInRoot
+import net.cybercoretech.rewind.model.DragSource
+import net.cybercoretech.rewind.model.DropTarget
+import net.cybercoretech.rewind.pages.drag.DropRefusal
+import net.cybercoretech.rewind.pages.drag.Hover
+import net.cybercoretech.rewind.pages.drag.LocalHomeDrag
+import net.cybercoretech.rewind.pages.drag.slotAt
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -131,6 +140,12 @@ fun ListPage(
     icons: IconLoader = IconLoader.None,
     /** Each favourite shows its bare icon (no frame or tile) before its name. */
     showIcons: Boolean = false,
+    /** This page's id as a drop target inside the home screen's drag ([LocalHomeDrag]). */
+    pageId: String = "",
+    /** Why [AppKey] can't join these favourites (full, already there), or null when it can. */
+    refusal: (AppKey) -> DropRefusal? = { null },
+    /** The app a drag carries, or null when it carries a folder (which can't join a list). */
+    draggedKey: (DragSource) -> AppKey? = { null },
 ) {
     val favourites = remember(content, apps) { content.favourites.mapNotNull { apps[it] } }
     val rowIcons = remember(icons, showIcons) { if (showIcons) icons.bare() else null }
@@ -163,6 +178,36 @@ fun ListPage(
         onDispose { currentOnOverlayChange(false) }
     }
 
+    // Inside the home drag: which visible slot the finger is over, mapped to a position in the stored favourites.
+    val homeDrag = LocalHomeDrag.current
+    var listTop by remember { mutableFloatStateOf(0f) }
+    fun visibleSlot(rootY: Float): Int {
+        val rows = listState.layoutInfo.visibleItemsInfo.filter { it.key != DROP_MARKER_KEY }
+        if (rows.isEmpty()) return favourites.size
+        val first = favourites.indexOfFirst { it.key.rowTag() == rows.first().key }.coerceAtLeast(0)
+        return first + slotAt(rootY, rows.map { (listTop + it.offset)..(listTop + it.offset + it.size) })
+    }
+    fun storedSlot(visible: Int): Int =
+        favourites.getOrNull(visible)?.let { content.favourites.indexOf(it.key) } ?: content.favourites.size
+    fun hoverFor(root: Offset, source: DragSource): Hover {
+        val key = draggedKey(source) ?: return Hover.Refuse(DropRefusal.NOT_HERE)
+        refusal(key)?.let { return Hover.Refuse(it) }
+        return Hover.Accept(DropTarget.ListFavourite(pageId, storedSlot(visibleSlot(root.y))))
+    }
+    val hoverNow by rememberUpdatedState(::hoverFor)
+    if (homeDrag != null) {
+        DisposableEffect(homeDrag, active, pageId) {
+            if (active) homeDrag.register(pageId) { root, source -> hoverNow(root, source) }
+            onDispose { if (active) homeDrag.unregister(pageId) }
+        }
+    }
+    // The marker shows where an accepted drop lands; the rows below it make room.
+    // From the hover's stored slot, not from the layout: reading layoutInfo here would recompose on every layout.
+    val markerAt = ((homeDrag?.hover as? Hover.Accept)?.target as? DropTarget.ListFavourite)
+        ?.takeIf { homeDrag.hoverPageId == pageId }
+        ?.let { t -> favourites.indexOfFirst { content.favourites.indexOf(it.key) >= t.index }.let { if (it < 0) favourites.size else it } }
+    val animateRows = homeDrag?.active == true && !RewindTheme.current.reducedMotion
+
     val currentOnLongPressEmpty by rememberUpdatedState(onLongPressEmpty)
     Box(
         modifier.fillMaxSize().onGloballyPositioned { rootTop = it.positionInWindow().y }
@@ -175,12 +220,19 @@ fun ListPage(
                 Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {
                     listBounds[0] = it.positionInWindow().y
                     listBounds[1] = listBounds[0] + it.size.height
+                    listTop = it.boundsInRoot().top
                 },
                 state = listState,
             ) {
-                itemsIndexed(favourites, key = { _, it -> it.key.rowTag() }) { index, app ->
-                    FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions, index, favourites.size, reorderState, moveRow, rowIcons)
+                favourites.forEachIndexed { index, app ->
+                    if (markerAt == index) item(key = DROP_MARKER_KEY) { DropMarker() }
+                    item(key = app.key.rowTag()) {
+                        Box(if (animateRows) Modifier.animateItem() else Modifier) {
+                            FavouriteRow(app, previews[NotificationPreviews.key(app.key.packageName, app.key.userSerial)], swipeDirs, leftHanded, onLaunch, onSwipeAction, onOpenPreview, onDismissPreview, onRowOptions, index, favourites.size, reorderState, moveRow, rowIcons)
+                        }
+                    }
                 }
+                if (markerAt != null && markerAt >= favourites.size) item(key = DROP_MARKER_KEY) { DropMarker() }
             }
         }
         pinned?.let { section ->
@@ -234,6 +286,17 @@ fun ListPage(
                 )
             }
         }
+    }
+}
+
+private const val DROP_MARKER_KEY = "drop-marker"
+
+/** Where a dragged app would land in the favourites: a gap the height of a short row with an accent line. */
+@Composable
+private fun DropMarker() {
+    val accent = RewindTheme.current.tokens.accent
+    Box(Modifier.fillMaxWidth().height(24.dp).testTag("list-drop-marker"), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(2.dp).background(accent))
     }
 }
 

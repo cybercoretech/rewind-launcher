@@ -1,5 +1,17 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.model.DragSource
+import net.cybercoretech.rewind.model.DropTarget
+import net.cybercoretech.rewind.model.FavouriteRefusal
+import net.cybercoretech.rewind.model.dropItem
+import net.cybercoretech.rewind.model.dragged
+import net.cybercoretech.rewind.model.favouriteRefusal
+import net.cybercoretech.rewind.model.firstFreeTarget
+import net.cybercoretech.rewind.model.moveItem
+import net.cybercoretech.rewind.model.makeFolder
+import net.cybercoretech.rewind.model.AppItem
+import net.cybercoretech.rewind.pages.drag.DropRefusal
+import net.cybercoretech.rewind.pages.drag.Hover
 import net.cybercoretech.rewind.pages.LocalHomeScale
 import net.cybercoretech.rewind.pages.HomeScale
 import net.cybercoretech.rewind.settings.AdvancedOptionsSheet
@@ -308,6 +320,56 @@ private fun HomeContent(
     // Layout lock backstop: an edit from a sheet that was already open when the lock went on is dropped here.
     val lockedNow by rememberUpdatedState(config.layoutLocked)
     fun edit(op: (RewindConfig) -> RewindConfig) { if (!lockedNow) actions.apply(op) }
+    val alreadyFavourite = stringResource(R.string.drop_already_favourite)
+    val movedMessage = stringResource(R.string.drop_moved)
+    /** A move across pages or out of a folder: one change, with an Undo that restores the layout before it. */
+    fun moveWithUndo(source: DragSource, target: DropTarget) {
+        if (lockedNow) return
+        val before = config
+        if (before.dropItem(source, target) == null) return
+        actions.apply { it.dropItem(source, target) ?: it }
+        scope.launch {
+            val result = snackbar.showSnackbar(movedMessage, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) actions.apply { before }
+        }
+    }
+    fun refusalMessage(reason: DropRefusal) = when (reason) {
+        DropRefusal.FULL -> say(favouritesFull)
+        DropRefusal.DUPLICATE -> say(alreadyFavourite)
+        DropRefusal.NOT_HERE -> Unit
+    }
+    fun onDrop(source: DragSource, hover: Hover?) {
+        when (hover) {
+            is Hover.Accept -> {
+                val t = hover.target
+                // A tile moved within its own page keeps the plain edits (and no snackbar), as before.
+                if (source is DragSource.Grid && t.pageId == source.pageId) when (t) {
+                    is DropTarget.GridCell -> edit { it.moveItem(t.pageId, source.itemId, t.cell) }
+                    is DropTarget.GridMerge -> edit { it.makeFolder(t.pageId, source.itemId, t.targetItemId) }
+                    is DropTarget.ListFavourite -> moveWithUndo(source, t)
+                } else moveWithUndo(source, t)
+            }
+            is Hover.Refuse -> refusalMessage(hover.reason)
+            null -> Unit
+        }
+    }
+    fun moveToPage(source: DragSource, pageId: String) {
+        val target = config.firstFreeTarget(pageId, source)
+        if (target != null) return moveWithUndo(source, target)
+        val key = (config.dragged(source) as? AppItem)?.key
+        when (config.pages.firstOrNull { it.id == pageId }?.content) {
+            is ListContent -> when (key?.let { config.favouriteRefusal(pageId, it) }) {
+                FavouriteRefusal.FULL -> say(favouritesFull)
+                FavouriteRefusal.DUPLICATE -> say(alreadyFavourite)
+                null -> Unit
+            }
+            is GridContent -> say(pageFull)
+            else -> Unit
+        }
+    }
+    val otherPagesOf: (String) -> List<Pair<String, Int>> = { id ->
+        config.pages.mapIndexedNotNull { i, p -> if (p.id != id && p.content !is ModulesContent) p.id to i + 1 else null }
+    }
     val unlockedMessage = stringResource(R.string.layout_unlocked)
     fun unlock() {
         actions.apply { it.copy(layoutLocked = false) }
@@ -343,6 +405,7 @@ private fun HomeContent(
             pagingEnabled = !overlayOpen,
             onMoveDock = { from, to -> edit { it.moveInDock(from, to) } },
             onDockOptions = { dockMenu = it },
+            onDrop = ::onDrop,
             // The see-through drawer shows the wallpaper, not the pages: hidden (and silent to TalkBack) while it
             // is fully open, kept composed so pager and widget state survive, shown again as it starts to close.
             modifier = if (drawerShown.currentState && drawerShown.targetState) {
@@ -373,6 +436,15 @@ private fun HomeContent(
                     active = page.id == config.pages.getOrNull(realPage)?.id,
                     icons = icons,
                     showIcons = config.listIcons,
+                    pageId = page.id,
+                    refusal = { k ->
+                        when (config.favouriteRefusal(page.id, k)) {
+                            FavouriteRefusal.FULL -> DropRefusal.FULL
+                            FavouriteRefusal.DUPLICATE -> DropRefusal.DUPLICATE
+                            null -> null
+                        }
+                    },
+                    draggedKey = { (config.dragged(it) as? AppItem)?.key },
                 )
                 is GridContent -> GridPage(
                     content = content,
@@ -387,6 +459,7 @@ private fun HomeContent(
                             is GridEditEvent.ChangeIcon -> changeIconFor = event.key
                             is GridEditEvent.ChangeFolderIcon -> folderIconFor = page.id to event.folderId
                             GridEditEvent.LongPressEmpty -> sheetPageId = page.id
+                            is GridEditEvent.MoveToPage -> moveToPage(event.source, event.pageId)
                             else -> event.toOp(page.id)?.let(::edit)
                         }
                     },
@@ -404,6 +477,9 @@ private fun HomeContent(
                     onFolderAddOpenChange = { open -> folderAddPageId = if (open) page.id else null },
                     onOverlayChange = { pageOverlay(page.id, it) },
                     snackbarHost = remember(page.id) { SnackbarHostState() },
+                    pageId = page.id,
+                    draggedItem = { config.dragged(it) },
+                    otherPages = otherPagesOf(page.id),
                 )
                 ModulesContent -> ModulesPage(
                     modules = config.modules,
@@ -419,6 +495,7 @@ private fun HomeContent(
                     showLabels = config.showGridLabels,
                     locked = config.layoutLocked,
                     onUnlock = ::unlock,
+                    pageId = page.id,
                 )
             }
         }

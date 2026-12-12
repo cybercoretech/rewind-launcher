@@ -48,6 +48,27 @@ internal fun GridContent.resolveDrop(
     return if (cell != dragged.cell && fits(cell, ignoring = dragId)) DropResult.Move(cell) else DropResult.SnapBack(cell)
 }
 
+/**
+ * Where an item that is not on this page lands: [w] x [h] half-cells, merging into the item under [finger] when
+ * [isApp] (a folder snaps back there), else the snapped cell if [fits] says it is free, else a snap back. Items for
+ * which [drawn] is false are never merge targets but stay obstacles.
+ */
+internal fun GridContent.resolveForeignDrop(
+    w: Int,
+    h: Int,
+    isApp: Boolean,
+    finger: Offset,
+    pageSize: IntSize,
+    drawn: (GridItem) -> Boolean = { true },
+): DropResult {
+    val subW = pageSize.width.toFloat() / (columns * 2)
+    val subH = pageSize.height.toFloat() / (rows * 2)
+    val under = items.firstOrNull { it.cell.rect(subW, subH).contains(finger) }
+    if (under != null) return if (isApp && drawn(under)) DropResult.MakeFolder(under.id) else DropResult.SnapBack(under.cell)
+    val cell = DropGeometry.cellAt(finger, pageSize, columns, rows, w, h)
+    return if (fits(cell, ignoring = null)) DropResult.Move(cell) else DropResult.SnapBack(cell)
+}
+
 /** [this] grown around its centre to at least [minW] x [minH] px: the area Compose gives a tile for taps. */
 internal fun androidx.compose.ui.geometry.Rect.atLeast(minW: Float, minH: Float): androidx.compose.ui.geometry.Rect {
     val dx = ((minW - width) / 2f).coerceAtLeast(0f)

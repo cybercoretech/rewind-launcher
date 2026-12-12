@@ -5,6 +5,16 @@
 package net.cybercoretech.rewind.pages.grid
 
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.findRootCoordinates
+import net.cybercoretech.rewind.model.Cell
+import net.cybercoretech.rewind.model.DragSource
+import net.cybercoretech.rewind.model.DropTarget
+import net.cybercoretech.rewind.pages.drag.DropRefusal
+import net.cybercoretech.rewind.pages.drag.Hover
+import net.cybercoretech.rewind.pages.drag.LocalHomeDrag
+import net.cybercoretech.rewind.pages.grid.edit.resolveForeignDrop
 import android.graphics.Rect
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -133,14 +143,30 @@ fun GridPage(
     /** Advanced options → Layout lock: nothing moves or changes; menus offer only App info / Open and [onUnlock]. */
     locked: Boolean = false,
     onUnlock: () -> Unit = {},
+    /** This page's id: names it as a drag source and drop target inside the home screen's drag ([LocalHomeDrag]). */
+    pageId: String = "",
+    /** The item a drag from anywhere carries (its size, app or folder); null when it no longer exists. */
+    draggedItem: (DragSource) -> GridItem? = { null },
+    /** The other pages items can be moved to with TalkBack ([GridEditEvent.MoveToPage]): (page id, 1-based number). */
+    otherPages: List<Pair<String, Int>> = emptyList(),
 ) {
+    val moveToPageLabel = stringResource(R.string.grid_move_to_page)
+    val homeDrag = LocalHomeDrag.current
     val homeScale = net.cybercoretech.rewind.pages.LocalHomeScale.current
     var openFolderId by rememberSaveable { mutableStateOf<String?>(null) }
     val openFolder = content.items.filterIsInstance<FolderItem>().firstOrNull { it.id == openFolderId }
     // A folder that left the content must not pop open again if its id comes back.
     LaunchedEffect(openFolder == null) { if (openFolder == null) openFolderId = null }
+    // An app being dragged out of the open folder: the sheet stays (hidden) until the drag ends, even if the
+    // pager flips away, because its tile's gesture feeds the drag; it closes once the drag is over.
+    val draggingOut = (homeDrag?.source as? DragSource.Folder)?.let { it.pageId == pageId && it.folderId == openFolderId } == true
+    var wasDraggingOut by remember { mutableStateOf(false) }
+    LaunchedEffect(draggingOut) {
+        if (draggingOut) wasDraggingOut = true
+        else if (wasDraggingOut) { wasDraggingOut = false; openFolderId = null }
+    }
     // Leaving the page closes the folder.
-    LaunchedEffect(active) { if (!active) openFolderId = null }
+    LaunchedEffect(active, draggingOut) { if (!active && !draggingOut) openFolderId = null }
     // Any change of the signal (Home pressed) closes it; the first value is just the starting point.
     var renameInFolderKey by remember { mutableStateOf<AppKey?>(null) }
     var seenSignal by remember { mutableIntStateOf(closeFolderSignal) }
@@ -192,6 +218,44 @@ fun GridPage(
         val currentRects by rememberUpdatedState(rects.map { (id, r) -> id to r.atLeast(minTouchPx, minTouchPx) })
         // A placeholder (app of a paused profile) draws nothing, so it cannot be held or dragged.
         fun drawn(item: GridItem) = item is FolderItem || (item is AppItem && item.key in apps)
+        // Inside the home screen's drag, positions travel in window coordinates; this page's box converts them.
+        var pageCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        fun toRoot(local: Offset): Offset = pageCoords?.takeIf { it.isAttached }?.localToRoot(local) ?: local
+        fun toLocal(root: Offset): Offset = pageCoords?.takeIf { it.isAttached }?.let { c -> c.localPositionOf(c.findRootCoordinates(), root) } ?: root
+        /** What letting go of [source] at [local] does on this page, as the grid's own drop result. */
+        fun resolve(source: DragSource, local: Offset): DropResult? {
+            if (local.x < 0f || local.y < 0f || local.x >= pageSize.width || local.y >= pageSize.height) return null
+            if (source is DragSource.Grid && source.pageId == pageId) return content.resolveDrop(source.itemId, local, pageSize, ::drawn)
+            val item = draggedItem(source) ?: return null
+            val r = content.resolveForeignDrop(item.cell.w, item.cell.h, item is AppItem, local, pageSize, ::drawn)
+            // A folder app dropped back on its own folder goes nowhere.
+            return if (source is DragSource.Folder && source.pageId == pageId && r is DropResult.MakeFolder && r.targetId == source.folderId) {
+                DropResult.SnapBack(content.items.first { it.id == source.folderId }.cell)
+            } else r
+        }
+        val resolveNow by rememberUpdatedState(::resolve)
+        val toLocalNow by rememberUpdatedState(::toLocal)
+        if (homeDrag != null) {
+            DisposableEffect(homeDrag, active, pageId) {
+                if (active) {
+                    homeDrag.register(pageId) { root, source ->
+                        when (val r = resolveNow(source, toLocalNow(root))) {
+                            is DropResult.Move -> Hover.Accept(DropTarget.GridCell(pageId, r.cell))
+                            is DropResult.MakeFolder -> Hover.Accept(DropTarget.GridMerge(pageId, r.targetId))
+                            is DropResult.SnapBack -> Hover.Refuse(DropRefusal.NOT_HERE)
+                            null -> null
+                        }
+                    }
+                }
+                onDispose { if (active) homeDrag.unregister(pageId) }
+            }
+        }
+        fun ghostFor(item: GridItem): @Composable (Dp) -> Unit = { size ->
+            when (item) {
+                is AppItem -> AppImage(item.key, size, icons)
+                is FolderItem -> FolderFace(item.apps.mapNotNull { apps[it] }.inFolderOrder(item.options.sortAz), size, icons, item.options)
+            }
+        }
         val callbacks = rememberUpdatedState(
             EditCallbacks(
                 hit = { at ->
@@ -200,9 +264,17 @@ fun GridPage(
                         .minByOrNull { (it.cell.rect(subW, subH).center - at).getDistance() }?.id
                 },
                 onHold = { heldId = it },
-                onDragStart = { id, at -> heldId = null; if (!locked) { dragId = id; pointer = at } },
-                onDragMove = { pointer = it },
+                onDragStart = { id, at ->
+                    heldId = null
+                    if (!locked) {
+                        val item = content.items.firstOrNull { it.id == id }
+                        if (homeDrag != null && item != null) homeDrag.start(DragSource.Grid(pageId, id), toRoot(at), ghostFor(item))
+                        else { dragId = id; pointer = at }
+                    }
+                },
+                onDragMove = { if (homeDrag?.active == true) homeDrag.move(toRoot(it)) else pointer = it },
                 onDragEnd = { at ->
+                    if (homeDrag?.active == true) { homeDrag.end(); return@EditCallbacks }
                     val id = dragId
                     dragId = null
                     when (val result = id?.let { content.resolveDrop(it, at, pageSize, ::drawn) }) {
@@ -212,13 +284,13 @@ fun GridPage(
                     }
                 },
                 onHoldRelease = { heldId = null; menuItemId = it },
-                onCancel = { heldId = null; dragId = null },
+                onCancel = { heldId = null; dragId = null; if (homeDrag?.active == true) homeDrag.cancel() },
             ),
         )
         Box(
             Modifier.fillMaxSize().testTag("page-grid")
                 // Blur the grid behind an open folder (Android 12+, when the folder look asks for it).
-                .then(if (openFolder != null && folderBlurOn()) Modifier.blur(16.dp).semantics { gridBlurred = true } else Modifier)
+                .then(if (openFolder != null && folderBlurOn() && !draggingOut) Modifier.blur(16.dp).semantics { gridBlurred = true } else Modifier)
                 .pointerInput(Unit) {
                     detectTapGestures(onLongPress = { at ->
                         if (currentRects.none { (_, r) -> r.contains(at) }) {
@@ -226,6 +298,7 @@ fun GridPage(
                         }
                     })
                 }
+                .onGloballyPositioned { pageCoords = it }
                 .editGestures(callbacks),
         ) {
             content.items.forEach { item ->
@@ -243,11 +316,16 @@ fun GridPage(
                     val tile = Modifier
                         .offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
                         .size(w, h)
-                        .alpha(if (item.id == dragId || item.id == heldId) 0.4f else 1f)
+                        .alpha(if (item.id == dragId || item.id == heldId || homeDrag?.source == DragSource.Grid(pageId, item.id)) 0.4f else 1f)
                         .semantics {
                             // Picked up (held or dragged) reads as selected to accessibility and to tests.
                             selected = item.id == dragId || item.id == heldId
-                            customActions = listOfNotNull(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true }, coverOpen)
+                            customActions = listOfNotNull(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true }, coverOpen) +
+                                if (locked) emptyList() else otherPages.map { (id, n) ->
+                                    CustomAccessibilityAction(moveToPageLabel.format(n)) {
+                                        currentOnEditEvent(GridEditEvent.MoveToPage(DragSource.Grid(pageId, item.id), id)); true
+                                    }
+                                }
                         }
                     val iconSize = gridIconSize(w, h, homeScale.icon)
                     when (item) {
@@ -276,6 +354,21 @@ fun GridPage(
                         }
                     }
                 }
+            }
+            // Inside the home drag: the outline for what a drop on this page would do (the ghost is drawn by PageHost).
+            val homeSource = homeDrag?.source
+            if (homeSource != null && homeDrag.hoverPageId == pageId) {
+                val local = toLocal(homeDrag.pointer)
+                val own = (homeSource as? DragSource.Grid)?.takeIf { it.pageId == pageId }?.let { s -> content.items.firstOrNull { it.id == s.itemId }?.cell }
+                DragLayer(
+                    pointer = local,
+                    result = resolve(homeSource, local),
+                    subW = subW, subH = subH,
+                    targetRect = { id -> rects.firstOrNull { it.first == id }?.second },
+                    ghost = {},
+                    ownCell = own ?: Cell(-1, -1),
+                    showGhost = false,
+                )
             }
             val dragged = content.items.firstOrNull { it.id == dragId }
             if (dragged != null) {
@@ -327,6 +420,13 @@ fun GridPage(
                 onAppLongPress = { folderMenuKey = it },
                 onMove = { k, t -> if (!locked) move(k, t) },
                 onRemove = { k -> if (!locked) removeOut(k) },
+                onDragOut = { key, at ->
+                    val d = homeDrag
+                    if (d == null || locked) false
+                    else { d.start(DragSource.Folder(pageId, folder.id, key), at) { size -> AppImage(key, size, icons) }; true }
+                },
+                otherPages = if (locked) emptyList() else otherPages,
+                onMoveToPage = { key, id -> currentOnEditEvent(GridEditEvent.MoveToPage(DragSource.Folder(pageId, folder.id, key), id)) },
             )
             folderMenuKey?.let { key ->
                 ItemMenu(
