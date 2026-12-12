@@ -90,6 +90,13 @@ Hold an empty spot on a Grid page for **This page**:
 
 Hold an app for **Rename** (that tile only; **Reset name** puts the app's own name back), **Change icon**, **App info** or **Remove**. Hold a folder for **Rename**, **Change icon** (one of Rewind's glyphs or an icon-pack icon, drawn in the folder's shape and colour instead of its previews; **Reset icon** brings the previews back), **Folder options** or **Remove folder**. In an open folder, hold an app and drag it to rearrange; hold and let go for **Move left**, **Move right**, **Remove from folder**, **Rename** (inside this folder only) or **Change icon**. TalkBack offers the same moves as actions and reads the name you gave.
 
+### 🫳 Moving between pages
+
+- 📤 **Out of a folder:** in an open folder, hold an app and drag it past the panel's edge (or to a side of the screen). The folder fades away and the app follows your finger: let go on the page to put it where you let go. A folder left with one app turns back into that app.
+- ↔️ **To another page:** while dragging any Grid app, folder or folder app, hold it at the left or right edge for a moment and the next page slides in. Keep holding to go further; with infinite scrolling on it wraps round.
+- ⭐ **Onto a list page:** a line shows where it will go in your favourites. If the favourites are full it goes back with "Favourites are full"; an app that's already there says "Already a favourite". The Modules page doesn't take drops.
+- ↩️ Every move between pages or out of a folder shows **Moved** with **Undo**. TalkBack offers **Move to page N** on Grid apps, folders and folder apps. Nothing moves while the layout is locked.
+
 ### 🎨 Folder looks
 
 **Settings → Folders** dresses every folder, with a live preview on top:

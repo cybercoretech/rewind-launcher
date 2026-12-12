@@ -207,3 +207,16 @@ Each item: `[S25]`. Settings → Backup & restore.
 - [ ] A cover folder with an icon shows the icon, and a tap still opens its first app.
 - [ ] Reset icon brings the previews back. Names and icons survive a restart and a backup round trip.
 - [ ] TalkBack reads the name you gave a tile.
+
+## Drag between pages
+
+S25 (RFGL93GWEPV), checked 2026-12-11 by adb script, each move undone and the config compared with a backup (`docs/screenshots/drag/`):
+
+- [x] Hold an app in a popup folder and drag it past the panel: the folder fades, the app follows the finger, memory stays flat while held.
+- [x] Drop it on an empty cell: it lands there, **Moved / Undo** shows, and Undo restores the layout exactly.
+- [x] Hold at the right edge: the next page slides in; drop there works and undoes.
+- [x] With infinite scrolling, two edge holds wrap round to the list page; the drop line shows between two favourites and the app goes in there; Undo restores.
+- [ ] By hand: the feel of the hold-then-flip timing (owner).
+- [ ] Full-screen folder: dragging to a side edge leaves the folder and flips.
+- [ ] Favourites full: the drop snaps back with "Favourites are full".
+- [ ] TalkBack: **Move to page N** on a folder app moves it and offers Undo.

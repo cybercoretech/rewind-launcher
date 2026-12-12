@@ -5,6 +5,12 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### 🫳 Moving between pages
+- Drag an app out of an open folder (popup or full screen) and drop it on the page, where you let go.
+- Hold a dragged item at the screen's left or right edge to flip pages, and drop it on any Grid page; wrapping pagers wrap.
+- Drop an app on a list page to add it to the favourites at the line shown; a full list or an app that's already there snaps back with a message.
+- Each move between pages or out of a folder offers Undo; TalkBack gets **Move to page N**.
+
 ## 0.1.0 — 2026-12-06
 
 The first stable release of Rewind. This release keeps the beta.2 feature set
