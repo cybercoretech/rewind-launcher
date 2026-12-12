@@ -1,5 +1,14 @@
 package net.cybercoretech.rewind.pages.modules
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import net.cybercoretech.rewind.pages.widgets.rememberWidgetStripBounds
+import net.cybercoretech.rewind.model.stripRoom
+import net.cybercoretech.rewind.pages.widgets.rememberWidgetStripState
+import net.cybercoretech.rewind.pages.widgets.WidgetStripMenus
+import net.cybercoretech.rewind.pages.widgets.WidgetStrip
+import net.cybercoretech.rewind.pages.widgets.WidgetEvent
+import net.cybercoretech.rewind.model.StripWidget
+import androidx.compose.foundation.layout.BoxWithConstraints
 import android.graphics.Rect
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -98,6 +107,13 @@ fun ModulesPage(
     onUnlock: () -> Unit = {},
     /** This page's id inside the home screen's drag: it never takes a drop. */
     pageId: String = "",
+    /** This page's widget strip, above the modules. */
+    widgets: List<StripWidget> = emptyList(),
+    /** The configured grid rows: a strip widget's height is in half-cells of the page height / (rows * 2). */
+    gridRows: Int = 6,
+    /** False while the page is out of sight: its widgets get no updates. */
+    active: Boolean = true,
+    onWidgetEvent: (WidgetEvent) -> Unit = {},
 ) {
     val homeDrag = net.cybercoretech.rewind.pages.drag.LocalHomeDrag.current
     if (homeDrag != null) {
@@ -111,16 +127,23 @@ fun ModulesPage(
         }
     }
     val state = rememberModulesOverlayState()
-    LaunchedEffect(state.isOpen) { onOverlayChange(state.isOpen) }
-    val root = modifier.fillMaxSize().testTag("modules-page")
-        .pointerInput(Unit) { detectTapGestures(onLongPress = { onLongPressEmpty() }) }
+    val stripState = rememberWidgetStripState()
+    LaunchedEffect(state.isOpen, stripState.open) { onOverlayChange(state.isOpen || stripState.open) }
+    val stripBounds = rememberWidgetStripBounds()
+    val root = modifier.fillMaxSize().testTag("modules-page").onGloballyPositioned { stripBounds.root = it }
+        // The widget strip has its own menu: a hold there is not a hold on the page.
+        .pointerInput(Unit) { detectTapGestures(onLongPress = { if (!stripBounds.contains(it)) onLongPressEmpty() }) }
+    BoxWithConstraints(root) {
+    val stripHalfCell = maxHeight / (gridRows * 2)
+    Column(Modifier.fillMaxSize()) {
+    WidgetStrip(pageId, widgets, stripHalfCell, visible = active, state = stripState, onEvent = onWidgetEvent, maxHeight = stripHalfCell * stripRoom(gridRows),
+        modifier = Modifier.onGloballyPositioned { stripBounds.strip = it })
     if (!modules.setUp) {
-        Box(root) { FirstRun(onChoose = { auto -> onEdit(ModulesEdit.SetUp(auto, visible)) }, Modifier) }
-        return
-    }
+        Box(Modifier.weight(1f).fillMaxWidth()) { FirstRun(onChoose = { auto -> onEdit(ModulesEdit.SetUp(auto, visible)) }, Modifier) }
+    } else {
     val current = modules.selectedOrFirst(selected)
     val category = modules.categories.firstOrNull { it.id == current }
-    Row(root) {
+    Row(Modifier.weight(1f).fillMaxWidth()) {
         val unlock = if (locked) onUnlock else null
         ModuleTabs(modules, current, state, onEdit, onSelect, Modifier.fillMaxWidth(LEFT_SHARE).fillMaxHeight(), unlock)
         Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -134,6 +157,10 @@ fun ModulesPage(
                 ModuleApps(modules, category, visible, icons, onLaunch, onChangeIcon, showLabels, state, onEdit, unlock)
             }
         }
+    }
+    }
+    }
+    WidgetStripMenus(pageId, widgets, gridRows, locked, stripState, onWidgetEvent, onUnlock)
     }
     ModulesOverlays(state = state, visible = visible, modules = modules, icons = icons, onEdit = onEdit)
 }

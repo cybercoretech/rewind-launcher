@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -86,6 +87,13 @@ import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
 import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.ListContent
+import net.cybercoretech.rewind.model.StripWidget
+import net.cybercoretech.rewind.model.stripRoom
+import net.cybercoretech.rewind.pages.widgets.WidgetEvent
+import net.cybercoretech.rewind.pages.widgets.WidgetStrip
+import net.cybercoretech.rewind.pages.widgets.WidgetStripMenus
+import net.cybercoretech.rewind.pages.widgets.rememberWidgetStripBounds
+import net.cybercoretech.rewind.pages.widgets.rememberWidgetStripState
 import net.cybercoretech.rewind.search.AlphabetIndex
 import net.cybercoretech.rewind.theme.ui.RewindTheme
 import net.cybercoretech.rewind.theme.ui.scrollerStyle
@@ -142,6 +150,14 @@ fun ListPage(
     showIcons: Boolean = false,
     /** This page's id as a drop target inside the home screen's drag ([LocalHomeDrag]). */
     pageId: String = "",
+    /** This page's widget strip, under the header. */
+    widgets: List<StripWidget> = emptyList(),
+    /** The configured grid rows: a strip widget's height is in half-cells of the page height / (rows * 2). */
+    gridRows: Int = 6,
+    /** Advanced options → Layout lock: the strip's menus offer only [onUnlock]. */
+    locked: Boolean = false,
+    onUnlock: () -> Unit = {},
+    onWidgetEvent: (WidgetEvent) -> Unit = {},
     /** Why [AppKey] can't join these favourites (full, already there), or null when it can. */
     refusal: (AppKey) -> DropRefusal? = { null },
     /** The app a drag carries, or null when it carries a folder (which can't join a list). */
@@ -172,7 +188,8 @@ fun ListPage(
     var pinned by remember { mutableStateOf<Section?>(null) }
     BackHandler(enabled = pinned != null) { pinned = null }
     val currentOnOverlayChange by rememberUpdatedState(onOverlayChange)
-    val pinnedOpen = pinned != null
+    val stripState = rememberWidgetStripState()
+    val pinnedOpen = pinned != null || stripState.open
     DisposableEffect(pinnedOpen) {
         currentOnOverlayChange(pinnedOpen)
         onDispose { currentOnOverlayChange(false) }
@@ -212,13 +229,18 @@ fun ListPage(
     val animateRows = homeDrag?.active == true && !RewindTheme.current.reducedMotion
 
     val currentOnLongPressEmpty by rememberUpdatedState(onLongPressEmpty)
-    Box(
-        modifier.fillMaxSize().onGloballyPositioned { rootTop = it.positionInWindow().y }
-            // Rows and the scroller consume their presses first, so only empty space reaches this.
-            .pointerInput(Unit) { detectTapGestures(onLongPress = { currentOnLongPressEmpty() }) },
+    val stripBounds = rememberWidgetStripBounds()
+    BoxWithConstraints(
+        modifier.fillMaxSize().onGloballyPositioned { rootTop = it.positionInWindow().y; stripBounds.root = it }
+            // Rows and the scroller consume their presses first, so only empty space reaches this; the widget strip
+            // has its own menu, so a hold there is skipped.
+            .pointerInput(Unit) { detectTapGestures(onLongPress = { if (!stripBounds.contains(it)) currentOnLongPressEmpty() }) },
     ) {
+        val stripHalfCell = maxHeight / (gridRows * 2)
         Column(Modifier.fillMaxSize()) {
             ListHeader(clock, is24Hour = is24Hour, active = active)
+            WidgetStrip(pageId, widgets, stripHalfCell, visible = active, state = stripState, onEvent = onWidgetEvent, maxHeight = stripHalfCell * stripRoom(gridRows),
+                modifier = Modifier.onGloballyPositioned { stripBounds.strip = it })
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {
                     listBounds[0] = it.positionInWindow().y
@@ -272,7 +294,9 @@ fun ListPage(
                     if (hit != null) onLaunch(hit.key, hit.value)
                     else if (section != null && section.apps.size > POPUP_MAX_APPS) pinned = section
                 },
-                modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd),
+                // Centred in the space under the widget strip, so the letters never cover (or take touches from) a widget.
+                modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd)
+                    .padding(top = stripHalfCell * minOf(widgets.sumOf { it.height }, stripRoom(gridRows))),
                 leftHanded = leftHanded,
                 style = RewindTheme.current.scrollerStyle(),
             )
@@ -289,6 +313,7 @@ fun ListPage(
                 )
             }
         }
+        WidgetStripMenus(pageId, widgets, gridRows, locked, stripState, onWidgetEvent, onUnlock)
     }
 }
 

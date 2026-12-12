@@ -71,6 +71,12 @@ import net.cybercoretech.rewind.model.withAppsPlaced
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.pages.AppIcon
 import net.cybercoretech.rewind.model.GridItem
+import net.cybercoretech.rewind.model.WidgetItem
+import net.cybercoretech.rewind.model.fits
+import net.cybercoretech.rewind.pages.widgets.WidgetEvent
+import net.cybercoretech.rewind.pages.widgets.WidgetFrame
+import net.cybercoretech.rewind.pages.widgets.WidgetGhost
+import net.cybercoretech.rewind.pages.widgets.WidgetResizeSheet
 import net.cybercoretech.rewind.model.firstFreeCell
 import net.cybercoretech.rewind.pages.AppImage
 import net.cybercoretech.rewind.pages.IconLoader
@@ -151,7 +157,12 @@ fun GridPage(
     draggedItem: (DragSource) -> GridItem? = { null },
     /** The other pages items can be moved to with TalkBack ([GridEditEvent.MoveToPage]): (page id, 1-based number). */
     otherPages: List<Pair<String, Int>> = emptyList(),
+    /** What the person did to a widget on this page (set up again, remove, resize). */
+    onWidgetEvent: (WidgetEvent) -> Unit = {},
 ) {
+    val currentOnWidgetEvent by rememberUpdatedState(onWidgetEvent)
+    val widgetEditLabel = stringResource(R.string.widget_edit)
+    var resizeWidgetId by remember { mutableStateOf<String?>(null) }
     val moveToPageLabel = stringResource(R.string.grid_move_to_page)
     val homeDrag = LocalHomeDrag.current
     val homeScale = net.cybercoretech.rewind.pages.LocalHomeScale.current
@@ -199,7 +210,9 @@ fun GridPage(
     // An item removed from outside (e.g. its app was uninstalled) takes its menu with it.
     LaunchedEffect(menuItem == null) { if (menuItem == null) menuItemId = null }
     LaunchedEffect(openFolder == null) { if (openFolder == null) folderMenuKey = null }
-    val overlayOpen = openFolder != null || menuItem != null || pickerOpen || folderAddOpen || renameFolderId != null
+    val resizeWidget = content.items.firstOrNull { it.id == resizeWidgetId } as? WidgetItem
+    LaunchedEffect(resizeWidget == null) { if (resizeWidget == null) resizeWidgetId = null }
+    val overlayOpen = openFolder != null || menuItem != null || pickerOpen || folderAddOpen || renameFolderId != null || resizeWidget != null
     val currentOnOverlayChange by rememberUpdatedState(onOverlayChange)
     DisposableEffect(overlayOpen) {
         currentOnOverlayChange(overlayOpen)
@@ -219,7 +232,7 @@ fun GridPage(
         // What counts as "on an item" for long-press: the drawn tile widened to Compose's minimum tap target.
         val currentRects by rememberUpdatedState(rects.map { (id, r) -> id to r.atLeast(minTouchPx, minTouchPx) })
         // A placeholder (app of a paused profile) draws nothing, so it cannot be held or dragged.
-        fun drawn(item: GridItem) = item is FolderItem || (item is AppItem && item.key in apps)
+        fun drawn(item: GridItem) = item is FolderItem || item is WidgetItem || (item is AppItem && item.key in apps)
         // Inside the home screen's drag, positions travel in window coordinates; this page's box converts them.
         var pageCoords by remember { mutableStateOf<LayoutCoordinates?>(null) }
         fun toRoot(local: Offset): Offset = pageCoords?.takeIf { it.isAttached }?.localToRoot(local) ?: local
@@ -257,6 +270,7 @@ fun GridPage(
             when (item) {
                 is AppItem -> AppImage(item.key, size, icons)
                 is FolderItem -> FolderFace(item.apps.mapNotNull { apps[it] }.inFolderOrder(item.options.sortAz), size, icons, item.options)
+                is WidgetItem -> WidgetGhost(size)
             }
         }
         val callbacks = rememberUpdatedState(
@@ -271,7 +285,8 @@ fun GridPage(
                     heldId = null
                     if (!locked) {
                         val item = content.items.firstOrNull { it.id == id }
-                        if (homeDrag != null && item != null) homeDrag.start(DragSource.Grid(pageId, id), toRoot(at), ghostFor(item))
+                        // Widgets move only within their page, so they never join the home screen's drag.
+                        if (homeDrag != null && item != null && item !is WidgetItem) homeDrag.start(DragSource.Grid(pageId, id), toRoot(at), ghostFor(item))
                         else { dragId = id; pointer = at }
                     }
                 },
@@ -323,7 +338,8 @@ fun GridPage(
                         .semantics {
                             // Picked up (held or dragged) reads as selected to accessibility and to tests.
                             selected = item.id == dragId || item.id == heldId
-                            customActions = listOfNotNull(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true }, coverOpen) +
+                            customActions = if (item is WidgetItem) listOf(CustomAccessibilityAction(widgetEditLabel) { menuItemId = item.id; true })
+                            else listOfNotNull(CustomAccessibilityAction(editLabel) { menuItemId = item.id; true }, coverOpen) +
                                 if (locked) emptyList() else otherPages.map { (id, n) ->
                                     CustomAccessibilityAction(moveToPageLabel.format(n)) {
                                         currentOnEditEvent(GridEditEvent.MoveToPage(DragSource.Grid(pageId, item.id), id)); true
@@ -355,6 +371,12 @@ fun GridPage(
                                 onLaunchFirst = { onLaunch(it, null) },
                             )
                         }
+                        is WidgetItem -> WidgetFrame(
+                            ref = item.widget, visible = active,
+                            onSetUp = { currentOnWidgetEvent(WidgetEvent.SetUp(pageId, item.id)) },
+                            onRemove = { currentOnWidgetEvent(WidgetEvent.Remove(pageId, item.id)) },
+                            modifier = tile.testTag("widget-${item.id}"),
+                        )
                     }
                 }
             }
@@ -384,6 +406,7 @@ fun GridPage(
                         when (dragged) {
                             is AppItem -> AppImage(dragged.key, size, icons)
                             is FolderItem -> FolderFace(dragged.apps.mapNotNull { apps[it] }.inFolderOrder(dragged.options.sortAz), size, icons, dragged.options)
+                            is WidgetItem -> WidgetGhost(size)
                         }
                     },
                     ownCell = dragged.cell,
@@ -484,6 +507,17 @@ fun GridPage(
                 )
             }
         }
+        resizeWidget?.let { item ->
+            WidgetResizeSheet(
+                width = item.cell.w, height = item.cell.h,
+                allowed = { w, h -> w != null && w >= 2 && h >= 2 && content.fits(item.cell.copy(w = w, h = h), ignoring = item.id) },
+                onDone = { w, h ->
+                    resizeWidgetId = null
+                    if (w != null && (w != item.cell.w || h != item.cell.h)) currentOnWidgetEvent(WidgetEvent.ResizeGrid(pageId, item.id, w, h))
+                },
+                onDismiss = { resizeWidgetId = null },
+            )
+        }
         menuItem?.let { item ->
             val unlock = MenuAction(stringResource(R.string.menu_unlock_layout), "menu-unlock") {
                 menuItemId = null
@@ -505,6 +539,7 @@ fun GridPage(
                     },
                     unlock,
                 )
+                is WidgetItem -> listOf(unlock)
             } else when (item) {
                 is AppItem -> listOfNotNull(
                     MenuAction(stringResource(R.string.grid_menu_remove), "menu-remove") {
@@ -565,9 +600,19 @@ fun GridPage(
                         currentOnEditEvent(GridEditEvent.Remove(item.id))
                     },
                 )
+                is WidgetItem -> listOf(
+                    MenuAction(stringResource(R.string.widget_menu_resize), "menu-widget-resize") {
+                        menuItemId = null
+                        resizeWidgetId = item.id
+                    },
+                    MenuAction(stringResource(R.string.widget_remove), "menu-remove") {
+                        menuItemId = null
+                        currentOnWidgetEvent(WidgetEvent.Remove(pageId, item.id))
+                    },
+                )
             }
             ItemMenu(
-                title = when (item) { is AppItem -> item.label ?: apps[item.key]?.label ?: ""; is FolderItem -> item.title },
+                title = when (item) { is AppItem -> item.label ?: apps[item.key]?.label ?: ""; is FolderItem -> item.title; is WidgetItem -> stringResource(R.string.widget_menu_title) },
                 actions = actions,
                 onDismiss = { menuItemId = null },
             )

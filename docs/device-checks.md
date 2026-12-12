@@ -230,3 +230,19 @@ To check on the S25 (RFGL93GWEPV) by adb script, with the config backed up and r
 - [ ] More colours: a palette tap and **Use** colour every folder; a single folder's colour from Folder options shows on the "More colours" row when reopened.
 - [ ] By hand: dragging in the colour square and on the hue bar (owner).
 - [ ] TalkBack: the hue bar moves with volume or swipe gestures, and palette cells read their colour.
+
+## Widgets
+
+S25 (RFGL93GWEPV), checked 2026-12-11 by adb script, config backed up and restored byte for byte (`docs/screenshots/s25/widgets-strip.png`):
+
+- [x] List page: long-press the clock → **Add widget**; the picker lists real widgets grouped by app with sizes; the system prompt (Create, "Always allow" left off) and the clock's own style screen follow, then the widget shows in the strip under the clock.
+- [x] The letter scroller sits below the strip.
+- [x] A horizontal swipe over the widget changes page.
+- [x] Long-press → **Resize** one step taller: saved, and the widget re-lays out at the new size.
+- [x] **Remove**: gone from the config and its host id deleted (dumpsys appwidget shows 0 widgets for host 2048).
+- [ ] Grid and Modules pages on the phone; a full grid says "No room for that widget on this page".
+- [ ] Cancelling a widget's configure screen adds nothing and leaves no orphan id.
+- [ ] Change a page Grid ↔ List: its widgets come along.
+- [ ] Backup and restore: widgets show **Tap to set up again**, and a tap binds them again.
+- [ ] Uninstall a widget's app: **Widget unavailable** with Remove.
+- [ ] By hand: the feel of widgets on the home screen with a few real providers (owner).

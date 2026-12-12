@@ -38,6 +38,7 @@ All themes and icons are original styles inspired by an era. None copies a real 
 ✅ **Favourites icons** are done: each favourite on the List page shows its icon, without its frame, before its name (Settings → Layout → Favourites icons turns them off).
 ✅ **Rename and Change icon on Grid pages** is done: rename any app tile, rename or re-icon apps inside folders, and give a folder its own icon.
 ✅ **Advanced options** are done: lock the layout, resize icons and labels, hide apps, configure swipe gestures, and enable infinite page scrolling.
+✅ **Widgets, part 1** is done: Android widgets on every page type.
 
 1. 🧩 **Pixel glyph designer:** draw your own glyphs on a 16, 24 or 32 grid, starting from any of Rewind's, with live previews in every pack (first in Rewind Labs).
 2. 🧪 **Rewind Labs:** an opt-in corner for experiments, starting with the pixel glyph designer.
@@ -126,6 +127,22 @@ A single folder's **Folder options** offer the same shapes and **More colours**.
 - 🏷️ **Hide label.**
 
 <p align="center"><img src="docs/screenshots/folders/folder-options.png" width="480" alt="Per-folder options: plain, own look, cover, A–Z and a hidden label"></p>
+
+## 🧱 Widgets
+
+Long-press empty space on any page → **Add widget**. The picker lists your installed widgets under their app, each with its size in cells. Pick one and Android asks once for permission (and the widget may ask to be set up).
+
+- 🔲 **Grid pages:** the widget lands at its smallest size in the first free spot. Move it with the usual edit drag; long-press → **Resize** (width and height) or **Remove**. A page with no room says "No room for that widget on this page" before anything is asked.
+- 📜 **List and Modules pages:** widgets stack full width in a strip under the clock (List) or above the modules. Long-press → **Resize** (height), **Move up**, **Move down** or **Remove**. The letter scroller stays below the strip.
+- 🔁 **Change to Grid / List** keeps the page's widgets.
+- 💾 **Backups** carry your widgets; after a restore each shows **Tap to set up again**. A widget whose app is gone shows **Widget unavailable** with **Remove**.
+- 🔒 A locked layout offers only **Unlock layout** from a widget's menu. Widgets update only while the home screen is in view. No new permissions.
+
+<p align="center">
+  <img src="docs/screenshots/widgets/widgets-grid.png" width="200" alt="A widget and a restored widget on a Grid page">
+  <img src="docs/screenshots/widgets/widgets-list.png" width="200" alt="A widget strip under the clock on a List page">
+  <img src="docs/screenshots/widgets/widget-picker.png" width="200" alt="The widget picker grouped by app">
+</p>
 
 ## 📐 Layout
 

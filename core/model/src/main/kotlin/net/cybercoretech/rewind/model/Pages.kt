@@ -6,7 +6,15 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class Page(val id: String, val content: PageContent, val showDock: Boolean = true)
+data class Page(
+    val id: String,
+    val content: PageContent,
+    val showDock: Boolean = true,
+    /** The widget strip of a List or Modules page (Grid pages hold widgets as items); left out of the file while empty. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val widgets: List<StripWidget> = emptyList(),
+)
 
 @Serializable
 sealed interface PageContent
