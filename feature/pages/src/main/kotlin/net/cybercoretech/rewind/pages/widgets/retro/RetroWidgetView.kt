@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,6 +38,27 @@ internal fun ClockReading.spoken(): String =
 @Composable
 fun RetroWidgetView(kind: RetroWidget, visible: Boolean, modifier: Modifier = Modifier, interactive: Boolean = true) {
     val active = rememberActive(visible)
+    if (kind == RetroWidget.CASSETTE || kind == RetroWidget.PAGER) {
+        // These two own their taps and TalkBack nodes: buttons, arrows, and a body that opens the player or the message.
+        val host = LocalRetroHost.current
+        val context = LocalContext.current
+        val media = LocalRetroMedia.current ?: remember(context) { AndroidMediaAccess(context.applicationContext) }
+        PackPanel(if (interactive) modifier else modifier.clearAndSetSemantics { }) {
+            Box(Modifier.fillMaxSize().padding(8.dp)) {
+                when {
+                    kind == RetroWidget.CASSETTE && !host.notificationAccess && interactive -> AccessNotice(interactive, host.openAccessSettings)
+                    kind == RetroWidget.CASSETTE -> {
+                        val reading = rememberCassette(media, watch = active && interactive && host.notificationAccess)
+                        if (reading == CassetteReading.NoAccess && interactive) AccessNotice(interactive, host.openAccessSettings)
+                        else CassetteWidget(reading, media, active, interactive, preview = !interactive)
+                    }
+                    !host.notificationAccess -> AccessNotice(interactive, host.openAccessSettings)
+                    else -> PagerWidget(rememberPagerEntries(active, host), host, interactive)
+                }
+            }
+        }
+        return
+    }
     val tap = LocalRetroWidgetTap.current
     val description: String
     val content: @Composable () -> Unit

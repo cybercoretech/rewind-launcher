@@ -19,4 +19,18 @@
     <string name="retro_battery">Battery</string>
     <string name="widget_battery_cd">Battery %1$d %%</string>
     <string name="widget_battery_charging_cd">Battery %1$d %%, charging</string>
+    <string name="retro_cassette">Cassette player</string>
+    <string name="retro_pager">Pager</string>
+    <string name="widget_allow_access">Allow notification access</string>
+    <string name="cassette_no_tape">NO TAPE</string>
+    <string name="cassette_sample">REWIND MIX</string>
+    <string name="cassette_cd">Now playing: %1$s, %2$s</string>
+    <string name="cassette_previous">Previous</string>
+    <string name="cassette_play">Play</string>
+    <string name="cassette_pause">Pause</string>
+    <string name="cassette_next">Next</string>
+    <string name="pager_none">NO MESSAGES</string>
+    <string name="pager_cd">%1$s, %2$s: %3$s, %4$d of %5$d</string>
+    <string name="pager_newer">Newer</string>
+    <string name="pager_older">Older</string>
 </resources>

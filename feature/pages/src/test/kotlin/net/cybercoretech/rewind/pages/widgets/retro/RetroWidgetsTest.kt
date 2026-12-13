@@ -146,7 +146,8 @@ class RetroWidgetsTest {
     }
 
     @Test fun everyWidgetIsVisibleInEveryPack() {
-        for (id in PACKS) for (kind in RetroWidget.entries) {
+        // Batch 1's kinds; the Cassette and Pager need a player and messages (RetroWidgets2Test).
+        for (id in PACKS) for (kind in RetroWidget.entries - RetroWidget.CASSETTE - RetroWidget.PAGER) {
             val (w, h) = sizeOf(kind)
             show(id, kind, w, h)
             val px = cap.capture(rule.onNodeWithTag("box"))
