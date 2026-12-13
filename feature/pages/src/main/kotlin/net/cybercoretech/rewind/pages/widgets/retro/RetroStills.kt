@@ -76,7 +76,7 @@ private fun DrawScope.drawStillContent(spec: StillSpec) {
     val inset = INSET.toPx()
     when (spec.kind) {
         RetroWidget.FLIP_CLOCK -> translate(inset, inset) { drawFlipCards(t, Size(size.width - inset * 2, size.height - inset * 2)) }
-        RetroWidget.LCD_CLOCK -> inner(inset) { drawDigits(listOf(null, null, null, null), t.widgetInk(t.accent), glow = false, litColon = false) }
+        RetroWidget.LCD_CLOCK -> Unit // the panel only: the system's TextClock is the display (ghost segments would not line up with its font)
         RetroWidget.ANALOG_CLOCK -> inner(inset) {
             drawDial(t.widgetInk(t.accent), t.surfaceText)
             drawCircle(t.widgetInk(t.accentAlt), min(size.width, size.height) / 2 * 0.09f, center)

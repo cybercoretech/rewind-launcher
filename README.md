@@ -41,6 +41,7 @@ All themes and icons are original styles inspired by an era. None copies a real 
 ✅ **Widgets, part 1** is done: Android widgets on every page type.
 ✅ **Rewind widgets, batch 1** is done: a flip clock, an LCD clock, an analog clock and a battery, drawn in your theme.
 ✅ **Rewind widgets, batch 2** is done: a cassette player for whatever is playing, and a pager for your latest messages.
+✅ **Rewind widgets on other launchers** are done: the three clocks and the battery, in the theme you pick, on any launcher.
 
 1. 🧩 **Pixel glyph designer:** draw your own glyphs on a 16, 24 or 32 grid, starting from any of Rewind's, with live previews in every pack (first in Rewind Labs).
 2. 🧪 **Rewind Labs:** an opt-in corner for experiments, starting with the pixel glyph designer.
@@ -216,6 +217,22 @@ The clocks follow your 12/24-hour setting and time zone. Tap a clock to open you
   <img src="docs/screenshots/widgets/retro2-grid-vhs.png" width="200" alt="The same widgets in VHS">
   <img src="docs/screenshots/widgets/retro2-list.png" width="200" alt="The cassette player and pager in a List page's strip">
   <img src="docs/screenshots/widgets/retro2-picker.png" width="200" alt="Cassette player and Pager in the widget picker">
+</p>
+
+#### 🏠 On another launcher
+
+Using a different launcher? The flip clock, LCD clock, analog clock and battery are in its widget list too, as **Rewind flip clock**, **Rewind LCD clock**, **Rewind analog clock** and **Rewind battery**. When you add one, Rewind asks **Choose a theme**: any built-in theme or one of your own. On Android 12 and up, long-press the widget and choose **Reconfigure** to pick another. Back out of the list and the widget isn't added.
+
+- 🕰️ The clocks are your phone's own clocks drawn on Rewind's panel, so they keep time with no work from Rewind and follow your 12/24-hour setting.
+- 🔋 The battery shows the exact percentage and checks again about every 15 minutes, without waking your phone, so a plug-in or unplug can take up to 15 minutes to show.
+- 🎨 Edit or delete one of your themes and the widgets using it redraw at once (a deleted theme becomes Plain).
+- 🔒 No new permission and no extra app. The cassette player and pager stay inside Rewind (they need notification access).
+
+<p align="center">
+  <img src="docs/screenshots/widgets/export-plain.png" width="200" alt="The four Rewind widgets as another launcher shows them, in Plain">
+  <img src="docs/screenshots/widgets/export-phosphor.png" width="200" alt="The same widgets in Phosphor">
+  <img src="docs/screenshots/widgets/export-vhs.png" width="200" alt="The same widgets in VHS">
+  <img src="docs/screenshots/widgets/export-chooser.png" width="200" alt="Choose a theme, with a preview of each theme">
 </p>
 
 ## 📐 Layout

@@ -63,13 +63,15 @@ class RetroStillsTest {
         }
     }
 
-    @Test fun lcdStillShowsOnlyGhostSegments() {
+    @Test fun lcdStillIsAnEmptyPanel() {
+        // The system's TextClock draws the time over it; ghost segments would never line up with its font.
         val s = spec(RetroWidget.LCD_CLOCK, 320, 100, "phosphor")
         val img = drawStill(s)
         val ink = s.tokens.widgetInk(s.tokens.accent)
         assertEquals("no lit segment", 0, img.count(ink, 12f))
         val ghost = ink.copy(alpha = GHOST_ALPHA).compositeOver(s.tokens.surface)
-        assertTrue("ghost segments", img.count(ghost, 12f) >= 30)
+        // Inside the panel only: its anti-aliased border can blend through the ghost colour.
+        assertEquals("no ghost segment", 0, img.count(ghost, 4f) { x, y -> x in 24..296 && y in 24..76 })
     }
 
     @Test fun analogStillHasTicksButNoHands() {

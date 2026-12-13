@@ -308,3 +308,12 @@ S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restor
 - [ ] Play, pause and skip from the widget on the phone: the only working player here is the owner's Spotify, left alone (covered by tests with a fake player). VLC would not open a test file without all-files access, which was not granted.
 - [ ] Newer and Older with several messages, and a tap opening a message (covered by tests).
 
+## Rewind widgets on other launchers
+
+S25 (RFGL93GWEPV), on a launcher other than Rewind:
+
+- [ ] Each of the four appears in that launcher's widget list; adding one opens **Choose a theme**, and Back cancels the add.
+- [ ] The picked theme is drawn; the clocks match the status bar across a minute change; switching 12/24-hour updates them.
+- [ ] The battery shows the right percentage; after plugging in it updates within 15 minutes.
+- [ ] **Reconfigure** changes the theme; removing a widget forgets its theme.
+- [ ] `dumpsys alarm` shows only Rewind's 15-minute, non-waking battery alarm (none each minute).
