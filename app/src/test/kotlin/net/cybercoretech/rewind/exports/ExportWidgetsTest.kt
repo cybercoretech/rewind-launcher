@@ -59,13 +59,16 @@ class ExportWidgetsTest {
         for (r in found) {
             val xml = r.activityInfo.loadXmlMetaData(pm, AppWidgetManager.META_DATA_APPWIDGET_PROVIDER)
             assertNotNull(r.activityInfo.name, xml)
-            var configure: String? = null
+            val attrs = mutableMapOf<String, String>()
             while (xml.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
                 if (xml.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && xml.name == "appwidget-provider") {
-                    for (i in 0 until xml.attributeCount) if (xml.getAttributeName(i) == "configure") configure = xml.getAttributeValue(i)
+                    for (i in 0 until xml.attributeCount) attrs[xml.getAttributeName(i)] = xml.getAttributeValue(i)
                 }
             }
-            assertEquals(r.activityInfo.name, ExportThemeActivity::class.java.name, configure)
+            assertEquals(r.activityInfo.name, ExportThemeActivity::class.java.name, attrs["configure"])
+            // A real picture in widget pickers: the live layout has no still image until a theme is picked.
+            assertNotNull("${r.activityInfo.name} previewImage", attrs["previewImage"])
+            assertNull("${r.activityInfo.name} previewLayout", attrs["previewLayout"])
         }
     }
 

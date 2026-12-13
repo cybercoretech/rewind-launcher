@@ -7,7 +7,7 @@
     android:targetCellWidth="2" android:targetCellHeight="2"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/export_analog"
-    android:previewLayout="@layout/export_analog"
+    android:previewImage="@drawable/export_analog_preview"
     android:configure="net.cybercoretech.rewind.exports.ExportThemeActivity"
     android:description="@string/export_description"
     android:resizeMode="horizontal|vertical"

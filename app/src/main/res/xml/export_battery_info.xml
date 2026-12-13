@@ -6,7 +6,7 @@
     android:targetCellWidth="2" android:targetCellHeight="1"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/export_battery"
-    android:previewLayout="@layout/export_battery"
+    android:previewImage="@drawable/export_battery_preview"
     android:configure="net.cybercoretech.rewind.exports.ExportThemeActivity"
     android:description="@string/export_description"
     android:resizeMode="horizontal|vertical"

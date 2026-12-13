@@ -136,9 +136,6 @@ class HomeViewModel(
         if (!persist) return
         try {
             store.save(config)
-            val packs = config.customPacks
-            if (savedPacks != null && packs != savedPacks) exports.themesChanged()
-            savedPacks = packs
         } catch (e: Exception) {
             Log.w(TAG, "Saving the layout failed", e)
             // update is atomic: a plain read-modify-write here (io thread) could overwrite a newer state from main.
@@ -146,7 +143,13 @@ class HomeViewModel(
                 otherNotice = SAVE_FAILED_NOTICE
                 it?.copy(notice = shownNotice())
             }
+            return
         }
+        val packs = config.customPacks
+        val changed = savedPacks != null && packs != savedPacks
+        savedPacks = packs
+        // The file is saved; a widget that can't be redrawn is not a failed save.
+        if (changed) runCatching { exports.themesChanged() }.onFailure { Log.w(TAG, "Redrawing widgets on other launchers failed", it) }
     }
 
     /** The scope is cancelled before this runs, so a change still waiting in the channel is saved here. */

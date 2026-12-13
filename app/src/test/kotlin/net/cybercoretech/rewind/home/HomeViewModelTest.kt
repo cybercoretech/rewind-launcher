@@ -272,6 +272,15 @@ class HomeViewModelTest {
         assertEquals(listOf(mine.id), loaded().customPacks.map { it.jsonObject.getValue("pack").jsonObject.getValue("id").jsonPrimitive.content })
     }
 
+    @Test fun failedWidgetRedrawIsNotASaveFailure() = scope.runTest {
+        val vm = vm(refresher = { throw IllegalArgumentException("bitmap too large") })
+        runCurrent()
+        vm.apply { it.saveTheme(mine, basedOn = "plain") }
+        runCurrent()
+        assertNull(vm.state.value!!.notice)
+        assertEquals(1, loaded().customPacks.size)
+    }
+
     @Test fun otherSavesDoNotRefreshExports() = scope.runTest {
         var calls = 0
         val vm = vm(refresher = { calls++ })
