@@ -82,6 +82,8 @@ class RetroStillsTest {
         // Inside the panel's inset the dial radius is a little under 100 px; hands would cross 0.3–0.45 r.
         assertEquals("no hands", 0, img.count(ink, 40f, ring(0.25f, 0.4f)))
         assertTrue("ticks", img.count(ink, 40f, ring(0.6f, 0.9f)) >= 30)
+        // The cap is a separate layer over the system's hands, as in Rewind's own clock.
+        assertEquals("no cap", 0, img.count(s.tokens.widgetInk(s.tokens.accentAlt), 30f, ring(0f, 0.06f)))
     }
 
     @Test fun batteryStillLightsSegmentsForLevel() {

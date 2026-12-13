@@ -67,9 +67,7 @@ class BatteryRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         batteryTick(LastBattery(context), readBattery(context)?.shown()) {
             val manager = AppWidgetManager.getInstance(context) ?: return@batteryTick
-            for (id in manager.getAppWidgetIds(ComponentName(context, BatteryExportReceiver::class.java))) {
-                updateExport(context, manager, id, RetroWidget.BATTERY)
-            }
+            updateExports(context, manager, manager.getAppWidgetIds(ComponentName(context, BatteryExportReceiver::class.java)), RetroWidget.BATTERY)
         }
     }
 }

@@ -9,7 +9,7 @@ import net.cybercoretech.rewind.model.RetroWidget
 /** One exported kind: redraws on add, update, resize and app update; forgets a removed widget's theme. */
 abstract class RetroExportReceiver(private val kind: RetroWidget) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { updateExport(context, manager, it, kind) }
+        updateExports(context, manager, ids, kind)
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {

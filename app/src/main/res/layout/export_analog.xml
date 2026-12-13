@@ -6,4 +6,7 @@
     <AnalogClock android:id="@+id/export_analog" android:layout_width="match_parent" android:layout_height="match_parent"
         android:padding="8dp" android:dial="@drawable/export_dial_blank"
         android:hand_hour="@drawable/export_hand_hour" android:hand_minute="@drawable/export_hand_minute" />
+    <!-- The centre cap, over the hands as in Rewind's own clock. -->
+    <ImageView android:id="@+id/export_cap" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="center" android:importantForAccessibility="no" />
 </FrameLayout>
