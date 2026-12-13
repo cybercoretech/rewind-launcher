@@ -38,12 +38,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import net.cybercoretech.rewind.model.WidgetRef
+import net.cybercoretech.rewind.model.builtin
+import net.cybercoretech.rewind.model.isBuiltin
+import net.cybercoretech.rewind.pages.widgets.retro.RetroWidgetView
 import net.cybercoretech.rewind.pages.R
 import net.cybercoretech.rewind.theme.ui.RewindTheme
 import kotlin.math.abs
 
 /**
- * Another app's widget, drawn through [LocalWidgetViews]. An unbound ref (restored from a backup) shows
+ * A widget: Rewind's own ([RetroWidgetView]), or another app's, drawn through [LocalWidgetViews]. An unbound ref (restored from a backup) shows
  * "Tap to set up again" ([onSetUp]); a missing provider, no host, or a provider that throws shows
  * "Widget unavailable" with Remove ([onRemove]). [visible] false (the page is out of sight) hides the view, so the
  * provider gets no updates. The provider is told its size when the view is created and when the size changes.
@@ -57,6 +60,13 @@ fun WidgetFrame(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (ref.isBuiltin) {
+        val kind = ref.builtin
+        // A kind from a newer Rewind: shown as unavailable, kept in the layout.
+        if (kind == null) Notice(stringResource(R.string.widget_unavailable), "widget-unavailable", modifier, action = stringResource(R.string.widget_remove) to onRemove)
+        else RetroWidgetView(kind, visible, modifier)
+        return
+    }
     val views = LocalWidgetViews.current
     var failed by remember(ref.appWidgetId) { mutableStateOf(false) }
     when {
