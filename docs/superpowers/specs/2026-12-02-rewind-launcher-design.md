@@ -25,7 +25,7 @@ A home screen with the calm, one-handed feel of a minimal list launcher, the dep
 
 | Pillar | What it is |
 |---|---|
-| **Mixed screens** **(owner)** | Every home page chooses its own layout: a Niagara-style list page, a Nova-style grid page, a widget board or a showcase page. Mix them freely |
+| **Mixed screens** **(owner)** | Every home page chooses its own layout: a Niagara-style list page, a Nova-style grid page or a showcase page. Mix them freely |
 | **Theme packs** **(owner)** | Whole-machine themes focused on the 80s and 90s: palette, fonts, icon frames, sounds, haptics, motion, widget skins, wallpapers |
 | **Built-in widget pack** **(owner)** | Retro widgets (clocks, cassette player, pager, battery and more) that work on Rewind's pages and are also exported as standard Android widgets |
 | **Power layer** | Nova-style depth: icon packs, gestures, folders, hidden apps, swipe actions, backup and restore |
@@ -99,7 +99,6 @@ The home screen is a row of pages you swipe between. **Each page picks its own l
 |---|---|
 | **List** (Niagara-style) | Vertical favourites list; alphabet scroller on the screen edge whose letters ripple outward from your thumb; inline notification previews under each app; a clock and date header; built for one hand |
 | **Grid** (Nova-style) | Free icon and widget placement on a configurable grid (columns, rows, half-cell fine positioning as in Ghostdeck §6.1), folders, labels on or off, icon size and padding |
-| **Widget board** | Widgets only, on a looser grid; good for a clock + cassette + weather page |
 | **Showcase** | A big clock or live wallpaper with two or three items at most; "screensaver mode" while awake |
 
 ### 5.1 Shared across pages
@@ -242,7 +241,7 @@ Asset rule: every wallpaper, sound and icon is original work or under a licence 
 | **M0** | Scaffold, vendored Ghostdeck foundations, privacy gate, CI, the Scanline app icon, README/handoff | Builds in CI; can be set as default home |
 | **M1** | Page host + **List** and **Grid** pages, dock, drawer, search, onboarding | Usable daily on the S25 |
 | **M2** | Theme engine + **Phosphor, Neon Grid, Beveled**, fonts, icon packs, icon frames, **Rewind icon pack v1** | Switching packs changes the whole look. Also: reorder favourites, dock editing, page reordering (deferred from M1, R20) |
-| **M3** | Widget pack part 1 (clocks, cassette, pager, battery), widget board page, Glance exports | Widgets work on Rewind and other launchers |
+| **M3** | Widget pack part 1 (clocks, cassette, pager, battery), Glance exports | Widgets work on Rewind and other launchers |
 | **M4** | Wallpapers, live wallpapers, sound packs, showcase page | Each M2 pack is complete with sound and wallpaper |
 | **M5** | Remaining six packs, widget pack part 2, screensavers, virtual pet, Easter eggs, boot splash | Full retro catalogue |
 | **M6** | Theme maker site, docs, Cloudflare Pages site, F-Droid release (cybercoretech/fdroid), standalone Rewind icon pack app | Public 1.0 |
@@ -289,3 +288,4 @@ All rev 1 questions answered by the owner on 2026-12-02 (see §15). None open.
 | 2026-12-02 | Shared library name **`rewind-ghost`** | owner |
 | 2026-12-02 | App icon: "Scanline" (concept C), dark and neon | owner |
 | 2026-12-02 | Custom Rewind icon pack, in M2; standalone pack app in M6 | owner (pack) / Claude (timing, standalone) |
+| 2026-12-12 | Widget board page dropped: a Grid page full of widgets already does it | owner |
