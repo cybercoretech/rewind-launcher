@@ -26,7 +26,7 @@ const next = themes[(i + 1) % themes.length];
         <div><dt>Backdrop</dt><dd>{theme.backdrop}</dd></div>
         <div><dt>Page indicator</dt><dd>{theme.indicator}</dd></div>
         <div><dt>Icon frame</dt><dd>{theme.iconFrame}</dd></div>
-        <div><dt>Available</dt><dd>{theme.inRelease ? `In ${product.releaseTag}` : "Next release (on main now)"}</dd></div>
+        <div><dt>Available</dt><dd>{theme.inRelease ? "Since 0.1.0" : `New in ${product.releaseTag}`}</dd></div>
       </dl>
       <a class="button button-primary" href="/themes/">All themes <span aria-hidden="true">↗</span></a>
     </div>

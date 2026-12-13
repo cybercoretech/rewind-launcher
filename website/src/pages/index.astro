@@ -40,7 +40,7 @@ const totalShots = gallery.reduce((n, g) => n + g.shots.length, 0);
           <span class="vhs-overlay" aria-hidden="true"></span>
           <div class="hero-readout-heading">
             <span>REWIND // IDENTITY DECK</span>
-            <span>PROFILE: {product.releaseTag} + MAIN</span>
+            <span>PROFILE: STABLE {product.releaseTag}</span>
           </div>
           <div class="hero-identity-main">
             <a class="hero-logo-lockup" href="/" aria-label="Rewind Launcher home">
@@ -63,7 +63,7 @@ const totalShots = gallery.reduce((n, g) => n + g.shots.length, 0);
           </div>
         </div>
         <p class="hero-lede">{product.description}</p>
-        <p class="release-note"><span class="next-chip">{nextRelease}</span> Marks what is built on <code>main</code> and arrives with the next release: widgets, six new themes, My themes, folder shapes and moving apps between pages. <a href={product.changelog} target="_blank" rel="noopener noreferrer">Changelog ↗<span class="visually-hidden">(opens in a new tab)</span></a></p>
+        <p class="release-note"><span class="next-chip">{nextRelease}</span> Marks what this release added: widgets, six new themes, My themes, folder shapes and moving apps between pages. <a href={product.changelog} target="_blank" rel="noopener noreferrer">Changelog ↗<span class="visually-hidden">(opens in a new tab)</span></a></p>
         <div class="hero-actions">
           <a class="button button-primary" href="#features">Explore Rewind <span aria-hidden="true">→</span></a>
           <a class="button button-quiet" href="#install">Install <span aria-hidden="true">↓</span></a>
@@ -135,7 +135,7 @@ const totalShots = gallery.reduce((n, g) => n + g.shots.length, 0);
             <p class="eyebrow">// 02 · TEN WAYS TO CHANGE THE FEEL</p>
             <h2>Pick a mood. Keep your setup.</h2>
           </div>
-          <p class="section-note">Plain, Phosphor, Neon Grid and Beveled are in {product.releaseTag}; the other six arrive with the next release.</p>
+          <p class="section-note">Plain, Phosphor, Neon Grid and Beveled since 0.1.0; Memphis, Mall Rat, VHS, LCD Pocket, Arcade and Y2K Chrome are new in {product.releaseTag}.</p>
         </div>
       </div>
       <div class="theme-panel shell vhs-card">
@@ -164,7 +164,7 @@ const totalShots = gallery.reduce((n, g) => n + g.shots.length, 0);
               return (
                 <a class={`theme-row ${theme.className}`} href={`/themes/${slug}/`}>
                   <span class="theme-index">{String(index + 1).padStart(2, "0")}</span>
-                  <span><strong>{theme.name}</strong><small>{theme.tone}{entry && !entry.inRelease && <em> · next</em>}</small></span>
+                  <span><strong>{theme.name}</strong><small>{theme.tone}{entry && !entry.inRelease && <em> · new</em>}</small></span>
                   <span class="theme-swatch" aria-hidden="true"></span>
                   <span class="theme-row-arrow" aria-hidden="true">↗</span>
                 </a>
