@@ -40,12 +40,13 @@ All themes and icons are original styles inspired by an era. None copies a real 
 ✅ **Advanced options** are done: lock the layout, resize icons and labels, hide apps, configure swipe gestures, and enable infinite page scrolling.
 ✅ **Widgets, part 1** is done: Android widgets on every page type.
 ✅ **Rewind widgets, batch 1** is done: a flip clock, an LCD clock, an analog clock and a battery, drawn in your theme.
+✅ **Rewind widgets, batch 2** is done: a cassette player for whatever is playing, and a pager for your latest messages.
 
 1. 🧩 **Pixel glyph designer:** draw your own glyphs on a 16, 24 or 32 grid, starting from any of Rewind's, with live previews in every pack (first in Rewind Labs).
 2. 🧪 **Rewind Labs:** an opt-in corner for experiments, starting with the pixel glyph designer.
 3. ⏱️ **Automatic backups** to a folder you choose.
 
-Further out: more Rewind widgets (a cassette player and a pager), Widget board and Showcase pages, sound packs and live wallpapers.
+Further out: Widget board and Showcase pages, sound packs and live wallpapers.
 
 ## 🎨 Themes
 
@@ -192,20 +193,29 @@ Long-press empty space on any page → **Add widget**. The picker lists your ins
 
 ### 📟 Rewind widgets
 
-Rewind draws four widgets of its own, first in **Add widget** under **Rewind**. They need no permission and no app, and they take on the current theme's colours, fonts and panel style.
+Rewind draws six widgets of its own, first in **Add widget** under **Rewind**. They need no extra app, and they take on the current theme's colours, fonts and panel style. The clocks and battery need no permission; the cassette player and pager use the notification access you may already have given Rewind for badges.
 
 - 🗓️ **Flip clock:** hour and minute cards that fold over when the time changes (no fold with reduced motion).
 - 📟 **LCD clock:** seven-segment digits with faint unlit segments; a soft glow on dark themes.
 - 🕰️ **Analog clock:** a round dial with twelve ticks.
 - 🔋 **Battery:** ten segments filled to the level, the second accent at 15 % or less, and a bolt while charging.
+- 📼 **Cassette player:** whatever your phone is playing, as a tape: the title and artist on its label, reels that turn while it plays (still with reduced motion), and previous, play/pause and next buttons. Tap the tape to open the player. With nothing playing it says **NO TAPE**.
+- 📟 **Pager:** the newest message from each app, newest first: the app, the sender and the start of the text, with **Newer** and **Older** arrows and "1/3". Tap it to open that message. Apps you hid from the drawer and Private Space apps never show here.
 
-The clocks follow your 12/24-hour setting and time zone. Tap a clock to open your alarms, or the battery to open battery usage. TalkBack reads each one as its value ("10:42 PM", "Battery 76 %, charging"). They place, move, resize and back up like any widget and shrink to fit a smaller page. They only update while their page is in sight.
+The clocks follow your 12/24-hour setting and time zone. Tap a clock to open your alarms, or the battery to open battery usage. TalkBack reads each one as its value ("10:42 PM", "Battery 76 %, charging"). They place, move, resize and back up like any widget and shrink to fit a smaller page. They only update while their page is in sight. Without notification access, the cassette player and pager say **Allow notification access**; tap to open the setting. TalkBack reads the tape ("Now playing: Take On Me, a-ha"), each button by name, and the message ("Chat, Ann: On my way, 1 of 3").
 
 <p align="center">
   <img src="docs/screenshots/widgets/retro-widgets-grid-plain.png" width="200" alt="Flip, LCD and analog clocks and a battery on a Grid page in Plain">
   <img src="docs/screenshots/widgets/retro-widgets-grid-phosphor.png" width="200" alt="The same widgets in Phosphor">
   <img src="docs/screenshots/widgets/retro-widgets-grid-beveled.png" width="200" alt="The same widgets in Beveled">
   <img src="docs/screenshots/widgets/retro-widget-picker.png" width="200" alt="The Rewind group first in the widget picker">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/widgets/retro2-grid-plain.png" width="200" alt="A cassette player playing Take On Me and a pager with three messages on a Grid page in Plain">
+  <img src="docs/screenshots/widgets/retro2-grid-vhs.png" width="200" alt="The same widgets in VHS">
+  <img src="docs/screenshots/widgets/retro2-list.png" width="200" alt="The cassette player and pager in a List page's strip">
+  <img src="docs/screenshots/widgets/retro2-picker.png" width="200" alt="Cassette player and Pager in the widget picker">
 </p>
 
 ## 📐 Layout
