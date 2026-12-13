@@ -198,6 +198,8 @@ fun ListPage(
     // Inside the home drag: which visible slot the finger is over, mapped to a position in the stored favourites.
     val homeDrag = LocalHomeDrag.current
     var listTop by remember { mutableFloatStateOf(0f) }
+    // The strip's bottom edge in the window: the scroller starts below it (the strip itself starts below the clock).
+    var stripBottom by remember { mutableFloatStateOf(0f) }
     fun visibleSlot(rootY: Float): Int {
         val rows = listState.layoutInfo.visibleItemsInfo.filter { it.key != DROP_MARKER_KEY }
         if (rows.isEmpty()) return favourites.size
@@ -240,7 +242,7 @@ fun ListPage(
         Column(Modifier.fillMaxSize()) {
             ListHeader(clock, is24Hour = is24Hour, active = active)
             WidgetStrip(pageId, widgets, stripHalfCell, visible = active, state = stripState, onEvent = onWidgetEvent, maxHeight = stripHalfCell * stripRoom(gridRows),
-                modifier = Modifier.onGloballyPositioned { stripBounds.strip = it })
+                modifier = Modifier.onGloballyPositioned { stripBounds.strip = it; stripBottom = it.positionInWindow().y + it.size.height })
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth().onGloballyPositioned {
                     listBounds[0] = it.positionInWindow().y
@@ -296,7 +298,7 @@ fun ListPage(
                 },
                 // Centred in the space under the widget strip, so the letters never cover (or take touches from) a widget.
                 modifier = Modifier.align(if (leftHanded) Alignment.CenterStart else Alignment.CenterEnd)
-                    .padding(top = stripHalfCell * minOf(widgets.sumOf { it.height }, stripRoom(gridRows))),
+                    .padding(top = if (widgets.isEmpty()) 0.dp else with(LocalDensity.current) { (stripBottom - rootTop).coerceAtLeast(0f).toDp() }),
                 leftHanded = leftHanded,
                 style = RewindTheme.current.scrollerStyle(),
             )
