@@ -7,25 +7,30 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.ColorStateList
-import android.os.BatteryManager
+import android.content.res.Configuration
 import android.os.Build
+import android.os.Bundle
 import android.provider.AlarmClock
 import android.util.TypedValue
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import java.io.File
-import net.cybercoretech.rewind.R
+import java.text.NumberFormat
 import net.cybercoretech.rewind.model.RetroWidget
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.RewindJson
+import net.cybercoretech.rewind.pages.R as PagesR
 import net.cybercoretech.rewind.pages.widgets.retro.BatteryState
-import net.cybercoretech.rewind.pages.widgets.retro.StillSpec
+import net.cybercoretech.rewind.pages.widgets.retro.batteryStateOf
+import net.cybercoretech.rewind.pages.widgets.retro.drawAnalogCap
 import net.cybercoretech.rewind.pages.widgets.retro.drawStill
+import net.cybercoretech.rewind.pages.widgets.retro.StillSpec
 import net.cybercoretech.rewind.pages.widgets.retro.widgetInk
+import net.cybercoretech.rewind.R
 import net.cybercoretech.rewind.theme.ThemePack
-import net.cybercoretech.rewind.theme.ui.PackCatalog
 import net.cybercoretech.rewind.theme.ui.assetReader
+import net.cybercoretech.rewind.theme.ui.PackCatalog
 import net.cybercoretech.rewind.theme.ui.widgetTokens
 
 /** The kinds Rewind offers to other launchers (no Cassette or Pager: they need notification access). */
@@ -51,15 +56,8 @@ internal fun readConfigQuietly(context: Context): RewindConfig? = runCatching {
 }.getOrNull()
 
 /** The battery now, from the system's sticky broadcast (no receiver is kept). */
-internal fun readBattery(context: Context): BatteryState? {
-    val i = context.applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
-    val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-    val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-    if (level < 0 || scale <= 0) return null
-    val status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-    val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-    return BatteryState(level * 100 / scale, charging)
-}
+internal fun readBattery(context: Context): BatteryState? =
+    context.applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let(::batteryStateOf)
 
 /** A starting size when the launcher gives none, in dp. */
 private fun defaultSizeDp(kind: RetroWidget): Pair<Int, Int> = when (kind) {
@@ -69,11 +67,13 @@ private fun defaultSizeDp(kind: RetroWidget): Pair<Int, Int> = when (kind) {
     else -> 110 to 60
 }
 
-/** The widget's size in dp as the launcher reports it (portrait: min width, max height). */
-internal fun widgetSizeDp(manager: AppWidgetManager, widgetId: Int, kind: RetroWidget): Pair<Int, Int> {
-    val o = manager.getAppWidgetOptions(widgetId)
-    val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-    val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+/**
+ * The widget's size in dp as the launcher reports it: portrait uses min width x max height, landscape max width x
+ * min height (the documented pairing). The kind's default when the launcher gives none.
+ */
+internal fun widgetSizeDp(options: Bundle, kind: RetroWidget, landscape: Boolean): Pair<Int, Int> {
+    val w = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+    val h = options.getInt(if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
     return if (w > 0 && h > 0) w to h else defaultSizeDp(kind)
 }
 
@@ -125,13 +125,16 @@ fun buildExportViews(context: Context, kind: RetroWidget, pack: ThemePack, width
             v.setTextColor(R.id.export_ampm, ink)
             size(R.id.export_ampm, (innerH * 0.22f).coerceAtLeast(8f))
         }
-        RetroWidget.ANALOG_CLOCK -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val ink = ColorStateList.valueOf(t.surfaceText.toArgb())
-            v.setColorStateList(R.id.export_analog, "setHourHandTintList", ink)
-            v.setColorStateList(R.id.export_analog, "setMinuteHandTintList", ink)
+        RetroWidget.ANALOG_CLOCK -> {
+            v.setImageViewBitmap(R.id.export_cap, drawAnalogCap(t, (widthDp * density).toInt(), (heightDp * density).toInt(), density).asAndroidBitmap())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val ink = ColorStateList.valueOf(t.surfaceText.toArgb())
+                v.setColorStateList(R.id.export_analog, "setHourHandTintList", ink)
+                v.setColorStateList(R.id.export_analog, "setMinuteHandTintList", ink)
+            }
         }
         else -> {
-            val text = battery?.let { "${it.level}%" } ?: "--%"
+            val text = battery?.let { NumberFormat.getPercentInstance().format(it.level / 100.0) } ?: "--"
             v.setTextViewText(R.id.export_level, text)
             v.setTextColor(R.id.export_level, t.surfaceText.toArgb())
             val rightW = innerW * 0.38f
@@ -139,28 +142,49 @@ fun buildExportViews(context: Context, kind: RetroWidget, pack: ThemePack, width
             v.setViewPadding(R.id.export_level, ((8 + innerW * 0.62f + 4) * density).toInt(), 0, (8 * density).toInt(), 0)
             val cd = battery?.let {
                 context.getString(
-                    if (it.charging) net.cybercoretech.rewind.pages.R.string.widget_battery_charging_cd else net.cybercoretech.rewind.pages.R.string.widget_battery_cd,
+                    if (it.charging) PagesR.string.widget_battery_charging_cd else PagesR.string.widget_battery_cd,
                     it.level,
                 )
             }
-            v.setContentDescription(R.id.export_root, cd ?: context.getString(net.cybercoretech.rewind.pages.R.string.retro_battery))
+            v.setContentDescription(R.id.export_root, cd ?: context.getString(PagesR.string.retro_battery))
         }
     }
     return v
 }
 
-/** Redraws one placed widget in its saved theme at its current size. */
-internal fun updateExport(context: Context, manager: AppWidgetManager, widgetId: Int, kind: RetroWidget) {
-    val pack = resolveExportPack(readConfigQuietly(context), ExportThemes(context).packId(widgetId), PackCatalog(assetReader(context))::load)
-    val (w, h) = widgetSizeDp(manager, widgetId, kind)
+/**
+ * Redraws placed widgets of [kind] in their saved themes at their current sizes. Rewind's setup, the pack catalogue
+ * and the battery are read once for the whole batch (receivers run this on the main thread).
+ */
+internal fun updateExports(
+    context: Context,
+    manager: AppWidgetManager,
+    ids: IntArray,
+    kind: RetroWidget,
+    readConfig: () -> RewindConfig? = { readConfigQuietly(context) },
+) {
+    if (ids.isEmpty()) return
+    val config = readConfig()
+    val catalog = PackCatalog(assetReader(context))
+    val themes = ExportThemes(context)
+    val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val battery = if (kind == RetroWidget.BATTERY) readBattery(context) else null
-    manager.updateAppWidget(widgetId, buildExportViews(context, kind, pack, w, h, battery))
+    for (id in ids) {
+        val pack = resolveExportPack(config, themes.packId(id), catalog::load)
+        val (w, h) = widgetSizeDp(manager.getAppWidgetOptions(id), kind, landscape)
+        manager.updateAppWidget(id, buildExportViews(context, kind, pack, w, h, battery))
+    }
 }
 
-/** Redraws every placed Rewind widget on other launchers (after a My theme is edited or deleted). */
+/** Redraws one placed widget. */
+internal fun updateExport(context: Context, manager: AppWidgetManager, widgetId: Int, kind: RetroWidget) =
+    updateExports(context, manager, intArrayOf(widgetId), kind)
+
+/** Redraws every placed Rewind widget on other launchers (after a My theme is edited or deleted); reads the setup once. */
 fun refreshExports(context: Context) {
     val manager = AppWidgetManager.getInstance(context) ?: return
+    val config = readConfigQuietly(context)
     for ((kind, cls) in exportReceivers) {
-        for (id in manager.getAppWidgetIds(ComponentName(context, cls))) updateExport(context, manager, id, kind)
+        updateExports(context, manager, manager.getAppWidgetIds(ComponentName(context, cls)), kind) { config }
     }
 }

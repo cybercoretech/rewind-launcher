@@ -70,6 +70,21 @@ internal fun batterySegmentCentres(w: Int, h: Int): List<Pair<Int, Int>> {
     return batterySegmentRects(box.size).map { r -> (box.left + r.center.x).roundToInt() to (box.top + r.center.y).roundToInt() }
 }
 
+/**
+ * The analog clock's centre cap alone (second accent), sized for a dial drawn in a [widthPx] x [heightPx] widget: a
+ * small square image meant to sit centred over the system's hands, as the cap sits over the hands in Rewind's clock.
+ */
+fun drawAnalogCap(tokens: RewindTokens, widthPx: Int, heightPx: Int, density: Float): ImageBitmap {
+    val inset = INSET.value * density
+    val r = min(widthPx - inset * 2, heightPx - inset * 2).coerceAtLeast(2f) / 2
+    val d = (r * 0.18f).roundToInt().coerceAtLeast(2)
+    val image = ImageBitmap(d, d)
+    CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, Canvas(image), Size(d.toFloat(), d.toFloat())) {
+        drawCircle(tokens.widgetInk(tokens.accentAlt), d / 2f, center)
+    }
+    return image
+}
+
 private fun DrawScope.drawStillContent(spec: StillSpec) {
     val t = spec.tokens
     drawPanel(t, spec.panel)
@@ -77,10 +92,8 @@ private fun DrawScope.drawStillContent(spec: StillSpec) {
     when (spec.kind) {
         RetroWidget.FLIP_CLOCK -> translate(inset, inset) { drawFlipCards(t, Size(size.width - inset * 2, size.height - inset * 2)) }
         RetroWidget.LCD_CLOCK -> Unit // the panel only: the system's TextClock is the display (ghost segments would not line up with its font)
-        RetroWidget.ANALOG_CLOCK -> inner(inset) {
-            drawDial(t.widgetInk(t.accent), t.surfaceText)
-            drawCircle(t.widgetInk(t.accentAlt), min(size.width, size.height) / 2 * 0.09f, center)
-        }
+        // The cap is drawAnalogCap's own layer, over the system's hands.
+        RetroWidget.ANALOG_CLOCK -> inner(inset) { drawDial(t.widgetInk(t.accent), t.surfaceText) }
         RetroWidget.BATTERY -> {
             val box = batteryStillBox(size.width, size.height, inset)
             val state = spec.battery

@@ -75,23 +75,24 @@ internal fun rememberBattery(active: Boolean): State<BatteryState?> {
         val last = runCatching {
             ContextCompat.registerReceiver(context.applicationContext, null, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         }.getOrNull()
-        mutableStateOf(last?.let(::batteryOf))
+        mutableStateOf(last?.let(::batteryStateOf))
     }
     DisposableEffect(active, context) {
         if (!active) return@DisposableEffect onDispose { }
         val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) { batteryOf(i)?.let { state.value = it } }
+            override fun onReceive(c: Context, i: Intent) { batteryStateOf(i)?.let { state.value = it } }
         }
         val sticky = ContextCompat.registerReceiver(
             context.applicationContext, receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED,
         )
-        sticky?.let(::batteryOf)?.let { state.value = it }
+        sticky?.let(::batteryStateOf)?.let { state.value = it }
         onDispose { context.applicationContext.unregisterReceiver(receiver) }
     }
     return state
 }
 
-private fun batteryOf(i: Intent): BatteryState? {
+/** The battery from an ACTION_BATTERY_CHANGED intent (a full battery on the charger counts as charging); null when unknown. */
+fun batteryStateOf(i: Intent): BatteryState? {
     val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
     val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
     if (level < 0 || scale <= 0) return null

@@ -85,6 +85,9 @@ class ExportStillsScreenshotTest {
     @Test fun y2kChrome() = stills("y2k-chrome")
 
     @Test fun chooser() {
+        org.robolectric.Shadows.shadowOf(AppWidgetManager.getInstance(ctx)).putWidgetInfo(
+            7, android.appwidget.AppWidgetProviderInfo().apply { provider = android.content.ComponentName(ctx, net.cybercoretech.rewind.exports.FlipClockExportReceiver::class.java) },
+        )
         ActivityScenario.launch<ExportThemeActivity>(
             Intent(ctx, ExportThemeActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 7),
         ).use {
