@@ -80,7 +80,11 @@ internal fun CassetteWidget(reading: CassetteReading, media: MediaAccess, active
         val turn = rememberInfiniteTransition(label = "reels")
         turn.animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart), label = "reel").value
     } else 0f
-    val nowPlaying = tape?.let { stringResource(R.string.cassette_cd, it.title, it.artist) }
+    val untitled = stringResource(R.string.cassette_untitled)
+    val nowPlaying = tape?.let {
+        val what = if (it.artist.isEmpty()) it.title.ifEmpty { untitled } else "${it.title.ifEmpty { untitled }}, ${it.artist}"
+        stringResource(if (it.playing) R.string.cassette_cd else R.string.cassette_cd_paused, what)
+    }
     BoxWithConstraints(
         Modifier.fillMaxSize()
             .drawBehind {

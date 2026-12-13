@@ -7,6 +7,9 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.app.ActivityOptions
+import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -98,8 +101,20 @@ class AndroidMediaAccess(private val context: Context) : MediaAccess {
     override fun next() { runCatching { current?.transportControls?.skipToNext() } }
     override fun openPlayer() {
         val c = current ?: return
-        runCatching { c.sessionActivity!!.send() }.recoverCatching {
+        // The player is usually in the background: lend it Rewind's right to start an activity (Android 14+), as
+        // opening a notification does, or the system drops the start without an error.
+        runCatching { c.sessionActivity!!.send(context, 0, null, null, null, null, backgroundStartOptions()) }.recoverCatching {
             context.startActivity(context.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
 }
+
+/** Options that let a PendingIntent Rewind sends start an activity from the background (Android 14+); null before. */
+internal fun backgroundStartOptions(): Bundle? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        ActivityOptions.makeBasic()
+            .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+            .toBundle()
+    } else {
+        null
+    }

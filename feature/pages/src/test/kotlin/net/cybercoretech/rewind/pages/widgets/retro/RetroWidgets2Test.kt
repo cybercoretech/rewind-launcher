@@ -131,8 +131,28 @@ class RetroWidgets2Test {
         media.emit(CassetteReading.Tape("Africa", "Toto", playing = false))
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Play").performClick()
-        rule.onNodeWithContentDescription("Now playing: Africa, Toto").performClick()
+        rule.onNodeWithContentDescription("Paused: Africa, Toto").performClick()
         assertEquals(listOf("pause", "next", "previous", "play", "open"), media.calls)
+    }
+
+    /** TalkBack never reads empty fields ("Now playing: , ") and says when the tape is paused. */
+    @Test fun cassetteReadsUntitledAndPausedCleanly() {
+        val media = FakeMedia(CassetteReading.Tape("", "", playing = false))
+        show(RetroWidget.CASSETTE, media)
+        rule.onNodeWithContentDescription("Paused: Untitled tape").assertExists()
+        media.emit(CassetteReading.Tape("Africa", "", playing = true))
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Now playing: Africa").assertExists()
+    }
+
+    /** The playing app's screen opens even while that app is in the background (Android 14+ start rules). */
+    @Test fun openPlayerAllowsBackgroundStart() {
+        val wanted = android.app.ActivityOptions.makeBasic()
+            .setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle()
+        val got = backgroundStartOptions()!!
+        assertEquals(wanted.keySet(), got.keySet())
+        @Suppress("DEPRECATION")
+        for (k in wanted.keySet()) assertEquals(k, wanted.get(k), got.get(k))
     }
 
     @Test fun cassetteWithoutSessionIsNoTape() {
@@ -210,6 +230,12 @@ class RetroWidgets2Test {
         rule.onNodeWithContentDescription("Older").performClick()
         rule.onNodeWithContentDescription("Sms, Mum: call me, 2 of 3").performClick()
         assertEquals(listOf("k3"), opened)
+    }
+
+    @Test fun pagerWithoutSenderReadsCleanly() {
+        NotificationPreviews.recompute(listOf(note("k9", "com.chat", 9, "", "hello")))
+        show(RetroWidget.PAGER, FakeMedia(CassetteReading.NoTape), w = 240, h = 70)
+        rule.onNodeWithContentDescription("Chat: hello, 1 of 1").assertExists()
     }
 
     @Test fun pagerEmptyAndNoAccess() {

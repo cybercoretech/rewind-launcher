@@ -65,7 +65,10 @@ internal fun PagerWidget(entries: List<PagerEntry>, host: RetroHost, interactive
         val headSize = with(LocalDensity.current) { minOf(maxHeight * 0.2f, 14.dp).toSp() }
         val bodySize = with(LocalDensity.current) { minOf(maxHeight * (if (tall) 0.15f else 0.22f), 16.dp).toSp() }
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            val spoken = e?.let { stringResource(R.string.pager_cd, it.app, it.sender, it.text, i + 1, entries.size) }
+            val spoken = e?.let {
+                if (it.sender.isEmpty()) stringResource(R.string.pager_cd_no_sender, it.app, it.text, i + 1, entries.size)
+                else stringResource(R.string.pager_cd, it.app, it.sender, it.text, i + 1, entries.size)
+            }
             Box(
                 Modifier.weight(1f).fillMaxHeight().background(t.background, shape).border(1.dp, t.widgetInk(t.accent), shape)
                     .then(
