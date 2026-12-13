@@ -141,6 +141,8 @@ class RetroWidgetsTest {
         RetroWidget.LCD_CLOCK -> 200 to 50
         RetroWidget.ANALOG_CLOCK -> 100 to 100
         RetroWidget.BATTERY -> 160 to 60 // about a 2 x 1 tile: the percentage beside it needs room
+        RetroWidget.CASSETTE -> 240 to 130
+        RetroWidget.PAGER -> 240 to 70
     }
 
     @Test fun everyWidgetIsVisibleInEveryPack() {
@@ -177,6 +179,8 @@ class RetroWidgetsTest {
                 RetroWidget.LCD_CLOCK -> listOf("segments" to t.widgetInk(t.accent))
                 RetroWidget.ANALOG_CLOCK -> listOf("rim" to t.widgetInk(t.accent), "cap" to t.widgetInk(t.accentAlt))
                 RetroWidget.BATTERY -> listOf("fill" to batteryFill(t, BatteryState(76, charging = false)))
+                // Batch 2: checked in RetroWidgets2Test with a fake player and fake notifications.
+                RetroWidget.CASSETTE, RetroWidget.PAGER -> emptyList()
             }
             for ((what, c) in wanted) {
                 val n = near(px, c)
@@ -336,7 +340,7 @@ class RetroWidgetsTest {
         cap.setContent {
             RewindTheme(pack("plain"), plainFont = false, reducedMotion = false) {
                 Box(Modifier.size(200.dp, 100.dp)) {
-                    WidgetFrame(WidgetRef(-7, "rewind:cassette", 0), visible = true, onSetUp = {}, onRemove = {})
+                    WidgetFrame(WidgetRef(-7, "rewind:walkman", 0), visible = true, onSetUp = {}, onRemove = {})
                 }
             }
         }

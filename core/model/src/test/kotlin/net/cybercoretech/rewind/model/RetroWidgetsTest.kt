@@ -25,11 +25,11 @@ class RetroWidgetsTest {
         assertEquals(ref, back)
         assertTrue(back.isBuiltin)
         assertEquals(RetroWidget.FLIP_CLOCK, back.builtin)
-        assertEquals(listOf("flip-clock", "lcd-clock", "analog-clock", "battery"), RetroWidget.entries.map { it.id })
+        assertEquals(listOf("flip-clock", "lcd-clock", "analog-clock", "battery", "cassette", "pager"), RetroWidget.entries.map { it.id })
     }
 
     @Test fun unknownRewindKindIsBuiltinButHasNoKind() {
-        val ref = WidgetRef(-9, "rewind:cassette", 0)
+        val ref = WidgetRef(-9, "rewind:walkman", 0)
         assertTrue(ref.isBuiltin)
         assertNull(ref.builtin)
         assertFalse(WidgetRef(5, "com.w/.Clock", 0).isBuiltin)

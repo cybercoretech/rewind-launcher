@@ -12,6 +12,8 @@ enum class RetroWidget(val id: String, val gridW: Int, val gridH: Int, val strip
     LCD_CLOCK("lcd-clock", 8, 2, 2),
     ANALOG_CLOCK("analog-clock", 4, 4, 4),
     BATTERY("battery", 4, 2, 2),
+    CASSETTE("cassette", 8, 4, 4),
+    PAGER("pager", 8, 2, 2),
 }
 
 /**
