@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Transparent: the dial is in Rewind's still image. 200 dp, as the hands: AnalogClock only scales down, so the widget is capped at 216 dp (export_analog_info). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#00000000" />
+    <size android:width="200dp" android:height="200dp" />
+</shape>

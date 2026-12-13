@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -63,18 +64,28 @@ internal fun BatteryWidget(state: BatteryState?) {
     }
 }
 
+/** The ten segment boxes of a battery drawn in a [size] box (left to right). */
+internal fun batterySegmentRects(size: Size): List<Rect> {
+    val stroke = (size.height * 0.08f).coerceAtLeast(2f)
+    val body = Size(size.width - size.width * 0.06f, size.height)
+    val inset = stroke * 2
+    val gap = stroke * 0.6f
+    val segW = (body.width - inset * 2 - gap * 9) / 10
+    val segH = body.height - inset * 2
+    return (0 until 10).map { i -> Rect(Offset(inset + i * (segW + gap), inset), Size(segW, segH)) }
+}
+
 /** The battery body, nub, lit segments and bolt in a [size] box. */
-private fun DrawScope.drawBattery(size: Size, state: BatteryState?, outline: Color, fill: Color, lit: Int, panel: Color) {
+internal fun DrawScope.drawBattery(size: Size, state: BatteryState?, outline: Color, fill: Color, lit: Int, panel: Color) {
     val stroke = (size.height * 0.08f).coerceAtLeast(2f)
     val nubW = size.width * 0.06f
     val body = Size(size.width - nubW, size.height)
     drawRoundRect(outline, Offset(stroke / 2, stroke / 2), Size(body.width - stroke, body.height - stroke), CornerRadius(stroke * 1.5f), style = Stroke(stroke))
     drawRect(outline, Offset(body.width, size.height * 0.3f), Size(nubW, size.height * 0.4f))
     val inset = stroke * 2
-    val gap = stroke * 0.6f
-    val segW = (body.width - inset * 2 - gap * 9) / 10
-    val segH = body.height - inset * 2
-    for (i in 0 until lit) drawRect(fill, Offset(inset + i * (segW + gap), inset), Size(segW, segH))
+    val segs = batterySegmentRects(size)
+    val segH = segs[0].height
+    for (i in 0 until lit) drawRect(fill, segs[i].topLeft, segs[i].size)
     if (state?.charging == true) {
         // A bolt across the middle, in the panel colour so it reads on the lit segments.
         val cx = body.width / 2

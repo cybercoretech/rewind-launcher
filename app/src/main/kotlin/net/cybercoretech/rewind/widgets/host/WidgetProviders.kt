@@ -28,9 +28,12 @@ data class ProviderEntry(
 fun ProviderEntry.cells(cellWidthDp: Float, cellHeightDp: Float): Pair<Int, Int> =
     ceil(minWidthDp / cellWidthDp).toInt().coerceAtLeast(1) to ceil(minHeightDp / cellHeightDp).toInt().coerceAtLeast(1)
 
-/** Providers of locked or paused profiles can't be bound, so they aren't offered. */
-fun pickableProviders(all: List<ProviderEntry>, unavailableUsers: Set<Long>): List<ProviderEntry> =
-    all.filter { it.userSerial !in unavailableUsers }
+/**
+ * Providers of locked or paused profiles can't be bound, so they aren't offered. Rewind's own exported widgets
+ * ([ownPackage]) aren't either: inside Rewind the same kinds are in the Rewind group.
+ */
+fun pickableProviders(all: List<ProviderEntry>, unavailableUsers: Set<Long>, ownPackage: String? = null): List<ProviderEntry> =
+    all.filter { it.userSerial !in unavailableUsers && it.provider.packageName != ownPackage }
 
 /** What the picker needs from the system's providers; faked in tests. */
 interface WidgetProviderSource {

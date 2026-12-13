@@ -123,7 +123,7 @@ export const liveTourCards = [
     image: "/screenshots/s25/retro-widgets-grid.png",
     alt: "Rewind Launcher Grid page on a phone with a flip clock, an analog clock and an LCD clock.",
     accent: "ochre",
-    details: "They come first in Add widget, need no extra app, follow your 12/24-hour setting, and only update while their page is in sight. Tap a clock for your alarms or the battery for battery usage. The cassette player controls whatever is playing and the pager shows your latest messages, through the notification access Rewind already uses for badges; hidden and Private Space apps stay out of it.",
+    details: "They come first in Add widget, need no extra app, follow your 12/24-hour setting, and only update while their page is in sight. Tap a clock for your alarms or the battery for battery usage. The cassette player controls whatever is playing and the pager shows your latest messages, through the notification access Rewind already uses for badges; hidden and Private Space apps stay out of it. On another launcher, the clocks and battery are there too, in the theme you pick.",
     gallery: ["/screenshots/s25/retro-widgets-grid.png", "/screenshots/s25/retro-widgets-2.png", "/screenshots/s25/retro-widget-picker.png"]
   },
   {

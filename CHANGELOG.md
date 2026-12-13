@@ -5,6 +5,13 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### 🏠 Rewind widgets on other launchers
+- The **Flip clock**, **LCD clock**, **Analog clock** and **Battery** can now be added on any launcher, as **Rewind flip clock**, **Rewind LCD clock**, **Rewind analog clock** and **Rewind battery**.
+- Adding one opens **Choose a theme** (built-in themes, then your own); Back cancels the add. **Reconfigure** picks another theme on Android 12 and up.
+- The clocks are the phone's own clocks on Rewind's panel and follow the 12/24-hour setting. The battery shows the exact percentage and refreshes about every 15 minutes without waking the phone, so plugging in can take up to 15 minutes to show.
+- Editing or deleting one of your themes redraws the widgets using it; a deleted theme becomes Plain.
+- No new permission and no new library. Inside Rewind, these copies are left out of **Add widget** (Rewind's own widgets are already there).
+
 ### 🔤 Letter scroller under widgets
 - On List pages with widgets, the letter scroller now starts below the widget strip. It used to overlap the strip's lower edge, so a tap there went to the scroller instead of the widget.
 

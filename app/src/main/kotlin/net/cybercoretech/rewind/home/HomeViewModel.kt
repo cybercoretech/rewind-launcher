@@ -35,6 +35,7 @@ import net.cybercoretech.rewind.catalog.CatalogState
 import net.cybercoretech.rewind.catalog.pruneUninstalled
 import net.cybercoretech.rewind.catalog.reconcile
 import net.cybercoretech.rewind.data.ConfigStore
+import net.cybercoretech.rewind.exports.ExportRefresher
 import net.cybercoretech.rewind.data.LoadResult
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.RewindConfig
@@ -79,6 +80,8 @@ class HomeViewModel(
     private val packNotice: (failedId: String) -> String,
     private val io: CoroutineDispatcher,
     private val pruneQuietMs: Long = 500,
+    /** Told after a save that changed the My themes (widgets on other launchers draw from them). Runs on [io]. */
+    private val exports: ExportRefresher = ExportRefresher {},
 ) : ViewModel() {
     private val _state = MutableStateFlow<HomeUiState?>(null)
     val state: StateFlow<HomeUiState?> = _state
@@ -96,6 +99,8 @@ class HomeViewModel(
     /** False after an unreadable file: it was left untouched and must stay that way. */
     @Volatile private var persist = true
     private var pruned = false
+    /** The My themes in the file as last saved or loaded; null before the first load. Read and written on [io]. */
+    @Volatile private var savedPacks: List<kotlinx.serialization.json.JsonElement>? = null
     /** The pack id [pack] was loaded for; null before the first publish. */
     private var packId: String? = null
     private var pack: ThemePack = BuiltInPacks.PLAIN
@@ -138,7 +143,13 @@ class HomeViewModel(
                 otherNotice = SAVE_FAILED_NOTICE
                 it?.copy(notice = shownNotice())
             }
+            return
         }
+        val packs = config.customPacks
+        val changed = savedPacks != null && packs != savedPacks
+        savedPacks = packs
+        // The file is saved; a widget that can't be redrawn is not a failed save.
+        if (changed) runCatching { exports.themesChanged() }.onFailure { Log.w(TAG, "Redrawing widgets on other launchers failed", it) }
     }
 
     /** The scope is cancelled before this runs, so a change still waiting in the channel is saved here. */
@@ -161,6 +172,7 @@ class HomeViewModel(
             }.let { it.copy(pack = loadPack(it.config)) }
         }
         persist = loaded.persist
+        savedPacks = loaded.config.customPacks
         val kept = withContext(io) { store.kept() }
         _canUndoImport.value = kept != null
         // The setup kept for undo comes back with its widgets, so their host ids aren't orphans.

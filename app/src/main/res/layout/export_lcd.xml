@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/export_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/export_still" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <TextClock android:id="@+id/export_time" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="center" android:fontFamily="monospace" android:textStyle="bold" android:maxLines="1"
+        android:format12Hour="h:mm" android:format24Hour="HH:mm" />
+    <TextClock android:id="@+id/export_ampm" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="bottom|end" android:padding="10dp" android:fontFamily="monospace" android:maxLines="1"
+        android:format12Hour="a" android:format24Hour="" android:importantForAccessibility="no" />
+</FrameLayout>

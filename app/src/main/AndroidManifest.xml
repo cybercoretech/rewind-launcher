@@ -49,5 +49,32 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- Rewind's clocks and battery for other launchers; each asks for a theme when it is added. -->
+        <receiver android:name="net.cybercoretech.rewind.exports.FlipClockExportReceiver" android:exported="false" android:label="@string/export_flip_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/export_flip_info" />
+        </receiver>
+        <receiver android:name="net.cybercoretech.rewind.exports.LcdClockExportReceiver" android:exported="false" android:label="@string/export_lcd_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/export_lcd_info" />
+        </receiver>
+        <receiver android:name="net.cybercoretech.rewind.exports.AnalogClockExportReceiver" android:exported="false" android:label="@string/export_analog_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/export_analog_info" />
+        </receiver>
+        <receiver android:name="net.cybercoretech.rewind.exports.BatteryExportReceiver" android:exported="false" android:label="@string/export_battery_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/export_battery_info" />
+        </receiver>
+        <!-- The exported battery's 15-minute, non-waking refresh (an alarm, so no permission). -->
+        <receiver android:name="net.cybercoretech.rewind.exports.BatteryRefreshReceiver" android:exported="false" />
+        <activity
+            android:name="net.cybercoretech.rewind.exports.ExportThemeActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/export_choose_theme">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
     </application>
 </manifest>

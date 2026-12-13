@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hour hand: 0.48 of the radius, as Rewind's own analog clock. Tinted to the theme on Android 12+. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="200dp" android:viewportWidth="200" android:viewportHeight="200">
+    <path android:pathData="M100,100 L100,52" android:strokeColor="#FF9E9E9E" android:strokeWidth="9" android:strokeLineCap="round" />
+</vector>

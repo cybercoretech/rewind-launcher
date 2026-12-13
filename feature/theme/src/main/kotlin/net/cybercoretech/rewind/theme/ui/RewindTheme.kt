@@ -58,6 +58,9 @@ data class RewindThemeState(
 
 private fun hex(s: String): Color = Color(0xFF000000L or s.substring(1).toLong(16))
 
+/** The tokens of [this] pack for drawing outside a composition (exported widgets); Plain's when the pack is invalid. */
+fun ThemePack.widgetTokens(): RewindTokens = tokensOf(if (validationError() == null) this else BuiltInPacks.PLAIN)
+
 private fun tokensOf(pack: ThemePack, scrimAlpha: Float = pack.scrimAlpha()): RewindTokens = pack.palette.let {
     RewindTokens(
         background = hex(it.background),

@@ -48,6 +48,7 @@ import net.cybercoretech.rewind.apps.HomeRole
 import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
 import net.cybercoretech.rewind.catalog.CatalogEvent
 import net.cybercoretech.rewind.data.ConfigStore
+import net.cybercoretech.rewind.exports.refreshExports
 import net.cybercoretech.rewind.home.HomeActions
 import net.cybercoretech.rewind.home.HomeScreen
 import net.cybercoretech.rewind.home.HomeViewModel
@@ -155,6 +156,7 @@ class MainActivity : ComponentActivity() {
                 packNotice = { applicationContext.getString(R.string.pack_fallback_notice, it) },
                 // ConfigStore is not thread-safe: all store access shares one thread.
                 io = Dispatchers.IO.limitedParallelism(1),
+                exports = { refreshExports(applicationContext) },
             ) as T
         }
     }
@@ -223,7 +225,7 @@ class MainActivity : ComponentActivity() {
                     undoImport = viewModel::undoImport,
                     canUndoImport = viewModel.canUndoImport,
                     openShade = { NotificationShade.open(this) },
-                    widgetProviders = { pickableProviders(widgets.providers.list(), unavailableProfiles()) },
+                    widgetProviders = { pickableProviders(widgets.providers.list(), unavailableProfiles(), ownPackage = packageName) },
                     widgetPreview = { entry, px -> widgets.providers.preview(entry, px)?.asImageBitmap() },
                     addWidget = { entry, target, size ->
                         widgets.pageSize = size
