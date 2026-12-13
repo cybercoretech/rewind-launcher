@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -70,7 +71,8 @@ class ExportThemeActivity : ComponentActivity() {
 @androidx.compose.runtime.Composable
 private fun ThemeList(kind: RetroWidget, choices: List<ThemePack>, onPick: (ThemePack) -> Unit) {
     val t = RewindTheme.current.tokens
-    Column(Modifier.fillMaxSize().background(t.background).verticalScroll(rememberScrollState()).padding(16.dp)) {
+    // Clear of the status and navigation bars (Android 15 draws apps edge to edge).
+    Column(Modifier.fillMaxSize().background(t.background).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(
             androidx.compose.ui.res.stringResource(R.string.export_choose_theme), color = t.text, fontSize = 22.sp,
             modifier = Modifier.padding(bottom = 12.dp).semantics { heading() },

@@ -99,6 +99,15 @@ class ExportWidgetsTest {
         }
     }
 
+    @Test fun flipDigitsFillTallCards() {
+        // Fossify gave a 4 x 2 flip clock 252 x 216 dp: cards 115 dp wide; two digits should fill over half of one.
+        val d = context.resources.displayMetrics.density
+        val v = buildExportViews(context, RetroWidget.FLIP_CLOCK, BuiltInPacks.PLAIN, 252, 216, null).apply(context, FrameLayout(context))
+        val hour = v.all(TextClock::class.java).first { it.id == net.cybercoretech.rewind.R.id.export_hour }
+        val cardW = (252 - 16 - 6) / 2f
+        assertTrue("hour text ${hour.textSize / d} dp", hour.textSize / d >= cardW * 0.5f)
+    }
+
     @Test fun batteryShowsLevelAndReadsIt() {
         val v = applied(RetroWidget.BATTERY, BatteryState(76, charging = true))
         assertTrue(v.all(TextView::class.java).any { it.text.toString() == "76%" })

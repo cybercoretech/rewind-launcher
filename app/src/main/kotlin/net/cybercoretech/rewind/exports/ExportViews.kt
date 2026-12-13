@@ -112,7 +112,7 @@ fun buildExportViews(context: Context, kind: RetroWidget, pack: ThemePack, width
             val cardW = (innerW - 6) / 2
             val cardH = minOf(innerH, cardW * 1.1f)
             val ink = t.text.toArgb()
-            for (id in listOf(R.id.export_hour, R.id.export_minute)) { v.setTextColor(id, ink); size(id, minOf(cardH * 0.6f, cardW * 0.38f)) }
+            for (id in listOf(R.id.export_hour, R.id.export_minute)) { v.setTextColor(id, ink); size(id, minOf(cardH * 0.6f, cardW * 0.55f)) }
             v.setTextColor(R.id.export_ampm, ink)
             size(R.id.export_ampm, minOf(cardH * 0.13f, cardW * 0.1f).coerceAtLeast(8f))
             val top = ((innerH - cardH) / 2 + 4) * density

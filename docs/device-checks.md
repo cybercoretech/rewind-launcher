@@ -310,10 +310,14 @@ S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restor
 
 ## Rewind widgets on other launchers
 
-S25 (RFGL93GWEPV), on a launcher other than Rewind:
+S25 (RFGL93GWEPV), checked 2026-12-12 by adb script on Fossify Home (already installed), Rewind's config backed up and restored byte for byte, 12/24-hour setting set back, Rewind home again afterwards:
 
-- [ ] Each of the four appears in that launcher's widget list; adding one opens **Choose a theme**, and Back cancels the add.
-- [ ] The picked theme is drawn; the clocks match the status bar across a minute change; switching 12/24-hour updates them.
-- [ ] The battery shows the right percentage; after plugging in it updates within 15 minutes.
-- [ ] **Reconfigure** changes the theme; removing a widget forgets its theme.
-- [ ] `dumpsys alarm` shows only Rewind's 15-minute, non-waking battery alarm (none each minute).
+- [x] All four appear in Fossify's widget list as **Rewind flip clock**, **Rewind LCD clock**, **Rewind analog clock** and **Rewind battery** (Fossify shows the app icon, not the preview layout). Adding one opens **Choose a theme**, with My themes after the built-ins.
+- [x] LCD in Phosphor, analog in VHS, battery in Beveled, flip in Y2K Chrome: each drawn in its theme. The clocks matched the status bar and ticked over on their own (8:39 → 8:41 → 8:43 → 8:44).
+- [x] 24-hour setting: the flip clock showed 20:45 with no AM/PM.
+- [x] Battery: 100 % and charging, as the status bar; a tap opened battery usage.
+- [x] Removing a widget forgot its theme; removing the last battery cancelled the refresh alarm.
+- [x] `dumpsys alarm`: one Rewind alarm, RTC (non-waking), repeating every 900000 ms, inexact. Nothing each minute.
+- [x] Found and fixed: the chooser's title sat under the status bar; the flip digits were small on tall cards (Fossify's 4 x 2 is 252 x 216 dp).
+- [ ] **Reconfigure**: Fossify has none (only Resize and Remove); left for a launcher that offers it, to avoid changing the owner's One UI Home layout. The same chooser flow is covered by tests.
+- [ ] Battery after unplugging, within 15 minutes: not waited for (covered by tests of the refresh).
