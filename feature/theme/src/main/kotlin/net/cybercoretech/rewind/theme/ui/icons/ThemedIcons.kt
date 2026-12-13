@@ -31,6 +31,8 @@ import net.cybercoretech.rewind.model.IconOverride
 import net.cybercoretech.rewind.model.ICON_RETRO80
 import net.cybercoretech.rewind.model.ICON_RETRO90
 import net.cybercoretech.rewind.theme.BuiltInPacks
+import net.cybercoretech.rewind.theme.bareBackdrops
+import net.cybercoretech.rewind.theme.bareGlyphColors
 import net.cybercoretech.rewind.theme.ThemePack
 
 /** The cache holds at most this many bitmap bytes (about 16 MB), however many icons that is. */
@@ -90,6 +92,15 @@ class ThemedIcons(
         val anyRole: Lazy<Map<String, Set<String>>>,
     ) {
         val glyphColors: List<Int> by lazy { pack.icons.glyph.map(Color::parseColor) }
+
+        /** The glyph colours for bare icons: the pack's own unless they'd be hard to read without a tile. */
+        val bareGlyphColors: List<Int> by lazy { pack.bareGlyphColors().map(Color::parseColor) }
+
+        /** The darkest backdrop a bare icon can sit on, and the halo that keeps a dark picture readable there. */
+        val darkBackdrop: Int by lazy { pack.bareBackdrops().second }
+        val haloColour: Int by lazy { Color.parseColor(pack.palette.text) }
+
+        fun glyphColors(bare: Boolean): List<Int> = if (bare) bareGlyphColors else glyphColors
     }
 
     private val cache = object : LruCache<CacheKey, ImageBitmap>(maxBytes) {
@@ -209,7 +220,8 @@ class ThemedIcons(
         val seen = version.get()
         val sel = selection
         val drawable = system(key, size) ?: return null
-        val image = render(sel, key, drawable, size, bare).asImageBitmap()
+        val rendered = render(sel, key, drawable, size, bare)
+        val image = (if (bare) readable(sel, rendered) else rendered).asImageBitmap()
         synchronized(cache) { if (version.get() == seen) cache.put(cacheKey, image) }
         return image
     }
@@ -271,7 +283,7 @@ class ThemedIcons(
             ICON_REWIND -> {
                 val glyph = glyphDrawable(o.name) ?: return null
                 if (bare) {
-                    boxed(sel, size, GLYPH_INNER, bare = true) { canvas, rect -> drawGlyph(canvas, rect, glyph, sel.glyphColors, sel.pack.icons.scanlines) }
+                    boxed(sel, size, GLYPH_INNER, bare = true) { canvas, rect -> drawGlyph(canvas, rect, glyph, sel.bareGlyphColors, sel.pack.icons.scanlines) }
                 } else if (unframed) {
                     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
                     val inset = (size * (1 - GLYPH_INNER) / 2).toInt()
@@ -312,7 +324,7 @@ class ThemedIcons(
         val glyph = glyphFor(sel, key)?.let(glyphDrawable)
         return if (glyph != null) {
             boxed(sel, size, GLYPH_INNER, bare) { canvas, rect ->
-                drawGlyph(canvas, rect, glyph, sel.glyphColors, sel.pack.icons.scanlines)
+                drawGlyph(canvas, rect, glyph, sel.glyphColors(bare), sel.pack.icons.scanlines)
             }
         } else {
             fallbackA(sel, systemIcon, size, bare)
@@ -339,7 +351,7 @@ class ThemedIcons(
         val mono = if (adaptive != null && Build.VERSION.SDK_INT >= 33) adaptive.monochrome else null
         if (mono != null && drawsSomething(mono)) {
             return boxed(sel, size, GLYPH_INNER, bare) { canvas, rect ->
-                drawGlyph(canvas, rect, SafeZone(mono), sel.glyphColors, sel.pack.icons.scanlines)
+                drawGlyph(canvas, rect, SafeZone(mono), sel.glyphColors(bare), sel.pack.icons.scanlines)
             }
         }
         val content: Drawable = adaptive?.foreground?.let(::SafeZone) ?: systemIcon
@@ -347,7 +359,8 @@ class ThemedIcons(
             if (rect.width() <= 0 || rect.height() <= 0) return@boxed
             val src = Bitmap.createBitmap(rect.width(), rect.height(), Bitmap.Config.ARGB_8888)
             drawInto(Canvas(src), content, Rect(0, 0, rect.width(), rect.height()))
-            canvas.drawBitmap(duotone(src, sel.glyphColors.first(), sel.glyphColors.last()), rect.left.toFloat(), rect.top.toFloat(), null)
+            val colours = sel.glyphColors(bare)
+            canvas.drawBitmap(duotone(src, colours.first(), colours.last()), rect.left.toFloat(), rect.top.toFloat(), null)
         }
     }
 
@@ -380,6 +393,25 @@ class ThemedIcons(
         return bitmap
     }
 
+    /**
+     * A bare icon as it will be shown: as drawn, or, when it's too dark for the List page ([needsHalo]), shrunk to
+     * [BARE_INNER] and ringed with the pack's text colour so it reads on any wallpaper.
+     */
+    private fun readable(sel: Selection, bitmap: Bitmap): Bitmap {
+        val w = bitmap.width
+        val h = bitmap.height
+        val px = IntArray(w * h).also { bitmap.getPixels(it, 0, w, 0, 0, w, h) }
+        if (!needsHalo(px, sel.darkBackdrop)) return bitmap
+        val shrunk = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val inset = (w * (1 - BARE_INNER) / 2).toInt()
+        val dst = android.graphics.RectF(inset.toFloat(), inset.toFloat(), (w - inset).toFloat(), (h - inset).toFloat())
+        Canvas(shrunk).drawBitmap(bitmap, null, dst, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        val shrunkPx = IntArray(w * h).also { shrunk.getPixels(it, 0, w, 0, 0, w, h) }
+        val ringed = withHalo(shrunkPx, w, h, sel.haloColour, radius = maxOf(1, w / HALO_DIVISOR))
+        shrunk.setPixels(ringed, 0, w, 0, 0, w, h)
+        return shrunk
+    }
+
     private fun drawn(content: Drawable, size: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         drawInto(Canvas(bitmap), content, Rect(0, 0, size, size))
@@ -398,6 +430,9 @@ private const val PROBE = 24
 
 /** A bare glyph fills this much of its square: no frame around it, so it can be bigger than [GLYPH_INNER]. */
 private const val BARE_INNER = 0.9f
+
+/** A halo is the icon's size / this wide (2 px at 64 px), at least 1 px. */
+private const val HALO_DIVISOR = 32
 
 private data class CacheKey(val key: AppKey, val size: Int, val bare: Boolean)
 

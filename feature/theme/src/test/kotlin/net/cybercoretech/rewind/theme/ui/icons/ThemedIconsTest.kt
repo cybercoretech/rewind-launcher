@@ -14,6 +14,7 @@ import net.cybercoretech.rewind.model.IconOverride
 import net.cybercoretech.rewind.catalog.CatalogEvent
 import net.cybercoretech.rewind.model.AppKey
 import net.cybercoretech.rewind.model.IconChoice
+import net.cybercoretech.rewind.theme.bareBackdrops
 import net.cybercoretech.rewind.theme.ui.bundledPack
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -604,6 +605,37 @@ class ThemedIconsTest {
         assertTrue(t.icon(pKey, 96)!!.asAndroidBitmap().sameAs(framed.asAndroidBitmap()))
         assertTrue(t.icon(pKey, 96, bare = true)!!.asAndroidBitmap().sameAs(bare.asAndroidBitmap()))
         assertEquals("each drawn once, then served from the cache", 2, systemCalls)
+    }
+
+    private fun ImageBitmap.pixels(): IntArray =
+        IntArray(width * height).also { asAndroidBitmap().getPixels(it, 0, width, 0, 0, width, height) }
+
+    @Test
+    fun bareGlyphOnBeveledTakesReadableColours() {
+        val beveled = bundledPack("beveled")
+        val t = icons().apply { select(beveled, IconChoice.Rewind) }
+        val bare = t.icon(pKey, 96, bare = true)!!
+        val dark = beveled.bareBackdrops().second
+        assertFalse("the glyph reads on the dark side without a halo", needsHalo(bare.pixels(), dark))
+        assertEquals("no halo ring either: the edge stays clear", 0, Color.alpha(bare.px(2, 48)))
+    }
+
+    @Test
+    fun bareDarkPictureGetsAHaloInTheTextColour() {
+        systemResult = { ColorDrawable(0xFF000080.toInt()) }
+        val t = icons().apply { select(neon, IconChoice.System) }
+        val bare = t.icon(pKey, 96, bare = true)!!
+        assertEquals("the picture is still drawn", 0xFF000080.toInt(), bare.px(48, 48))
+        val edge = bare.px(3, 48)
+        assertEquals("a ring in the pack's text colour", 0xF4ECFF, edge and 0xFFFFFF)
+        assertTrue(Color.alpha(edge) >= 0xC0)
+    }
+
+    @Test
+    fun bareLightPictureGetsNoHalo() {
+        systemResult = { ColorDrawable(Color.WHITE) }
+        val t = icons().apply { select(neon, IconChoice.System) }
+        assertEquals(Color.WHITE, t.icon(pKey, 96, bare = true)!!.px(0, 0))
     }
 
     @Test
