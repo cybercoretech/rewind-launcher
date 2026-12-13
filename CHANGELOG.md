@@ -5,6 +5,9 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### 🔤 Letter scroller under widgets
+- On List pages with widgets, the letter scroller now starts below the widget strip. It used to overlap the strip's lower edge, so a tap there went to the scroller instead of the widget.
+
 ### 📟 Rewind widgets
 - Four widgets drawn by Rewind itself, first in **Add widget** under **Rewind**: a **Flip clock**, an **LCD clock**, an **Analog clock** and a **Battery**. No permission and no extra app.
 - They use the current theme's colours, fonts and panel style; a theme colour too faint on its own panel is swapped for the panel's text colour.
