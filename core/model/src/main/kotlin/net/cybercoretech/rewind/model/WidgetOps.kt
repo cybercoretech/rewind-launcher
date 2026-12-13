@@ -67,22 +67,23 @@ fun RewindConfig.widgetRef(pageId: String, itemId: String): WidgetRef? {
         ?: page.widgets.firstOrNull { it.id == itemId }?.widget
 }
 
-/** Every bound host id the config uses, on every page. */
-fun RewindConfig.allWidgetIds(): Set<Int> = pages.flatMap { it.widgetRefs() }.filter { it.bound }.map { it.appWidgetId }.toSet()
+/** Every bound host id the config uses, on every page. Rewind's own widgets have no host id and are left out. */
+fun RewindConfig.allWidgetIds(): Set<Int> =
+    pages.flatMap { it.allWidgetRefs() }.filter { it.bound && !it.isBuiltin }.map { it.appWidgetId }.toSet()
 
-/** Every widget marked to be set up again: host ids don't survive a restore onto another install. */
+/**
+ * Every widget marked to be set up again: host ids don't survive a restore onto another install. Rewind's own
+ * widgets have no host id, so they are kept as they are.
+ */
 fun RewindConfig.forgetWidgetIds(): RewindConfig = copy(
     pages = pages.map { page ->
-        val unbound = { r: WidgetRef -> r.copy(appWidgetId = WIDGET_UNBOUND) }
+        val unbound = { r: WidgetRef -> if (r.isBuiltin) r else r.copy(appWidgetId = WIDGET_UNBOUND) }
         val content = (page.content as? GridContent)?.let { g ->
             g.copy(items = g.items.map { if (it is WidgetItem) it.copy(widget = unbound(it.widget)) else it })
         } ?: page.content
         page.copy(content = content, widgets = page.widgets.map { it.copy(widget = unbound(it.widget)) })
     },
 )
-
-private fun Page.widgetRefs(): List<WidgetRef> =
-    (content as? GridContent)?.items.orEmpty().filterIsInstance<WidgetItem>().map { it.widget } + widgets.map { it.widget }
 
 /** Applies [edit] to the strip of List or Modules page [pageId]; a grid or missing page, or no change, leaves the config as is. */
 private fun RewindConfig.editStrip(pageId: String, edit: (List<StripWidget>) -> List<StripWidget>): RewindConfig {
