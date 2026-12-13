@@ -3,7 +3,9 @@
 All notable changes to Rewind. Versions follow [Semantic Versioning](https://semver.org/); `-alpha` builds are early
 previews: expect rough edges, and back up your setup (Settings → Backup) before updating.
 
-## Unreleased
+## 0.2.0 — 2026-12-12
+
+Widgets (Android and Rewind's own, also on other launchers), six new themes, My themes, folder shapes and colours, and moving apps between pages.
 
 ### 🏠 Rewind widgets on other launchers
 - The **Flip clock**, **LCD clock**, **Analog clock** and **Battery** can now be added on any launcher, as **Rewind flip clock**, **Rewind LCD clock**, **Rewind analog clock** and **Rewind battery**.

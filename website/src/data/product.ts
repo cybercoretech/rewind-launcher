@@ -3,13 +3,13 @@ export const product = {
   headline: "Your home screen. Your era.",
   description:
     "A retro-inspired Android launcher with modern control. Switch the look, shape your pages, add widgets drawn in your theme, organize every app, and make your phone feel like yours.",
-  version: "0.1.0",
-  releaseTag: "0.1.0",
-  releaseDate: "6 December 2026",
+  version: "0.2.0",
+  releaseTag: "0.2.0",
+  releaseDate: "12 December 2026",
   minAndroid: "Android 11 / API 30 or newer",
   github: "https://github.com/cybercoretech/rewind-launcher",
   releases: "https://github.com/cybercoretech/rewind-launcher/releases",
-  releaseUrl: "https://github.com/cybercoretech/rewind-launcher/releases/tag/0.1.0",
+  releaseUrl: "https://github.com/cybercoretech/rewind-launcher/releases/tag/0.2.0",
   latestUrl: "https://github.com/cybercoretech/rewind-launcher/releases/latest",
   changelog: "https://github.com/cybercoretech/rewind-launcher/blob/main/CHANGELOG.md",
   privacy: "https://github.com/cybercoretech/rewind-launcher/blob/main/PRIVACY.md",
@@ -29,8 +29,8 @@ export const product = {
   ]
 } as const;
 
-/** Shown on anything that is on main but not yet in a release. */
-export const nextRelease = "NEXT RELEASE";
+/** Shown on everything 0.2.0 added. */
+export const nextRelease = "NEW IN 0.2.0";
 
 export const features = [
   {
