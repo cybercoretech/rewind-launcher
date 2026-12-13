@@ -1,7 +1,6 @@
 package net.cybercoretech.rewind.settings
 
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -39,6 +38,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import net.cybercoretech.rewind.R
 import net.cybercoretech.rewind.theme.ui.RewindTheme
 
@@ -116,13 +116,13 @@ fun AboutScreen(version: String, open: (Intent) -> Boolean, onClose: () -> Unit,
         Heading(R.string.about_links)
         ABOUT_LINKS.forEach { link ->
             LinkRow(stringResource(link.label), link.url.removePrefix("https://"), link.tag) {
-                go(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).addCategory(Intent.CATEGORY_BROWSABLE))
+                go(Intent(Intent.ACTION_VIEW, link.url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
             }
         }
 
         Heading(R.string.about_contact)
         LinkRow(stringResource(R.string.about_email), ABOUT_EMAIL, "about-email") {
-            go(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$ABOUT_EMAIL")))
+            go(Intent(Intent.ACTION_SENDTO, "mailto:$ABOUT_EMAIL".toUri()))
         }
 
         Heading(R.string.about_privacy_heading)

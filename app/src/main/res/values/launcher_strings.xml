@@ -390,5 +390,5 @@
     <string name="about_licences">Licences</string>
     <string name="about_licence_body">Rewind is free software under the GNU GPL 3.0. Its icons are original. The fonts below are under the SIL Open Font License 1.1.</string>
     <string name="about_font_licence">SIL Open Font License 1.1 · tap to read</string>
-    <string name="about_copyright">Copyright (c) 2026 Cybercore Tech</string>
+    <string name="about_copyright">Copyright © 2026 Cybercore Tech</string>
 </resources>
