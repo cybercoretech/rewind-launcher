@@ -1,22 +1,23 @@
 ---
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
 import { themes } from "../../data/catalog";
+import { nextRelease, product } from "../../data/product";
 ---
-<MarketingLayout title="Themes" description="Explore Rewind Launcher's ten theme packs.">
+<MarketingLayout title="Themes" description="Explore Rewind Launcher's ten themes and My themes.">
   <section class="page-intro shell">
-    <p class="eyebrow">THEME GALLERY / 10 PACKS</p>
+    <p class="eyebrow">// THEME GALLERY · 10 PACKS</p>
     <h1>Ten ways to change the feel.</h1>
-    <p>Each pack changes colours, fonts, panels, page indicators, backdrops, and icon frames together.</p>
+    <p>Each theme changes colours, fonts, panels, page indicators, backdrops and icon frames together. Plain, Phosphor, Neon Grid and Beveled are in {product.releaseTag}; the rest are marked {nextRelease}. Want your own? <a class="text-link" href="/features/my-themes/">My themes ↗</a></p>
   </section>
-  <section class="catalog-grid shell">
+  <section class="catalog-grid theme-catalog-grid shell">
     {themes.map((theme) => (
       <a class="catalog-card theme-catalog-card" href={`/themes/${theme.slug}/`}>
         <img src={theme.image} alt={`${theme.name} theme list page`} loading="lazy" />
         <div class="catalog-card-body">
-          <span class="eyebrow" style={`color:${theme.accent}`}>{theme.tone}</span>
+          <span class="eyebrow" style={`color:${theme.accent}`}>{theme.tone}{!theme.inRelease && <span class="next-chip">{nextRelease}</span>}</span>
           <h2>{theme.name}</h2>
           <p>{theme.description}</p>
-          <span class="text-link">Explore theme <span aria-hidden="true">↗</span></span>
+          <span class="text-link">Every screen <span aria-hidden="true">↗</span></span>
         </div>
       </a>
     ))}

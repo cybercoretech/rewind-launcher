@@ -1,30 +1,51 @@
 ---
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
-import { themes } from "../../data/catalog";
+import ShotScroller from "../../components/ShotScroller.astro";
+import { themes, themeScreens } from "../../data/catalog";
+import { nextRelease, product } from "../../data/product";
 
 export function getStaticPaths() {
   return themes.map((theme) => ({ params: { slug: theme.slug }, props: { theme } }));
 }
 
 const { theme } = Astro.props;
+const screens = themeScreens(theme);
+const i = themes.findIndex((t) => t.slug === theme.slug);
+const prev = themes[(i - 1 + themes.length) % themes.length];
+const next = themes[(i + 1) % themes.length];
 ---
 <MarketingLayout title={theme.name} description={theme.description}>
   <section class="detail-hero shell">
     <div>
-      <p class="eyebrow" style={`color:${theme.accent}`}>{theme.tone}</p>
+      <p class="eyebrow" style={`color:${theme.accent}`}>// {theme.tone.toUpperCase()}{!theme.inRelease && <span class="next-chip">{nextRelease}</span>}</p>
       <h1>{theme.name}</h1>
       <p class="detail-lede">{theme.description}</p>
-      <a class="button button-primary" href="/themes/">Back to themes <span aria-hidden="true">↗</span></a>
+      <dl class="theme-facts">
+        <div><dt>Look</dt><dd>{theme.look}</dd></div>
+        <div><dt>Fonts</dt><dd>{theme.fonts}</dd></div>
+        <div><dt>Backdrop</dt><dd>{theme.backdrop}</dd></div>
+        <div><dt>Page indicator</dt><dd>{theme.indicator}</dd></div>
+        <div><dt>Icon frame</dt><dd>{theme.iconFrame}</dd></div>
+        <div><dt>Available</dt><dd>{theme.inRelease ? `In ${product.releaseTag}` : "Next release (on main now)"}</dd></div>
+      </dl>
+      <a class="button button-primary" href="/themes/">All themes <span aria-hidden="true">↗</span></a>
     </div>
-    <img src={theme.image} alt={`${theme.name} theme screenshot`} width="720" height="1280" />
+    <img src={theme.image} alt={`${theme.name} List page`} width="540" height="1170" />
+  </section>
+  <section class="shell detail-gallery">
+    <ShotScroller shots={screens} label={`${theme.name.toUpperCase()} / EVERY SCREEN`} />
+    <nav class="pager-nav" aria-label="More themes">
+      <a href={`/themes/${prev.slug}/`}><span aria-hidden="true">‹</span> {prev.name}</a>
+      <a href={`/themes/${next.slug}/`}>{next.name} <span aria-hidden="true">›</span></a>
+    </nav>
   </section>
   <section class="detail-band">
     <div class="shell detail-band-grid">
       <div>
-        <p class="eyebrow">AVAILABLE NOW</p>
-        <h2>A complete look, not a wallpaper.</h2>
+        <p class="eyebrow">A COMPLETE LOOK</p>
+        <h2>Not a wallpaper.</h2>
       </div>
-      <p>The theme system carries the visual language through home pages, drawers, folders, badges, page indicators, and glyphs so the launcher feels intentional from every angle.</p>
+      <p>The theme carries through home pages, the drawer, folders, badges, page indicators, glyphs and Rewind's own widgets. Duplicate it in My themes to make it yours.</p>
     </div>
   </section>
 </MarketingLayout>

@@ -1,20 +1,36 @@
 ---
 import { product } from "../data/product";
 
+const base = Astro.url.pathname === "/" ? "" : "/";
 const links = [
-  { href: "#features", label: "Features", icon: "features" },
-  { href: "#themes", label: "Themes", icon: "themes" },
-  { href: "#live-tour", label: "Live tour", icon: "gallery" },
-  { href: "#privacy", label: "Privacy", icon: "privacy" },
-  { href: "#download", label: "Download", icon: "download" }
+  { href: `${base}#features`, label: "Features", icon: "features", detail: "Pages, widgets, icons and control" },
+  { href: `${base}#themes`, label: "Themes", icon: "themes", detail: "Ten eras and My themes" },
+  { href: `${base}#widgets`, label: "Widgets", icon: "grid", detail: "Six Rewind widgets in your theme" },
+  { href: `${base}#gallery`, label: "Gallery", icon: "gallery", detail: "Every screen, grouped" },
+  { href: `${base}#privacy`, label: "Privacy", icon: "privacy", detail: "Local-only by design" },
+  { href: `${base}#install`, label: "Install", icon: "download", detail: "GitHub or F-Droid" }
 ];
 
 const searchItems = [
-  { href: "#features", label: "Features", detail: "Pages, icons, and launcher controls" },
-  { href: "#themes", label: "Themes", detail: "Plain, Phosphor, Neon Grid, and Beveled" },
-  { href: "#live-tour", label: "Captured on device", detail: "Live Galaxy S25 launcher screens" },
-  { href: "#privacy", label: "Privacy", detail: "Local-only data and no trackers" },
-  { href: "#download", label: "Download", detail: `Release ${product.releaseTag}` },
+  { href: `${base}#features`, label: "Features", detail: "Pages, widgets, themes, icons, folders and control" },
+  { href: "/features/", label: "All feature pages", detail: "One page per feature, with screens" },
+  { href: "/features/pages/", label: "Pages", detail: "List, Grid and Modules pages; This page" },
+  { href: "/features/moving-between-pages/", label: "Moving between pages", detail: "Drag apps between pages and out of folders" },
+  { href: "/features/folders/", label: "Folders", detail: "Shapes, previews, colours, per-folder options" },
+  { href: "/features/app-drawer/", label: "App drawer", detail: "A–Z list, grid or Modules" },
+  { href: "/features/modules/", label: "Modules", detail: "Categories with sub-folders" },
+  { href: "/features/widgets/", label: "Android widgets", detail: "Any widget on any page" },
+  { href: "/features/rewind-widgets/", label: "Rewind widgets", detail: "Clocks, battery, cassette player, pager" },
+  { href: "/features/other-launchers/", label: "Widgets on other launchers", detail: "Clocks and battery anywhere" },
+  { href: "/themes/", label: "Themes", detail: product.themes.map((t) => t.name).join(", ") },
+  { href: "/features/my-themes/", label: "My themes", detail: "Duplicate and edit any theme" },
+  { href: "/features/icons/", label: "Icons", detail: "85 glyphs, Retro 80s/90s, icon packs, Change icon" },
+  { href: "/features/badges/", label: "Badges", detail: "Dots, counts, Heat up, retro LED" },
+  { href: "/features/layout-advanced/", label: "Layout and advanced", detail: "Grid sizes, gestures, hidden apps, lock" },
+  { href: "/features/backup/", label: "Backup & restore", detail: "Export, preview, undo" },
+  { href: `${base}#gallery`, label: "Screen gallery", detail: "Every screen, grouped" },
+  { href: `${base}#privacy`, label: "Privacy", detail: "No INTERNET permission, no trackers" },
+  { href: `${base}#install`, label: "Install", detail: `Release ${product.releaseTag}, GitHub or F-Droid` },
   { href: product.github, label: "Source on GitHub", detail: "Read the Rewind Launcher code", external: true },
   { href: "https://cybercoretech.github.io/cybercore/docs.html", label: "Master Docs", detail: "Cybercore Tech documentation", external: true }
 ];
@@ -31,10 +47,10 @@ const searchItems = [
         Product <span class="nav-caret" aria-hidden="true">▾</span>
       </button>
       <div class="nav-dropdown" id="nav-product-menu" role="menu">
-        {links.slice(0, 3).map((link) => (
+        {links.slice(0, 4).map((link) => (
           <a href={link.href} role="menuitem">
             <svg class="nav-glyph" aria-hidden="true"><use href={`/assets/svg/icons.svg#${link.icon}`} /></svg>
-            <span><strong>{link.label}</strong><small>{link.label === "Features" ? "Pages and controls" : link.label === "Themes" ? "Pick a visual era" : "Captured on device"}</small></span>
+            <span><strong>{link.label}</strong><small>{link.detail}</small></span>
           </a>
         ))}
       </div>
@@ -45,17 +61,17 @@ const searchItems = [
         System <span class="nav-caret" aria-hidden="true">▾</span>
       </button>
       <div class="nav-dropdown" id="nav-system-menu" role="menu">
-        {links.slice(3).map((link) => (
+        {links.slice(4).map((link) => (
           <a href={link.href} role="menuitem">
             <svg class="nav-glyph" aria-hidden="true"><use href={`/assets/svg/icons.svg#${link.icon}`} /></svg>
-            <span><strong>{link.label}</strong><small>{link.label === "Privacy" ? "Local-only by design" : "Install the stable release"}</small></span>
+            <span><strong>{link.label}</strong><small>{link.detail}</small></span>
           </a>
         ))}
       </div>
     </div>
   </nav>
   <div class="header-utilities" aria-label="Site utilities">
-    <a class="utility-docs" href="https://cybercoretech.github.io/cybercore/docs.html" target="_blank" rel="noopener noreferrer">
+    <a class="utility-docs" data-cybercore-master-docs href="https://cybercoretech.github.io/cybercore/docs.html" target="_blank" rel="noopener noreferrer" aria-label="Master docs (opens in a new tab)">
       <svg class="nav-glyph" aria-hidden="true"><use href="/assets/svg/icons.svg#docs" /></svg>
       <span>MASTER DOCS</span><b aria-hidden="true">↗</b>
     </a>

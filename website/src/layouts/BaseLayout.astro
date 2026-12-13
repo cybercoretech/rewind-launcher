@@ -15,10 +15,13 @@ const {
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
     <meta name="description" content={description} />
     <link rel="canonical" href={Astro.url} />
+    <link rel="icon" href="/assets/svg/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/assets/png/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/assets/png/favicon.png" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
@@ -52,7 +55,24 @@ const {
     <title>{title}</title>
   </head>
   <body>
+    <a class="skip-link" href="#main">Skip to content</a>
     <slot />
+    <dialog class="lightbox" data-lightbox-dialog aria-label="Screenshot viewer">
+      <div class="lightbox-shell" data-lenis-prevent>
+        <div class="lightbox-bar">
+          <span data-lightbox-count>01 / 01</span>
+          <button type="button" class="lightbox-close" data-lightbox-close aria-label="Close viewer">CLOSE ×</button>
+        </div>
+        <figure class="lightbox-figure">
+          <img data-lightbox-img alt="" />
+          <figcaption data-lightbox-caption></figcaption>
+        </figure>
+        <div class="lightbox-nav">
+          <button type="button" data-lightbox-step="-1" aria-label="Previous screenshot">‹ PREV</button>
+          <button type="button" data-lightbox-step="1" aria-label="Next screenshot">NEXT ›</button>
+        </div>
+      </div>
+    </dialog>
     <script is:inline>
       document.querySelectorAll("[data-nav-menu]").forEach((menu) => {
         const trigger = menu.querySelector(".nav-menu-trigger");
@@ -121,6 +141,81 @@ const {
           if (searchDialog instanceof HTMLDialogElement) searchDialog.close();
         });
       });
+    </script>
+    <script is:inline>
+      // Scroll boxes: arrow buttons move one screen's worth.
+      document.querySelectorAll("[data-scroller]").forEach((box) => {
+        const track = box.querySelector(".shot-track");
+        box.querySelectorAll("[data-scroll]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const dir = Number(btn.getAttribute("data-scroll"));
+            const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+            track.scrollBy({ left: dir * track.clientWidth * 0.85, behavior: reduce ? "auto" : "smooth" });
+          });
+        });
+      });
+
+      // Tabs (theme views, gallery groups).
+      document.querySelectorAll("[data-tabs]").forEach((group) => {
+        const tabs = [...group.querySelectorAll(':scope > [role="tablist"] [role="tab"]')];
+        const select = (tab) => {
+          tabs.forEach((t) => {
+            const on = t === tab;
+            t.setAttribute("aria-selected", String(on));
+            t.tabIndex = on ? 0 : -1;
+            const panel = document.getElementById(t.getAttribute("aria-controls"));
+            if (panel) panel.hidden = !on;
+          });
+        };
+        tabs.forEach((tab, i) => {
+          tab.addEventListener("click", () => select(tab));
+          tab.addEventListener("keydown", (e) => {
+            const k = e.key;
+            if (k !== "ArrowRight" && k !== "ArrowLeft" && k !== "Home" && k !== "End") return;
+            e.preventDefault();
+            const n = k === "Home" ? 0 : k === "End" ? tabs.length - 1 : (i + (k === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+            tabs[n].focus();
+            select(tabs[n]);
+          });
+        });
+      });
+
+      // Full-size viewer for every screenshot in a scroll box.
+      const lb = document.querySelector("[data-lightbox-dialog]");
+      if (lb) {
+        const img = lb.querySelector("[data-lightbox-img]");
+        const cap = lb.querySelector("[data-lightbox-caption]");
+        const count = lb.querySelector("[data-lightbox-count]");
+        let items = [];
+        let index = 0;
+        let opener = null;
+        const show = (i) => {
+          index = (i + items.length) % items.length;
+          const it = items[index];
+          img.src = it.getAttribute("data-src");
+          img.alt = it.querySelector("img")?.alt ?? "";
+          cap.textContent = it.getAttribute("data-caption");
+          count.textContent = String(index + 1).padStart(2, "0") + " / " + String(items.length).padStart(2, "0");
+          lb.classList.toggle("is-wide", it.closest(".shot")?.classList.contains("shot-wide") ?? false);
+        };
+        document.querySelectorAll("[data-lightbox]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const track = btn.closest(".shot-track");
+            items = track ? [...track.querySelectorAll("[data-lightbox]")] : [btn];
+            opener = btn;
+            show(items.indexOf(btn));
+            lb.showModal();
+          });
+        });
+        lb.querySelectorAll("[data-lightbox-step]").forEach((b) => b.addEventListener("click", () => show(index + Number(b.getAttribute("data-lightbox-step")))));
+        lb.querySelector("[data-lightbox-close]").addEventListener("click", () => lb.close());
+        lb.addEventListener("click", (e) => { if (e.target === lb) lb.close(); });
+        lb.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowRight") show(index + 1);
+          if (e.key === "ArrowLeft") show(index - 1);
+        });
+        lb.addEventListener("close", () => opener?.focus());
+      }
     </script>
     <script type="module" src="https://cybercoretech.github.io/kit/chooser.js"></script>
     <script type="module" src="https://cybercoretech.github.io/kit/contact.js"></script>

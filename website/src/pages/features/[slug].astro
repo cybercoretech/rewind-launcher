@@ -1,24 +1,36 @@
 ---
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import ShotScroller from "../../components/ShotScroller.astro";
 import { featurePages } from "../../data/catalog";
+import { nextRelease } from "../../data/product";
 
 export function getStaticPaths() {
   return featurePages.map((feature) => ({ params: { slug: feature.slug }, props: { feature } }));
 }
 
 const { feature } = Astro.props;
+const i = featurePages.findIndex((f) => f.slug === feature.slug);
+const prev = featurePages[(i - 1 + featurePages.length) % featurePages.length];
+const next = featurePages[(i + 1) % featurePages.length];
 ---
 <MarketingLayout title={feature.title} description={feature.description}>
   <section class="detail-hero feature-detail-hero shell">
     <div>
-      <p class="eyebrow">{feature.eyebrow}</p>
+      <p class="eyebrow">// {feature.eyebrow}{feature.next && <span class="next-chip">{nextRelease}</span>}</p>
       <h1>{feature.title}</h1>
       <p class="detail-lede">{feature.description}</p>
       <ul class="feature-points">
         {feature.points.map((point) => <li><span aria-hidden="true">↳</span>{point}</li>)}
       </ul>
-      <a class="button button-primary" href="/features/">Back to features <span aria-hidden="true">↗</span></a>
+      <a class="button button-primary" href="/features/">All features <span aria-hidden="true">↗</span></a>
     </div>
-    <img src={feature.image} alt={`${feature.eyebrow} feature screenshot`} loading="eager" />
+    <img src={feature.image} alt={`${feature.eyebrow} screenshot`} loading="eager" />
+  </section>
+  <section class="shell detail-gallery">
+    <ShotScroller shots={feature.gallery} label={`${feature.eyebrow} / SCREENS`} />
+    <nav class="pager-nav" aria-label="More features">
+      <a href={`/features/${prev.slug}/`}><span aria-hidden="true">‹</span> {prev.eyebrow}</a>
+      <a href={`/features/${next.slug}/`}>{next.eyebrow} <span aria-hidden="true">›</span></a>
+    </nav>
   </section>
 </MarketingLayout>
