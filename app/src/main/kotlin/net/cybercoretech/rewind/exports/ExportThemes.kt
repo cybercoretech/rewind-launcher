@@ -1,6 +1,7 @@
 package net.cybercoretech.rewind.exports
 
 import android.content.Context
+import androidx.core.content.edit
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.theme.BuiltInPacks
 import net.cybercoretech.rewind.theme.CustomEntry
@@ -16,12 +17,12 @@ class ExportThemes(context: Context) {
     fun packId(widgetId: Int): String? = prefs.getString(widgetId.toString(), null)
 
     fun set(widgetId: Int, packId: String) {
-        prefs.edit().putString(widgetId.toString(), packId).apply()
+        prefs.edit { putString(widgetId.toString(), packId) }
     }
 
     /** Forgets the themes of widgets that were removed. */
     fun clear(widgetIds: IntArray) {
-        prefs.edit().apply { widgetIds.forEach { remove(it.toString()) } }.apply()
+        prefs.edit { widgetIds.forEach { remove(it.toString()) } }
     }
 }
 

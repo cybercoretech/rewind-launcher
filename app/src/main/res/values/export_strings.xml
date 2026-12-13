@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_flip_label">Rewind flip clock</string>
+    <string name="export_lcd_label">Rewind LCD clock</string>
+    <string name="export_analog_label">Rewind analog clock</string>
+    <string name="export_battery_label">Rewind battery</string>
+    <string name="export_description">Drawn in a Rewind theme you pick when you add it.</string>
+    <string name="export_choose_theme">Choose a theme</string>
+</resources>

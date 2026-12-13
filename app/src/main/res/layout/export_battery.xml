@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/export_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/export_still" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/export_level" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="center" android:fontFamily="sans-serif-condensed" android:textStyle="bold" android:maxLines="1"
+        android:importantForAccessibility="no" />
+</FrameLayout>
