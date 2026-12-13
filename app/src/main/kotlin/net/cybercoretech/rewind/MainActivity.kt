@@ -223,7 +223,7 @@ class MainActivity : ComponentActivity() {
                     undoImport = viewModel::undoImport,
                     canUndoImport = viewModel.canUndoImport,
                     openShade = { NotificationShade.open(this) },
-                    widgetProviders = { pickableProviders(widgets.providers.list(), unavailableProfiles()) },
+                    widgetProviders = { pickableProviders(widgets.providers.list(), unavailableProfiles(), ownPackage = packageName) },
                     widgetPreview = { entry, px -> widgets.providers.preview(entry, px)?.asImageBitmap() },
                     addWidget = { entry, target, size ->
                         widgets.pageSize = size
