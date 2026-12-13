@@ -53,21 +53,22 @@ Success: on a phone whose home app is not Rewind, the user long-presses their ho
 | Flip clock | Panel and two flip cards with the centre seam, in the pack's colours (`widgetInk` rules as inside Rewind) | Two `TextClock`s (hour, minute) centred on the cards; AM/PM small beside them on 12-hour phones | Alarms |
 | LCD clock | Panel and all-segments-off "88:88" ghost digits; glow only on dark packs, as inside Rewind | One `TextClock` in the lit ink over the ghost | Alarms |
 | Analog clock | Panel and dial with twelve ticks | `AnalogClock` with hands tinted to the pack (Android 12+ accepts custom dial and hand icons; on 11 the system's plain hands) | Alarms |
-| Battery | The whole battery: ten segments filled to the level, second accent at 15 % or less, bolt while charging | none | Battery usage |
+| Battery | The whole battery as inside Rewind: ten segments filled to the level, the exact percentage ("76%"), second accent at 15 % or less, bolt while charging | none | Battery usage |
 
 TalkBack: clocks read as the time (the system clock views do this); the battery reads "Battery 76 %, charging" as inside Rewind.
 
 ### Adding and theming
 
 - Each widget's provider declares a configuration screen. Adding one opens **Choose a theme**: a grid of swatches (name plus a small preview of that widget in the pack), built-ins first then My themes. Back without choosing cancels the add.
-- The chosen pack id is saved per widget id. A My theme is saved by its id; the widget re-reads it when redrawn, so edits to that theme show up.
+- The chosen pack id is saved per widget id. A My theme is saved by its id; the widget re-reads it when redrawn.
+- Editing, renaming or deleting a My theme inside Rewind redraws the placed widgets that use it straight away (Claude's call after the builder check): the theme save and delete paths ask the exported widgets to update.
 - If the saved theme no longer exists or can't be read, the widget falls back to **Plain** and keeps working.
 - Android 12+: the widget is reconfigurable, so long-press, Reconfigure reopens the chooser.
 
 ### Updates
 
 - Clocks: no scheduled updates. The still image is redrawn only when the widget is added, resized, reconfigured, its theme changes, the device's dark/light or density changes, or the app is updated.
-- Battery: redrawn when the system reports a change Rewind may listen to in the background (the builder checks which battery and power broadcasts a manifest receiver may still get on API 26+), plus a periodic refresh no more often than Android's minimum (15 minutes). Redraw only when the shown state changes (level band of 10 %, the 15 % warning, charging on/off).
+- Battery (owner chose option B): it shows the exact percentage and may be up to 15 minutes old. It is redrawn when the system reports a change Rewind may listen to in the background (the builder checks which battery and power broadcasts a manifest receiver may still get on API 26+; plugging in and unplugging must update it at once), plus a periodic refresh no more often than Android's minimum (15 minutes). Redraw only when what it shows changes (the percentage, the 15 % warning, charging on/off). Not refreshed more often: that would work against the no-drain goal.
 
 ### Inside Rewind
 
@@ -85,6 +86,8 @@ TalkBack: clocks read as the time (the system clock views do this); the battery 
 | Hide exported copies from Rewind's own picker | Claude |
 | No animation on other launchers; system ticks the time | Claude |
 | Fallback to Plain for a missing theme | Claude |
+| Battery shows the exact percentage, up to 15 minutes old (option B) | owner |
+| Theme edits and deletes redraw placed widgets at once | Claude |
 
 ## Left to the builder
 
