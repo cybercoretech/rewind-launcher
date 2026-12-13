@@ -52,6 +52,8 @@ import net.cybercoretech.rewind.theme.BuiltInPacks
 import net.cybercoretech.rewind.theme.saveTheme
 import net.cybercoretech.rewind.theme.ui.PackLoad
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import net.cybercoretech.rewind.exports.ExportRefresher
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -82,7 +84,11 @@ class HomeViewModelTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun vm(quietMs: Long = 500, packs: (String) -> PackLoad = { PackLoad.Ok(BuiltInPacks.PLAIN) }) = HomeViewModel(
+    private fun vm(
+        quietMs: Long = 500,
+        packs: (String) -> PackLoad = { PackLoad.Ok(BuiltInPacks.PLAIN) },
+        refresher: ExportRefresher = ExportRefresher {},
+    ) = HomeViewModel(
         store = store,
         catalog = object : AppCatalog { override val events = this@HomeViewModelTest.events },
         defaults = DefaultAppsResolver { listOf(dialer, sms) },
@@ -96,6 +102,7 @@ class HomeViewModelTest {
         packNotice = { "Theme \"$it\" couldn't be loaded, so Plain is used." },
         io = dispatcher,
         pruneQuietMs = quietMs,
+        exports = refresher,
     )
 
     private fun entry(k: AppKey, label: String) = AppEntry(k, label, ProfileKind.PERSONAL)
@@ -253,6 +260,28 @@ class HomeViewModelTest {
         runCurrent()
         assertEquals(listOf("neon-grid"), asked)
         assertEquals(mine, vm.state.value!!.pack)
+    }
+
+    @Test fun editingAMyThemeRefreshesExports() = scope.runTest {
+        var calls = 0
+        val vm = vm(refresher = { calls++ })
+        runCurrent()
+        vm.apply { it.saveTheme(mine, basedOn = "plain") }
+        runCurrent()
+        assertEquals(1, calls)
+        assertEquals(listOf(mine.id), loaded().customPacks.map { it.jsonObject.getValue("pack").jsonObject.getValue("id").jsonPrimitive.content })
+    }
+
+    @Test fun otherSavesDoNotRefreshExports() = scope.runTest {
+        var calls = 0
+        val vm = vm(refresher = { calls++ })
+        runCurrent()
+        val before = vm.state.value!!.config
+        val home = before.pages.first { it.id != before.homePageId }.id
+        vm.apply { it.copy(homePageId = home) }
+        runCurrent()
+        assertEquals(home, loaded().homePageId)
+        assertEquals(0, calls)
     }
 
     @Test fun savingInUseCustomReapplies() = scope.runTest {

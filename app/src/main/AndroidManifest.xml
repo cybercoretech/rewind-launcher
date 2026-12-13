@@ -67,6 +67,8 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/export_battery_info" />
         </receiver>
+        <!-- The exported battery's 15-minute, non-waking refresh (an alarm, so no permission). -->
+        <receiver android:name="net.cybercoretech.rewind.exports.BatteryRefreshReceiver" android:exported="false" />
         <activity
             android:name="net.cybercoretech.rewind.exports.ExportThemeActivity"
             android:exported="true"

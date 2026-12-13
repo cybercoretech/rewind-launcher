@@ -24,4 +24,13 @@ abstract class RetroExportReceiver(private val kind: RetroWidget) : AppWidgetPro
 class FlipClockExportReceiver : RetroExportReceiver(RetroWidget.FLIP_CLOCK)
 class LcdClockExportReceiver : RetroExportReceiver(RetroWidget.LCD_CLOCK)
 class AnalogClockExportReceiver : RetroExportReceiver(RetroWidget.ANALOG_CLOCK)
-open class BatteryExportReceiver : RetroExportReceiver(RetroWidget.BATTERY)
+/** Also keeps the 15-minute refresh while any battery is placed (onUpdate runs again after a reboot). */
+class BatteryExportReceiver : RetroExportReceiver(RetroWidget.BATTERY) {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        super.onUpdate(context, manager, ids)
+        readBattery(context)?.let { LastBattery(context).set(it.shown()) }
+        scheduleBatteryRefresh(context)
+    }
+
+    override fun onDisabled(context: Context) = cancelBatteryRefresh(context)
+}

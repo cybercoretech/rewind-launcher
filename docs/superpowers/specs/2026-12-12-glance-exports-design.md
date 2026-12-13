@@ -68,7 +68,7 @@ TalkBack: clocks read as the time (the system clock views do this); the battery 
 ### Updates
 
 - Clocks: no scheduled updates. The still image is redrawn only when the widget is added, resized, reconfigured, its theme changes, the device's dark/light or density changes, or the app is updated.
-- Battery (owner chose option B): it shows the exact percentage and may be up to 15 minutes old. It is redrawn when the system reports a change Rewind may listen to in the background (the builder checks which battery and power broadcasts a manifest receiver may still get on API 26+; plugging in and unplugging must update it at once), plus a periodic refresh no more often than Android's minimum (15 minutes). Redraw only when what it shows changes (the percentage, the 15 % warning, charging on/off). Not refreshed more often: that would work against the no-drain goal.
+- Battery (owner chose option B): it shows the exact percentage and may be up to 15 minutes old. It is redrawn on a non-waking, inexact 15-minute repeat (Android's minimum; it runs when the phone wakes if it fell due while asleep). Plugging in and unplugging show within 15 minutes, not at once: no battery or power broadcast reaches a manifest receiver on API 26+, and a running service would need a permission and a notification (owner, 2026-12-12). Redraw only when what it shows changes (the percentage, the 15 % warning, charging on/off). Not refreshed more often: that would work against the no-drain goal.
 
 ### Inside Rewind
 
