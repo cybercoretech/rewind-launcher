@@ -24,7 +24,7 @@ import net.cybercoretech.rewind.theme.ui.RewindTheme
 private val SEGMENTS = arrayOf("abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg")
 
 /** Unlit segments are drawn this faintly: a hint of the digit shapes, decoration rather than ink. */
-private const val GHOST_ALPHA = 0.12f
+internal const val GHOST_ALPHA = 0.12f
 
 /** Seven-segment digits in the accent with a soft glow and faint unlit segments; AM or PM beside them on a 12-hour phone. */
 @Composable
@@ -45,7 +45,7 @@ internal fun LcdClock(reading: ClockReading) {
     }
 }
 
-private fun DrawScope.drawDigits(digits: List<Int?>, ink: Color, glow: Boolean) {
+internal fun DrawScope.drawDigits(digits: List<Int?>, ink: Color, glow: Boolean, litColon: Boolean = true) {
     // Four digits and a colon, as large as fits, centred.
     var dh = size.height * 0.86f
     var dw = dh * 0.52f
@@ -61,8 +61,9 @@ private fun DrawScope.drawDigits(digits: List<Int?>, ink: Color, glow: Boolean) 
         x += dw + dw * gapRatio
         if (i == 1) {
             val cx = x + dw * colonRatio / 2 - dw * gapRatio / 2
-            drawCircle(ink, th * 0.6f, Offset(cx, y + dh * 0.32f))
-            drawCircle(ink, th * 0.6f, Offset(cx, y + dh * 0.68f))
+            val colon = if (litColon) ink else ink.copy(alpha = GHOST_ALPHA)
+            drawCircle(colon, th * 0.6f, Offset(cx, y + dh * 0.32f))
+            drawCircle(colon, th * 0.6f, Offset(cx, y + dh * 0.68f))
             x += dw * colonRatio
         }
     }
