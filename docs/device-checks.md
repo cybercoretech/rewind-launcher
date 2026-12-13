@@ -283,3 +283,17 @@ S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restor
 - [x] Bubbles and sparkles over the real wallpaper; names read clearly.
 - [x] First version had silver tiles: the owner's colourful icon pack washed out on them in the dock. Changed to dark tiles with a silver rim; dock icons now read clearly.
 - [x] Paging cost (12 swipes, `dumpsys gfxinfo`): Plain 17.1 % janky, Y2K Chrome 15.0 %; median 9 ms.
+
+## Rewind widgets (batch 1)
+
+S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restored byte for byte (`docs/screenshots/s25/retro-widgets-grid.png`, `retro-widgets-strip.png`, `retro-widget-picker.png`):
+
+- [x] **Add widget** lists **Rewind** first with live previews (the real time and battery level), above the installed widgets.
+- [x] Flip, Analog and LCD clocks added to an empty Grid page land at the first free spots, with no system prompt; the battery lands in the List page's strip, showing the charge and bolt.
+- [x] The saved layout holds four unique ids from -2 to -5 with `rewind:` providers.
+- [x] All three clocks move on at the minute, in step with the status bar.
+- [x] Tapping the analog clock opens the alarms (this phone has two clock apps, so Android asks which one).
+- [x] Page swipes (12, gfxinfo): 19.8 % janky, median 9 ms with the widgets; 16.9 %, 9 ms without them. Earlier runs on this phone ranged from 17 to 19.5 %.
+- [ ] Battery tap on the phone; a 3-column page and a 3-row strip shrinking the clocks (covered by tests).
+- [ ] Restore a backup with Rewind widgets into an older build: they show **Widget unavailable** and the rest of the layout loads.
+

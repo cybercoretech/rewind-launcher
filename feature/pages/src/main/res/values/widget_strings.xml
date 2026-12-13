@@ -13,4 +13,10 @@
     <string name="widget_resize_done">Done</string>
     <string name="widget_resize_more">More %1$s</string>
     <string name="widget_resize_less">Less %1$s</string>
+    <string name="retro_flip_clock">Flip clock</string>
+    <string name="retro_lcd_clock">LCD clock</string>
+    <string name="retro_analog_clock">Analog clock</string>
+    <string name="retro_battery">Battery</string>
+    <string name="widget_battery_cd">Battery %1$d %%</string>
+    <string name="widget_battery_charging_cd">Battery %1$d %%, charging</string>
 </resources>

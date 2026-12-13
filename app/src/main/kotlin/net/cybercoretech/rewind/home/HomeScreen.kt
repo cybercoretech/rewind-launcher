@@ -4,6 +4,10 @@ import net.cybercoretech.rewind.model.allWidgetIds
 import net.cybercoretech.rewind.widgets.host.WidgetTarget
 import net.cybercoretech.rewind.widgets.host.ProviderEntry
 import net.cybercoretech.rewind.widgets.placeWidget
+import net.cybercoretech.rewind.widgets.openForRetroWidget
+import net.cybercoretech.rewind.model.RetroWidget
+import net.cybercoretech.rewind.model.addBuiltinWidget
+import net.cybercoretech.rewind.pages.widgets.retro.LocalRetroWidgetTap
 import net.cybercoretech.rewind.widgets.cellDp
 import net.cybercoretech.rewind.widgets.WidgetPickerSheet
 import net.cybercoretech.rewind.widgets.PageSizeDp
@@ -81,6 +85,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -394,6 +399,13 @@ private fun HomeContent(
         if (latestConfig.placeWidget(probe, entry, target, pageSizeDp) == null) return say(noRoom)
         actions.addWidget(entry, target, pageSizeDp)
     }
+    /** One of Rewind's own widgets: placed at once (nothing to bind), shrunk to fit, or refused when there is no room. */
+    fun pickBuiltin(pageId: String, kind: RetroWidget) {
+        widgetPickerPageId = null
+        if (lockedNow) return
+        if (latestConfig.addBuiltinWidget(pageId, kind) == null) return say(noRoom)
+        actions.apply { it.addBuiltinWidget(pageId, kind) ?: it }
+    }
     fun onWidgetEvent(e: WidgetEvent) {
         when (e) {
             // Setting a restored widget up again binds a new id for the same provider, if it is still installed.
@@ -489,7 +501,12 @@ private fun HomeContent(
         }
     }
 
-    CompositionLocalProvider(LocalHomeScale provides HomeScale(config.iconScale.factor, config.labelScale.factor)) {
+    val tapContext = LocalContext.current
+    val retroTap = remember(tapContext) { { kind: RetroWidget -> openForRetroWidget(tapContext, kind) } }
+    CompositionLocalProvider(
+        LocalHomeScale provides HomeScale(config.iconScale.factor, config.labelScale.factor),
+        LocalRetroWidgetTap provides retroTap,
+    ) {
     Box(modifier.fillMaxSize().testTag("home-root").packBackdrop(RewindTheme.current)) {
         PageHost(
             state = ui,
@@ -793,6 +810,7 @@ private fun HomeContent(
                 busy = actions.widgetBusy() || widgetProviders == null,
                 onPick = { pickWidget(id, it) },
                 onClose = { widgetPickerPageId = null },
+                onPickBuiltin = { pickBuiltin(id, it) },
             )
         }
 

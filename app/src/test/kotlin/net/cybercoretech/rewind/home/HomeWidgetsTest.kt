@@ -25,6 +25,15 @@ import net.cybercoretech.rewind.model.StripWidget
 import net.cybercoretech.rewind.model.WIDGET_UNBOUND
 import net.cybercoretech.rewind.model.WidgetRef
 import net.cybercoretech.rewind.model.allWidgetIds
+import net.cybercoretech.rewind.model.AppItem
+import net.cybercoretech.rewind.model.Cell
+import net.cybercoretech.rewind.model.WidgetItem
+import net.cybercoretech.rewind.model.isBuiltin
+import android.content.Intent
+import android.provider.AlarmClock
+import androidx.compose.ui.test.onAllNodesWithText
+import org.junit.Assert.assertFalse
+import org.robolectric.Shadows.shadowOf
 import net.cybercoretech.rewind.pages.HomeUiState
 import net.cybercoretech.rewind.widgets.PageSizeDp
 import net.cybercoretech.rewind.widgets.host.ProviderEntry
@@ -48,6 +57,7 @@ class HomeWidgetsTest {
     private val clock = ProviderEntry(ComponentName("com.clock", "com.clock.Big"), user, "Big clock", "Clock", 0, 180, 110)
     private val huge = ProviderEntry(ComponentName("com.clock", "com.clock.Huge"), user, "Huge clock", "Clock", 0, 5000, 5000)
     private val added = mutableListOf<Pair<ProviderEntry, WidgetTarget>>()
+    private var providers = listOf(clock, huge)
     private var held = emptySet<Int>()
     private val heldWhenApplied = mutableListOf<Set<Int>>()
     private var ui by mutableStateOf(state(RewindConfig(pages = listOf(Page("g", GridContent(items = emptyList()))), homePageId = "g")))
@@ -63,7 +73,7 @@ class HomeWidgetsTest {
                     apply = { op -> heldWhenApplied += held; ui = ui.copy(config = op(ui.config)) },
                     holdWidgetIds = { ids -> held = held + ids; { held = held - ids } },
                     launch = { _, _ -> }, appInfo = {}, dismissNotice = {}, openPreview = {}, openWallpaperChooser = { true },
-                    widgetProviders = { listOf(clock, huge) },
+                    widgetProviders = { providers },
                     addWidget = { e, t, _: PageSizeDp -> added += e to t },
                 ),
             )
@@ -80,6 +90,79 @@ class HomeWidgetsTest {
             rule.onAllNodesWithTag("widget-pick-com.clock/.Huge").fetchSemanticsNodes()
                 .any { SemanticsProperties.Disabled !in it.config }
         }
+    }
+
+    private fun openPickerFor(tag: String) {
+        rule.onNodeWithTag("page-grid").performTouchInput { longClick(Offset(width * 0.8f, height * 0.8f)) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-add-widget").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag(tag).fetchSemanticsNodes().any { SemanticsProperties.Disabled !in it.config } }
+    }
+
+    private val emptyGrid = RewindConfig(pages = listOf(Page("g", GridContent(items = emptyList()))), homePageId = "g")
+    private fun RewindConfig.gridItems() = (pages.single().content as GridContent).items
+
+    @Test fun rewindGroupComesFirstEvenWithNoOtherWidgets() {
+        providers = emptyList()
+        show(emptyGrid)
+        openPickerFor("widget-pick-rewind:flip-clock")
+        val groups = rule.onAllNodesWithTag("widget-group").fetchSemanticsNodes()
+        assertEquals("Rewind", groups.first().config[SemanticsProperties.Text].single().text)
+        for (id in listOf("flip-clock", "lcd-clock", "analog-clock", "battery")) rule.onNodeWithTag("widget-pick-rewind:$id").assertExists()
+        rule.onAllNodesWithText("No widgets are installed.").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+    }
+
+    @Test fun pickingARewindWidgetPlacesItWithoutBinding() {
+        show(emptyGrid)
+        openPickerFor("widget-pick-rewind:battery")
+        rule.onNodeWithTag("widget-pick-rewind:battery").performClick()
+        rule.waitForIdle()
+        assertTrue(added.isEmpty())
+        val w = ui.config.gridItems().single() as WidgetItem
+        assertEquals("rewind:battery", w.widget.provider)
+        assertEquals(Cell(0, 0, 4, 2), w.cell)
+        rule.onNodeWithTag("widget-picker").assertDoesNotExist()
+    }
+
+    @Test fun rewindWidgetOnFullPageSaysNoRoom() {
+        // Every cell but one taken: nothing 2 x 1 fits... a 1-cell hole still can't take a 4-half-cell-wide battery.
+        val items = (0 until 5).flatMap { x -> (0 until 6).map { y -> AppItem("a$x$y", Cell(x * 2, y * 2), phone) } }.drop(1)
+        show(RewindConfig(pages = listOf(Page("g", GridContent(items = items))), homePageId = "g"))
+        rule.onNodeWithTag("page-grid").performTouchInput { longClick(Offset(width * 0.1f, height * 0.05f)) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-add-widget").performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("widget-pick-rewind:battery").fetchSemanticsNodes().any { SemanticsProperties.Disabled !in it.config } }
+        rule.onNodeWithTag("widget-pick-rewind:battery").performClick()
+        rule.waitForIdle()
+        assertFalse(ui.config.gridItems().any { it is WidgetItem })
+        rule.onNodeWithText("No room for that widget on this page").assertExists()
+    }
+
+    private fun tapBuiltin(provider: String): Intent? {
+        val w = WidgetItem("w1", Cell(0, 0, 4, 4), WidgetRef(-2, provider, 0))
+        show(RewindConfig(pages = listOf(Page("g", GridContent(items = listOf(w)))), homePageId = "g"))
+        rule.onNodeWithTag("widget-w1").performClick()
+        rule.waitForIdle()
+        return shadowOf(rule.activity).nextStartedActivity
+    }
+
+    @Test fun tappingAClockOpensAlarms() {
+        assertEquals(AlarmClock.ACTION_SHOW_ALARMS, tapBuiltin("rewind:analog-clock")?.action)
+    }
+
+    @Test fun tappingBatteryOpensBatteryUsage() {
+        assertEquals(Intent.ACTION_POWER_USAGE_SUMMARY, tapBuiltin("rewind:battery")?.action)
+    }
+
+    @Test fun lockedLayoutAddsNoRewindWidget() {
+        show(emptyGrid)
+        openPickerFor("widget-pick-rewind:battery")
+        ui = ui.copy(config = ui.config.copy(layoutLocked = true))
+        rule.waitForIdle()
+        // Review: the row must still be there, so the click below is really made with the layout locked.
+        rule.onNodeWithTag("widget-pick-rewind:battery").assertExists().performClick()
+        rule.waitForIdle()
+        assertFalse(ui.config.gridItems().any { (it as? WidgetItem)?.widget?.isBuiltin == true })
     }
 
     @Test fun pickingAWidgetStartsItsBindForThatPage() {

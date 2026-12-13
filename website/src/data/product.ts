@@ -116,6 +116,17 @@ export const liveTourCards = [
     gallery: ["/screenshots/live/user-ready-15-backup-restore.png"]
   },
   {
+    id: "rewind-widgets",
+    label: "REWIND WIDGETS",
+    title: "Clocks and a battery that wear your theme.",
+    body: "A flip clock, an LCD clock, an analog clock and a battery, drawn by Rewind in the colours of whatever theme you run.",
+    image: "/screenshots/s25/retro-widgets-grid.png",
+    alt: "Rewind Launcher Grid page on a phone with a flip clock, an analog clock and an LCD clock.",
+    accent: "ochre",
+    details: "They come first in Add widget, need no permission or extra app, follow your 12/24-hour setting, and only update while their page is in sight. Tap a clock for your alarms or the battery for battery usage.",
+    gallery: ["/screenshots/s25/retro-widgets-grid.png", "/screenshots/s25/retro-widget-picker.png"]
+  },
+  {
     id: "add-apps",
     label: "ADD APPS",
     title: "Build pages from a focused picker.",
