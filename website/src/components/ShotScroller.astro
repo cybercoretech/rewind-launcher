@@ -1,0 +1,34 @@
+---
+import type { Shot } from "../data/catalog";
+
+interface Props {
+  shots: readonly Shot[];
+  label: string;
+  /** Optional link per shot (same order as shots). */
+  links?: readonly (string | undefined)[];
+  size?: "md" | "sm";
+}
+
+const { shots, label, links = [], size = "md" } = Astro.props;
+---
+<div class={`shot-scroller shot-scroller-${size}`} data-scroller>
+  <div class="shot-scroller-bar">
+    <span class="shot-scroller-label">{label} <b>{String(shots.length).padStart(2, "0")}</b></span>
+    <span class="shot-scroller-buttons">
+      <button type="button" data-scroll="-1" aria-label={`Scroll ${label} back`}>‹</button>
+      <button type="button" data-scroll="1" aria-label={`Scroll ${label} forward`}>›</button>
+    </span>
+  </div>
+  <ul class="shot-track" tabindex="0" aria-label={label}>
+    {shots.map((shot, i) => (
+      <li class={shot.wide ? "shot shot-wide" : "shot"}>
+        <button type="button" class="shot-open" data-lightbox data-src={shot.src} data-caption={shot.caption} aria-label={`Open ${shot.caption} full size`}>
+          <img src={shot.src} alt={shot.alt ?? shot.caption} loading="lazy" decoding="async" />
+        </button>
+        <span class="shot-caption">
+          {links[i] ? <a href={links[i]}>{shot.caption} <span aria-hidden="true">↗</span></a> : shot.caption}
+        </span>
+      </li>
+    ))}
+  </ul>
+</div>
