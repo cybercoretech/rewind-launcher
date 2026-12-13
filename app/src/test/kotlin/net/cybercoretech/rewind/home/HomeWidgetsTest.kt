@@ -159,10 +159,9 @@ class HomeWidgetsTest {
         openPickerFor("widget-pick-rewind:battery")
         ui = ui.copy(config = ui.config.copy(layoutLocked = true))
         rule.waitForIdle()
-        rule.onAllNodesWithTag("widget-pick-rewind:battery").fetchSemanticsNodes().firstOrNull()?.let {
-            rule.onNodeWithTag("widget-pick-rewind:battery").performClick()
-            rule.waitForIdle()
-        }
+        // Review: the row must still be there, so the click below is really made with the layout locked.
+        rule.onNodeWithTag("widget-pick-rewind:battery").assertExists().performClick()
+        rule.waitForIdle()
         assertFalse(ui.config.gridItems().any { (it as? WidgetItem)?.widget?.isBuiltin == true })
     }
 

@@ -140,7 +140,7 @@ class RetroWidgetsTest {
         RetroWidget.FLIP_CLOCK -> 200 to 100
         RetroWidget.LCD_CLOCK -> 200 to 50
         RetroWidget.ANALOG_CLOCK -> 100 to 100
-        RetroWidget.BATTERY -> 100 to 50
+        RetroWidget.BATTERY -> 160 to 60 // about a 2 x 1 tile: the percentage beside it needs room
     }
 
     @Test fun everyWidgetIsVisibleInEveryPack() {
@@ -151,6 +151,101 @@ class RetroWidgetsTest {
             val n = inkPixels(px, shownTokens!!.surface)
             assertTrue("$id $kind: only $n readable pixels", n > w * h / 40)
         }
+    }
+
+    /** Pixels within a small distance of [c]: anti-aliased edges aside, where that colour was drawn. */
+    private fun near(px: Pixels, c: Color): Int {
+        val (r, g, b) = Triple(c.red * 255, c.green * 255, c.blue * 255)
+        var n = 0
+        for (y in 0 until px.height) for (x in 0 until px.width) {
+            val p = px[x, y]
+            if (maxOf(kotlin.math.abs(p.red * 255 - r), kotlin.math.abs(p.green * 255 - g), kotlin.math.abs(p.blue * 255 - b)) <= 40f) n++
+        }
+        return n
+    }
+
+    /** Review I1: each widget's own colours are drawn (not just the always-readable panel text), in every pack. */
+    @Test fun eachWidgetDrawsItsOwnColoursInEveryPack() {
+        @Suppress("DEPRECATION") app.sendStickyBroadcast(battery(76, charging = false))
+        for (id in PACKS) for (kind in RetroWidget.entries) {
+            val (w, h) = sizeOf(kind)
+            show(id, kind, w, h)
+            val px = cap.capture(rule.onNodeWithTag("box"))
+            val t = shownTokens!!
+            val wanted = when (kind) {
+                RetroWidget.FLIP_CLOCK -> listOf("digits" to t.text, "cards" to t.background)
+                RetroWidget.LCD_CLOCK -> listOf("segments" to t.widgetInk(t.accent))
+                RetroWidget.ANALOG_CLOCK -> listOf("rim" to t.widgetInk(t.accent), "cap" to t.widgetInk(t.accentAlt))
+                RetroWidget.BATTERY -> listOf("fill" to batteryFill(t, BatteryState(76, charging = false)))
+            }
+            for ((what, c) in wanted) {
+                val n = near(px, c)
+                assertTrue("$id $kind $what: only $n pixels", n >= 30)
+            }
+        }
+    }
+
+    /** Review I2: with reduced motion a changed flip card is drawn at once, without the fold; without it, it folds. */
+    @Test fun flipClockChangesInPlaceWithReducedMotion() {
+        var t by mutableStateOf(now)
+        var reduced by mutableStateOf(true)
+        cap.setContent {
+            CompositionLocalProvider(LocalRetroNow provides { t }) {
+                RewindTheme(pack("plain"), plainFont = false, reducedMotion = reduced) {
+                    Box(Modifier.size(200.dp, 100.dp).testTag("box")) {
+                        RetroWidgetView(RetroWidget.FLIP_CLOCK, visible = true, modifier = Modifier)
+                    }
+                }
+            }
+        }
+        fun changeAndCompare(): Boolean {
+            rule.mainClock.autoAdvance = false
+            t = t.plusMinutes(1)
+            app.sendBroadcast(Intent(Intent.ACTION_TIME_TICK))
+            // Deliver the tick before moving the clock, so the frames below come after the change.
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            rule.mainClock.advanceTimeBy(64)
+            val mid = cap.capture(rule.onNodeWithTag("box"))
+            rule.mainClock.advanceTimeBy(1_000)
+            val end = cap.capture(rule.onNodeWithTag("box"))
+            rule.mainClock.autoAdvance = true
+            var diff = 0
+            for (y in 0 until end.height) for (x in 0 until end.width) if (mid[x, y] != end[x, y]) diff++
+            return diff == 0
+        }
+        assertTrue("reduced motion: the new time is drawn at once", changeAndCompare())
+        reduced = false
+        rule.waitForIdle()
+        assertTrue("without reduced motion the card folds in", !changeAndCompare())
+    }
+
+    /** Review I3: with Rewind stopped (behind another app) nothing listens, even on a page in sight. */
+    @Test fun nothingListensWhileStopped() {
+        val owner = object : androidx.lifecycle.LifecycleOwner {
+            val registry = androidx.lifecycle.LifecycleRegistry(this)
+            override val lifecycle: androidx.lifecycle.Lifecycle get() = registry
+        }
+        owner.registry.currentState = androidx.lifecycle.Lifecycle.State.RESUMED
+        cap.setContent {
+            CompositionLocalProvider(LocalRetroNow provides { now }, androidx.lifecycle.compose.LocalLifecycleOwner provides owner) {
+                RewindTheme(pack("plain"), plainFont = false, reducedMotion = false) {
+                    Box(Modifier.size(100.dp, 100.dp)) {
+                        RetroWidgetView(RetroWidget.BATTERY, visible = true, modifier = Modifier)
+                        RetroWidgetView(RetroWidget.ANALOG_CLOCK, visible = true, modifier = Modifier)
+                    }
+                }
+            }
+        }
+        assertEquals(1, batteryReceivers())
+        assertEquals(1, tickReceivers())
+        rule.runOnUiThread { owner.registry.currentState = androidx.lifecycle.Lifecycle.State.CREATED }
+        rule.waitForIdle()
+        assertEquals(0, batteryReceivers())
+        assertEquals(0, tickReceivers())
+        rule.runOnUiThread { owner.registry.currentState = androidx.lifecycle.Lifecycle.State.STARTED }
+        rule.waitForIdle()
+        assertEquals(1, batteryReceivers())
+        assertEquals(1, tickReceivers())
     }
 
     @Test fun clocksReadTheTimeAndBatteryItsLevel() {
