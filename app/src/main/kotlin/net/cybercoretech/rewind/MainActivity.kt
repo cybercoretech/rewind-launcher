@@ -207,6 +207,10 @@ class MainActivity : ComponentActivity() {
                     openPreview = NotificationPreviews::open,
                     dismissPreview = NotificationPreviews::dismiss,
                     openWallpaperChooser = { openWallpaperChooser(getString(R.string.wallpaper_chooser_title), ::startActivity) },
+                    openExternal = { intent ->
+                        try { startActivity(intent); true } catch (_: android.content.ActivityNotFoundException) { false }
+                    },
+                    appVersion = appVersion(),
                     installedIconPacks = { IconPackRepository(applicationContext).installed() },
                     iconPackIcons = packIndex::names,
                     iconPackMatch = packIndex::match,

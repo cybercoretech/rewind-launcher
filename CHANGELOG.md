@@ -5,6 +5,9 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### ℹ️ About
+- New **About** in the page menu (long-press empty space), right under Settings: the version, links to the website, source code, what's new, issues, privacy charter and F-Droid repo (opened in your browser), the contact email, the privacy promise, and the licences, with each bundled font's licence text on tap.
+
 ### 🔍 Readable List icons
 - Favourites' icons on a List page (no tile behind them) now always read. Rewind's glyphs whose colours would fade into the page switch to the theme's own text or accent colours: Beveled's become yellow and white, Memphis keeps its pink and loses the faint blue, and Plain's violet becomes white. Themes that already read keep their colours, and the same rule covers My themes.
 - A dark picture (an icon pack, a system icon, retro art) gets a thin halo in the theme's text colour when it would disappear on a dark page; bright icons are left alone.

@@ -78,6 +78,8 @@ fun PageEditSheet(
     onUnlocked: () -> Unit = {},
     /** Opens the widget picker for that page (every page type). */
     onAddWidget: () -> Unit = {},
+    /** Opens About (version, links, licences). */
+    onAbout: () -> Unit = {},
 ) {
     BackHandler(onBack = onDismiss)
     val page = config.pages.firstOrNull { it.id == pageId } ?: return
@@ -137,6 +139,7 @@ fun PageEditSheet(
                 SheetRow(stringResource(R.string.sheet_theme), "sheet-theme") { onTheme(); onDismiss() }
                 SheetRow(stringResource(R.string.sheet_advanced), "sheet-advanced") { onAdvanced(); onDismiss() }
                 SheetRow(stringResource(R.string.sheet_settings), "sheet-settings") { onSettings(); onDismiss() }
+                SheetRow(stringResource(R.string.sheet_about), "sheet-about") { onAbout(); onDismiss() }
                 if (!config.drawerReachable) SheetRow(stringResource(R.string.sheet_drawer), "sheet-drawer") { onOpenDrawer(); onDismiss() }
             }
         }
