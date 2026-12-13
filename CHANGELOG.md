@@ -5,6 +5,13 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### 📟 Rewind widgets
+- Four widgets drawn by Rewind itself, first in **Add widget** under **Rewind**: a **Flip clock**, an **LCD clock**, an **Analog clock** and a **Battery**. No permission and no extra app.
+- They use the current theme's colours, fonts and panel style; a theme colour too faint on its own panel is swapped for the panel's text colour.
+- The clocks follow the phone's 12/24-hour setting and time zone; tap one to open your alarms. Tap the battery to open battery usage.
+- They place, move, resize and back up like any widget, shrink to fit a smaller page, and only update while their page is in sight.
+- A backup with them still loads in older versions of Rewind, which show them as **Widget unavailable**.
+
 ### 💿 Y2K Chrome
 - A new theme: glossy bubbles and sparkles in ice blue, lilac and chrome grey on deep blue, with dark tiles in a silver rim and silver glowing panels.
 - Like the other drawn backdrops, it stays still and keeps app names readable over any wallpaper. The theme editor gets it as **Bubbles**.

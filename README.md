@@ -39,12 +39,13 @@ All themes and icons are original styles inspired by an era. None copies a real 
 ✅ **Rename and Change icon on Grid pages** is done: rename any app tile, rename or re-icon apps inside folders, and give a folder its own icon.
 ✅ **Advanced options** are done: lock the layout, resize icons and labels, hide apps, configure swipe gestures, and enable infinite page scrolling.
 ✅ **Widgets, part 1** is done: Android widgets on every page type.
+✅ **Rewind widgets, batch 1** is done: a flip clock, an LCD clock, an analog clock and a battery, drawn in your theme.
 
 1. 🧩 **Pixel glyph designer:** draw your own glyphs on a 16, 24 or 32 grid, starting from any of Rewind's, with live previews in every pack (first in Rewind Labs).
 2. 🧪 **Rewind Labs:** an opt-in corner for experiments, starting with the pixel glyph designer.
 3. ⏱️ **Automatic backups** to a folder you choose.
 
-Further out: Widget board and Showcase pages, a retro widget pack, sound packs and live wallpapers.
+Further out: more Rewind widgets (a cassette player and a pager), Widget board and Showcase pages, sound packs and live wallpapers.
 
 ## 🎨 Themes
 
@@ -187,6 +188,24 @@ Long-press empty space on any page → **Add widget**. The picker lists your ins
   <img src="docs/screenshots/widgets/widgets-grid.png" width="200" alt="A widget and a restored widget on a Grid page">
   <img src="docs/screenshots/widgets/widgets-list.png" width="200" alt="A widget strip under the clock on a List page">
   <img src="docs/screenshots/widgets/widget-picker.png" width="200" alt="The widget picker grouped by app">
+</p>
+
+### 📟 Rewind widgets
+
+Rewind draws four widgets of its own, first in **Add widget** under **Rewind**. They need no permission and no app, and they take on the current theme's colours, fonts and panel style.
+
+- 🗓️ **Flip clock:** hour and minute cards that fold over when the time changes (no fold with reduced motion).
+- 📟 **LCD clock:** seven-segment digits with faint unlit segments; a soft glow on dark themes.
+- 🕰️ **Analog clock:** a round dial with twelve ticks.
+- 🔋 **Battery:** ten segments filled to the level, the second accent at 15 % or less, and a bolt while charging.
+
+The clocks follow your 12/24-hour setting and time zone. Tap a clock to open your alarms, or the battery to open battery usage. TalkBack reads each one as its value ("10:42 PM", "Battery 76 %, charging"). They place, move, resize and back up like any widget and shrink to fit a smaller page. They only update while their page is in sight.
+
+<p align="center">
+  <img src="docs/screenshots/widgets/retro-widgets-grid-plain.png" width="200" alt="Flip, LCD and analog clocks and a battery on a Grid page in Plain">
+  <img src="docs/screenshots/widgets/retro-widgets-grid-phosphor.png" width="200" alt="The same widgets in Phosphor">
+  <img src="docs/screenshots/widgets/retro-widgets-grid-beveled.png" width="200" alt="The same widgets in Beveled">
+  <img src="docs/screenshots/widgets/retro-widget-picker.png" width="200" alt="The Rewind group first in the widget picker">
 </p>
 
 ## 📐 Layout
