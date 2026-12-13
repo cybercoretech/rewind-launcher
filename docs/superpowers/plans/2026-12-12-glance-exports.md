@@ -6,7 +6,9 @@
 
 **Architecture:** The still parts are drawn by the existing widget drawing code into an `ImageBitmap` through Compose's `CanvasDrawScope` (no composition), once per theme and size. Glance widgets show that image with Android's own `TextClock` / `AnalogClock` on top through `AndroidRemoteViews`; the battery is image plus a Glance `Text` with the percentage, refreshed by power broadcasts and a 15-minute WorkManager job. A per-widget theme store, a configuration screen, a picker filter and a theme-change hook complete it.
 
-**Tech Stack:** Kotlin, Jetpack Glance `androidx.glance:glance-appwidget:1.2.0` (+ `glance-appwidget-testing:1.2.0` for tests; versions need the owner's OK before they are added), WorkManager (pulled in by Glance; add `androidx.work:work-runtime-ktx:2.12.0` only if Glance's transitive version lacks what is needed), Robolectric, Roborazzi.
+**Tech Stack:** Kotlin, Android `AppWidgetProvider` + `RemoteViews` (no Glance: owner's choice 2026-12-12, because Glance's WorkManager adds WAKE_LOCK, ACCESS_NETWORK_STATE, RECEIVE_BOOT_COMPLETED and FOREGROUND_SERVICE), Robolectric, Roborazzi. The battery's 15-minute refresh is an inexact, non-waking `AlarmManager` repeat (no permission).
+
+> **Change after approval (2026-12-12):** wherever the tasks below say Glance, `GlanceAppWidget`, `GlanceAppWidgetReceiver`, `AndroidRemoteViews`, `runGlanceAppWidgetUnitTest`, WorkManager or `BatteryRefreshWorker`, read: an `AppWidgetProvider` per kind building `RemoteViews` (still image in an `ImageView`, `TextClock`/`AnalogClock`/`TextView` on top), tests that apply the `RemoteViews` to a view in Robolectric, and an inexact repeating alarm. `refreshExports(context)` is a plain (non-suspend) function.
 
 **Spec:** `docs/superpowers/specs/2026-12-12-glance-exports-design.md`
 

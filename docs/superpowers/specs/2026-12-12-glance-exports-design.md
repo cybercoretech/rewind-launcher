@@ -33,7 +33,7 @@ Success: on a phone whose home app is not Rewind, the user long-presses their ho
 ## Constraints
 
 - minSdk 30, targetSdk 36. Reconfiguration of a placed widget needs Android 12 (API 31); on 11 the theme is fixed once placed (remove and re-add to change).
-- Built with Jetpack Glance (`androidx.glance:glance-appwidget`), as the original spec planned; this is a new dependency (owner approves the version at plan time). Android's own `TextClock` and `AnalogClock` go in through Glance's `AndroidRemoteViews`, since Glance has no clock of its own.
+- Built with Android's own `AppWidgetProvider` and `RemoteViews`, not Jetpack Glance (owner, 2026-12-12): Glance needs WorkManager, which adds WAKE_LOCK, ACCESS_NETWORK_STATE, RECEIVE_BOOT_COMPLETED and FOREGROUND_SERVICE to Rewind's permission list. Android's own `TextClock` and `AnalogClock` sit on the still image. No new permission and no new dependency.
 - App widgets are drawn by the launcher, not by Rewind: only the views `RemoteViews` allows, no custom drawing, no Rewind font files unless the builder confirms a font resource works in a widget on the S25 (else a close system family: monospace for LCD, condensed sans for flip, the pack's nearest).
 - Images sent to a widget count against the system's bitmap budget for widgets; draw at the widget's real size, never larger.
 - Original art only (project rule): the same Rewind-drawn shapes, no copies of real products.
@@ -82,7 +82,7 @@ TalkBack: clocks read as the time (the system clock views do this); the battery 
 | Exports are for F-Droid users on their own launcher | owner |
 | Clocks and battery only (option A) | owner |
 | Theme picked per widget when added (option A) | owner |
-| Hybrid build (approach 3) with Glance | owner (approach) / Claude (Glance, per original spec) |
+| Hybrid build (approach 3) with plain RemoteViews, no Glance (no new permissions) | owner |
 | Hide exported copies from Rewind's own picker | Claude |
 | No animation on other launchers; system ticks the time | Claude |
 | Fallback to Plain for a missing theme | Claude |
