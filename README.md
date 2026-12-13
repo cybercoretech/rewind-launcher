@@ -46,7 +46,7 @@ All themes and icons are original styles inspired by an era. None copies a real 
 2. 🧪 **Rewind Labs:** an opt-in corner for experiments, starting with the pixel glyph designer.
 3. ⏱️ **Automatic backups** to a folder you choose.
 
-Further out: Widget board and Showcase pages, sound packs and live wallpapers.
+Further out: Showcase pages, sound packs and live wallpapers.
 
 ## 🎨 Themes
 
