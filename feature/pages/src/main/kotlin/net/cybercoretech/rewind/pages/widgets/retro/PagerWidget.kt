@@ -38,7 +38,9 @@ import net.cybercoretech.rewind.theme.ui.RewindTheme
 /** The Pager's entries: the in-memory previews, followed only while [active] (a preview reads them once). */
 @Composable
 internal fun rememberPagerEntries(active: Boolean, host: RetroHost): List<PagerEntry> {
-    val previews by produceState(NotificationPreviews.previews.value, active) {
+    // Read the flow inside the producer, not during composition (Compose lint); one empty frame at most.
+    val previews by produceState(emptyMap(), active) {
+        value = NotificationPreviews.previews.value
         if (active) NotificationPreviews.previews.collect { value = it }
     }
     return pagerEntries(previews, host)
