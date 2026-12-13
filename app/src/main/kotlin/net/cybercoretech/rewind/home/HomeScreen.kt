@@ -56,6 +56,7 @@ import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.model.BackupRead
 import net.cybercoretech.rewind.model.BackupSummary
 import net.cybercoretech.rewind.model.backupSummary
+import net.cybercoretech.rewind.settings.AboutScreen
 import net.cybercoretech.rewind.settings.BackupScreen
 import net.cybercoretech.rewind.theme.ui.folders.LocalFolderLook
 import net.cybercoretech.rewind.settings.FolderSettingsScreen
@@ -222,6 +223,10 @@ class HomeActions(
     val widgetMessages: Flow<String> = emptyFlow(),
     /** Keeps widget ids from cleanup while an Undo could bring them back; returns the release. */
     val holdWidgetIds: (Set<Int>) -> (() -> Unit) = { {} },
+    /** Starts an outside app for an intent (About's links: the browser, the mail app); false when nothing can. */
+    val openExternal: (android.content.Intent) -> Boolean = { false },
+    /** The installed version name, shown in About. */
+    val appVersion: String = "",
 )
 
 /**
@@ -289,6 +294,7 @@ private fun HomeContent(
     val density = LocalDensity.current
     var folderAddPageId by remember { mutableStateOf<String?>(null) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var aboutOpen by remember { mutableStateOf(false) }
     var themeOpen by remember { mutableStateOf(false) }
     // The theme being edited (only while the picker is open): a stored theme, or a copy not saved yet.
     var editing by remember { mutableStateOf<ThemeEdit?>(null) }
@@ -322,7 +328,8 @@ private fun HomeContent(
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || widgetPickerPageId != null || folderAddPageId != null || drawerOpen || onboarding ||
         sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen || badgesOpen ||
-        folderOptions != null || changeIconFor != null || folderIconFor != null || advancedOpen || hiddenAppsOpen || hiddenAppsLaunchOpen
+        folderOptions != null || changeIconFor != null || folderIconFor != null || advancedOpen || hiddenAppsOpen || hiddenAppsLaunchOpen ||
+        aboutOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
 
@@ -823,6 +830,7 @@ private fun HomeContent(
                 onUnlocked = { say(unlockedMessage) },
                 onDismiss = { sheetPageId = null },
                 onAddWidget = { widgetPickerPageId = id },
+                onAbout = { aboutOpen = true },
             )
         }
 
@@ -852,6 +860,12 @@ private fun HomeContent(
             onOpenFolders = { foldersOpen = true },
             onOpenBackup = { backupOpen = true },
             onOpenAdvanced = { advancedOpen = true },
+        )
+
+        if (aboutOpen) AboutScreen(
+            version = actions.appVersion,
+            open = actions.openExternal,
+            onClose = { aboutOpen = false },
         )
 
         if (themeOpen) ThemePicker(

@@ -3,6 +3,11 @@
 All notable changes to Rewind. Versions follow [Semantic Versioning](https://semver.org/); `-alpha` builds are early
 previews: expect rough edges, and back up your setup (Settings → Backup) before updating.
 
+## Unreleased
+
+### ℹ️ About
+- New **About** in the page menu (long-press empty space), right under Settings: the version, links to the website, source code, what's new, issues, privacy charter and F-Droid repo (opened in your browser), the contact email, the privacy promise, and the licences, with each bundled font's licence text on tap.
+
 ## 0.2.0 — 2026-12-12
 
 Widgets (Android and Rewind's own, also on other launchers), six new themes, My themes, folder shapes and colours, and moving apps between pages.

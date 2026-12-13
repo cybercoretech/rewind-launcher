@@ -204,6 +204,18 @@ class PageEditSheetTest {
         assertTrue(ops.isEmpty())
     }
 
+    @Test fun aboutSitsRightBelowSettingsAndOpensAbout() {
+        var about = 0
+        rule.setContent { PageEditSheet(config = two, pageId = "l", onApply = {}, onAddApp = {}, onWallpaper = {}, onSettings = {}, onDismiss = { dismissed++ }, onAbout = { about++ }) }
+        rule.onNodeWithTag("sheet-about").performScrollTo()
+        val settingsBottom = rule.onNodeWithTag("sheet-settings").fetchSemanticsNode().boundsInRoot.bottom
+        val aboutTop = rule.onNodeWithTag("sheet-about").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("About comes right after Settings", aboutTop >= settingsBottom - 1f)
+        rule.onNodeWithTag("sheet-about").performClick()
+        assertEquals(1, about)
+        assertEquals(1, dismissed)
+    }
+
     private val modulesPage = Page("m", ModulesContent)
     private val withModules = RewindConfig(pages = listOf(list, modulesPage, grid), homePageId = "l")
 
@@ -260,7 +272,7 @@ class PageEditSheetTest {
         show(two.copy(layoutLocked = true), "g")
         for (t in listOf("sheet-add-app", "sheet-add-folder", "sheet-add-page", "sheet-add-modules", "sheet-convert", "sheet-remove", "sheet-home", "sheet-move-left", "sheet-move-right", "sheet-dock"))
             rule.onAllNodesWithTag(t).assertCountEquals(0)
-        for (t in listOf("sheet-unlock", "sheet-advanced", "sheet-wallpaper", "sheet-theme", "sheet-settings"))
+        for (t in listOf("sheet-unlock", "sheet-advanced", "sheet-wallpaper", "sheet-theme", "sheet-settings", "sheet-about"))
             rule.onNodeWithTag(t).performScrollTo().assertExists()
         rule.onNodeWithTag("sheet-unlock").performClick()
         assertEquals(false, ops.single()(two.copy(layoutLocked = true)).layoutLocked)
