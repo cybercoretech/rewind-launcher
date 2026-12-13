@@ -15,6 +15,8 @@ fun openForRetroWidget(context: Context, kind: RetroWidget) {
     when (kind) {
         RetroWidget.BATTERY -> runCatching { start(Intent.ACTION_POWER_USAGE_SUMMARY) }
             .recoverCatching { start(Settings.ACTION_BATTERY_SAVER_SETTINGS) }
-        else -> runCatching { start(AlarmClock.ACTION_SHOW_ALARMS) }
+        RetroWidget.FLIP_CLOCK, RetroWidget.LCD_CLOCK, RetroWidget.ANALOG_CLOCK -> runCatching { start(AlarmClock.ACTION_SHOW_ALARMS) }
+        // These two handle their own taps (buttons, the player, the message); nothing to open for the widget as a whole.
+        RetroWidget.CASSETTE, RetroWidget.PAGER -> Unit
     }
 }
