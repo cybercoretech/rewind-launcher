@@ -14,6 +14,9 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 - The clocks follow the phone's 12/24-hour setting and time zone; tap one to open your alarms. Tap the battery to open battery usage.
 - They place, move, resize and back up like any widget, shrink to fit a smaller page, and only update while their page is in sight.
 - A backup with them still loads in older versions of Rewind, which show them as **Widget unavailable**.
+- 📼 **Cassette player:** what the phone is playing, as a tape in your theme: title and artist on the label, reels that turn while it plays (still with reduced motion), previous, play/pause and next. Tap the tape to open the player; **NO TAPE** when nothing plays.
+- 📟 **Pager:** the newest message from each app, newest first, with **Newer** and **Older** and "1/3"; tap to open that message. Apps hidden from the drawer and Private Space apps are left out.
+- Both use the notification access Rewind already asks for badges (no new permission); without it they say **Allow notification access** and open the setting. They only read media and messages while in sight, and never from the widget picker.
 
 ### 💿 Y2K Chrome
 - A new theme: glossy bubbles and sparkles in ice blue, lilac and chrome grey on deep blue, with dark tiles in a silver rim and silver glowing panels.

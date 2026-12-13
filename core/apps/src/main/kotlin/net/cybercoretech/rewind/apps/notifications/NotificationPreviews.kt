@@ -25,7 +25,18 @@ data class PreviewSource(
  * `+N`) and the number its badge shows ([badgeCount]: each notification's own number, or one, summed and capped at
  * [MAX_BADGE_COUNT]).
  */
-data class NotificationPreview(val sbnKey: String, val title: String, val text: String, val count: Int, val badgeCount: Int = count)
+data class NotificationPreview(
+    val sbnKey: String,
+    val title: String,
+    val text: String,
+    val count: Int,
+    val badgeCount: Int = count,
+    /** The app the notification came from, and its profile: the Pager names the app and leaves out hidden ones. */
+    val packageName: String = "",
+    val userSerial: Long = 0,
+    /** When the newest one was posted (ms since the epoch): the Pager lists apps newest first. */
+    val postedAt: Long = 0,
+)
 
 const val MAX_BADGE_COUNT = 999
 
@@ -46,7 +57,7 @@ object NotificationPreviews {
                 val latest = list.maxBy { it.postedAt }
                 // Summed as Long so an app posting huge numbers cannot overflow.
                 val badge = list.sumOf { maxOf(it.number, 1).toLong() }.coerceAtMost(MAX_BADGE_COUNT.toLong()).toInt()
-                NotificationPreview(latest.sbnKey, latest.title, latest.text, list.size, badge)
+                NotificationPreview(latest.sbnKey, latest.title, latest.text, list.size, badge, latest.packageName, latest.userSerial, latest.postedAt)
             }
     }
 

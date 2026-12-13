@@ -62,6 +62,8 @@ private fun RetroWidget.previewSize(): DpSize = when (this) {
     RetroWidget.LCD_CLOCK -> DpSize(96.dp, 36.dp)
     RetroWidget.ANALOG_CLOCK -> DpSize(56.dp, 56.dp)
     RetroWidget.BATTERY -> DpSize(84.dp, 40.dp)
+    RetroWidget.CASSETTE -> DpSize(96.dp, 56.dp)
+    RetroWidget.PAGER -> DpSize(96.dp, 40.dp)
 }
 
 /** A Rewind widget's name in the picker. */
@@ -72,6 +74,8 @@ private fun RetroWidget.label(): String = stringResource(
         RetroWidget.LCD_CLOCK -> net.cybercoretech.rewind.pages.R.string.retro_lcd_clock
         RetroWidget.ANALOG_CLOCK -> net.cybercoretech.rewind.pages.R.string.retro_analog_clock
         RetroWidget.BATTERY -> net.cybercoretech.rewind.pages.R.string.retro_battery
+        RetroWidget.CASSETTE -> net.cybercoretech.rewind.pages.R.string.retro_cassette
+        RetroWidget.PAGER -> net.cybercoretech.rewind.pages.R.string.retro_pager
     },
 )
 

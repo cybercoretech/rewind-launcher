@@ -32,6 +32,9 @@ import net.cybercoretech.rewind.model.isBuiltin
 import android.content.Intent
 import android.provider.AlarmClock
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import org.junit.Assert.assertFalse
 import org.robolectric.Shadows.shadowOf
 import net.cybercoretech.rewind.pages.HomeUiState
@@ -64,10 +67,11 @@ class HomeWidgetsTest {
 
     private fun state(config: RewindConfig) = HomeUiState(config, entries.associateBy { it.key }, entries, notice = null)
 
-    private fun show(config: RewindConfig) {
+    private fun show(config: RewindConfig, access: net.cybercoretech.rewind.onboarding.PlatformAccess? = null) {
         ui = state(config)
         rule.setContent {
             HomeScreen(
+                access = access,
                 ui = ui, previews = emptyMap(), icons = net.cybercoretech.rewind.pages.IconLoader.None,
                 actions = HomeActions(
                     apply = { op -> heldWhenApplied += held; ui = ui.copy(config = op(ui.config)) },
@@ -85,8 +89,10 @@ class HomeWidgetsTest {
         rule.onNodeWithTag("page-grid").performTouchInput { longClick(Offset(width * 0.8f, height * 0.8f)) }
         rule.waitForIdle()
         rule.onNodeWithTag("sheet-add-widget").performClick()
-        // The providers load off the main thread: wait for the rows to be there and enabled.
+        // The providers load off the main thread: wait for the rows to be there and enabled. The list is lazy and
+        // the Rewind group comes first, so scroll to the row each time (it may be below the fold).
         rule.waitUntil(5_000) {
+            runCatching { rule.onNodeWithTag("widget-picker-list").performScrollToNode(hasTestTag("widget-pick-com.clock/.Huge")) }
             rule.onAllNodesWithTag("widget-pick-com.clock/.Huge").fetchSemanticsNodes()
                 .any { SemanticsProperties.Disabled !in it.config }
         }
@@ -163,6 +169,37 @@ class HomeWidgetsTest {
         rule.onNodeWithTag("widget-pick-rewind:battery").assertExists().performClick()
         rule.waitForIdle()
         assertFalse(ui.config.gridItems().any { (it as? WidgetItem)?.widget?.isBuiltin == true })
+    }
+
+    @Test fun pickerListsCassetteAndPager() {
+        show(emptyGrid)
+        openPickerFor("widget-pick-rewind:cassette")
+        rule.onNodeWithTag("widget-pick-rewind:pager").assertExists()
+        rule.onNodeWithText("Cassette player").assertExists()
+    }
+
+    /** The owner's call: a hidden app's message never reaches the Pager on the home screen. */
+    @Test fun pagerOnHomeLeavesOutHiddenApp() {
+        val secret = AppEntry(AppKey("com.secret", "Main", 0), "Secret", ProfileKind.PERSONAL)
+        val pager = WidgetItem("p1", Cell(0, 0, 8, 2), WidgetRef(-2, "rewind:pager", 0))
+        net.cybercoretech.rewind.apps.notifications.NotificationPreviews.recompute(
+            listOf(
+                net.cybercoretech.rewind.apps.notifications.PreviewSource("k1", "com.phone", 0, "Ann", "hi", 5, false, false, true),
+                net.cybercoretech.rewind.apps.notifications.PreviewSource("k2", "com.secret", 0, "X", "psst", 9, false, false, true),
+            ),
+        )
+        try {
+            val access = net.cybercoretech.rewind.onboarding.PlatformAccess(
+                isHomeRoleHeld = { true }, isListenerEnabled = { true }, requestHomeRole = { it() }, openListenerSettings = {},
+            )
+            show(RewindConfig(pages = listOf(Page("g", GridContent(items = listOf(pager)))), homePageId = "g", onboarded = true), access)
+            ui = ui.copy(hidden = listOf(secret))
+            rule.waitForIdle()
+            rule.onNodeWithContentDescription("Phone, Ann: hi, 1 of 1").assertExists()
+            assertTrue(rule.onAllNodesWithText("psst", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        } finally {
+            net.cybercoretech.rewind.apps.notifications.NotificationPreviews.recompute(emptyList())
+        }
     }
 
     @Test fun pickingAWidgetStartsItsBindForThatPage() {

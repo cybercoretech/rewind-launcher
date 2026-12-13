@@ -118,13 +118,13 @@ export const liveTourCards = [
   {
     id: "rewind-widgets",
     label: "REWIND WIDGETS",
-    title: "Clocks and a battery that wear your theme.",
-    body: "A flip clock, an LCD clock, an analog clock and a battery, drawn by Rewind in the colours of whatever theme you run.",
+    title: "Clocks, a battery, a tape deck and a pager that wear your theme.",
+    body: "A flip clock, an LCD clock, an analog clock, a battery, a cassette player and a pager, drawn by Rewind in the colours of whatever theme you run.",
     image: "/screenshots/s25/retro-widgets-grid.png",
     alt: "Rewind Launcher Grid page on a phone with a flip clock, an analog clock and an LCD clock.",
     accent: "ochre",
-    details: "They come first in Add widget, need no permission or extra app, follow your 12/24-hour setting, and only update while their page is in sight. Tap a clock for your alarms or the battery for battery usage.",
-    gallery: ["/screenshots/s25/retro-widgets-grid.png", "/screenshots/s25/retro-widget-picker.png"]
+    details: "They come first in Add widget, need no extra app, follow your 12/24-hour setting, and only update while their page is in sight. Tap a clock for your alarms or the battery for battery usage. The cassette player controls whatever is playing and the pager shows your latest messages, through the notification access Rewind already uses for badges; hidden and Private Space apps stay out of it.",
+    gallery: ["/screenshots/s25/retro-widgets-grid.png", "/screenshots/s25/retro-widgets-2.png", "/screenshots/s25/retro-widget-picker.png"]
   },
   {
     id: "add-apps",

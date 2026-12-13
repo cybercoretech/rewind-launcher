@@ -16,6 +16,17 @@ class NotificationPreviewsTest {
 
     private fun only() = NotificationPreviews.previews.value[NotificationPreviews.key("com.a", 0)]
 
+    @Test fun previewsCarryAppAndTime() {
+        NotificationPreviews.recompute(listOf(n("k1", at = 5), n("k2", at = 9, title = "Ann", text = "hi"), n("k3", pkg = "com.b", user = 10, at = 7)))
+        val a = only()!!
+        assertEquals("com.a", a.packageName)
+        assertEquals(0L, a.userSerial)
+        assertEquals(9L, a.postedAt)
+        val b = NotificationPreviews.previews.value[NotificationPreviews.key("com.b", 10)]!!
+        assertEquals("com.b", b.packageName)
+        assertEquals(10L, b.userSerial)
+    }
+
     @Test fun badgeCountUsesTheAppsOwnNumber() {
         NotificationPreviews.recompute(listOf(n("k", number = 3)))
         assertEquals(3, only()?.badgeCount)
@@ -57,7 +68,7 @@ class NotificationPreviewsTest {
             ),
         )
         val p = NotificationPreviews.previews.value
-        assertEquals(NotificationPreview("new", "new", "hello", 2), p[NotificationPreviews.key("com.a", 0)])
+        assertEquals(NotificationPreview("new", "new", "hello", 2, packageName = "com.a", userSerial = 0, postedAt = 5), p[NotificationPreviews.key("com.a", 0)])
         assertEquals(1, p[NotificationPreviews.key("com.b", 0)]?.count)
         assertEquals("otherUser", p[NotificationPreviews.key("com.a", 10)]?.sbnKey)
         assertEquals("com.a|0", NotificationPreviews.key("com.a", 0))

@@ -297,3 +297,14 @@ S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restor
 - [ ] Battery tap on the phone; a 3-column page and a 3-row strip shrinking the clocks (covered by tests).
 - [ ] Restore a backup with Rewind widgets into an older build: they show **Widget unavailable** and the rest of the layout loads.
 
+## Rewind widgets (batch 2)
+
+S25 (RFGL93GWEPV), checked 2026-12-12 by adb script, config backed up and restored byte for byte, media volume muted during the run and set back (`docs/screenshots/s25/retro-widgets-2.png`):
+
+- [x] A Cassette (8 x 4) and a Pager (8 x 2) on a Grid page load from the saved layout; with nothing playing the Cassette says **NO TAPE** with its buttons dimmed.
+- [x] The Pager shows a real notification ("1/1") from notification access already granted for badges.
+- [x] With a player active the Cassette shows its title and artist; while it plays the reels turn (two frames 0.7 s apart differ).
+- [x] Page swipes (12, gfxinfo): 15.9 % janky, median 8 ms with both widgets (earlier runs on this phone: 17 to 19.8 %).
+- [ ] Play, pause and skip from the widget on the phone: the only working player here is the owner's Spotify, left alone (covered by tests with a fake player). VLC would not open a test file without all-files access, which was not granted.
+- [ ] Newer and Older with several messages, and a tap opening a message (covered by tests).
+

@@ -8,6 +8,11 @@ import net.cybercoretech.rewind.widgets.openForRetroWidget
 import net.cybercoretech.rewind.model.RetroWidget
 import net.cybercoretech.rewind.model.addBuiltinWidget
 import net.cybercoretech.rewind.pages.widgets.retro.LocalRetroWidgetTap
+import net.cybercoretech.rewind.pages.widgets.retro.LocalRetroHost
+import net.cybercoretech.rewind.pages.widgets.retro.RetroHost
+import net.cybercoretech.rewind.onboarding.rememberOnResume
+import net.cybercoretech.rewind.catalog.ProfileKind
+import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
 import net.cybercoretech.rewind.widgets.cellDp
 import net.cybercoretech.rewind.widgets.WidgetPickerSheet
 import net.cybercoretech.rewind.widgets.PageSizeDp
@@ -101,7 +106,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
-import net.cybercoretech.rewind.apps.notifications.NotificationPreviews
 import net.cybercoretech.rewind.theme.ui.badges.BadgeEnv
 import net.cybercoretech.rewind.theme.ui.badges.LocalBadges
 import net.cybercoretech.rewind.R
@@ -503,9 +507,30 @@ private fun HomeContent(
 
     val tapContext = LocalContext.current
     val retroTap = remember(tapContext) { { kind: RetroWidget -> openForRetroWidget(tapContext, kind) } }
+    // The Cassette player and Pager: notification access (re-read on resume), names, and which apps may be shown
+    // (not hidden, not in Private Space: the owner's call for the Pager).
+    val notificationAccess by rememberOnResume { access?.isListenerEnabled?.invoke() ?: false }
+    val retroHost = remember(ui.apps, ui.hidden, notificationAccess, access, tapContext) {
+        val labels = ui.apps.values.groupBy { it.key.packageName to it.key.userSerial }
+            .mapValues { (_, list) -> list.minOf { it.label } }
+        val hidden = ui.hidden.map { it.key.packageName to it.key.userSerial }.toSet()
+        val privateSerials = (ui.apps.values + ui.hidden).filter { it.profile == ProfileKind.PRIVATE }.map { it.key.userSerial }.toSet()
+        RetroHost(
+            notificationAccess = notificationAccess,
+            label = { pkg, serial ->
+                labels[pkg to serial]
+                    ?: runCatching { tapContext.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() } }.getOrNull()
+                    ?: pkg
+            },
+            shown = { pkg, serial -> (pkg to serial) !in hidden && serial !in privateSerials },
+            openNotification = { NotificationPreviews.open(it) },
+            openAccessSettings = { access?.openListenerSettings?.invoke() },
+        )
+    }
     CompositionLocalProvider(
         LocalHomeScale provides HomeScale(config.iconScale.factor, config.labelScale.factor),
         LocalRetroWidgetTap provides retroTap,
+        LocalRetroHost provides retroHost,
     ) {
     Box(modifier.fillMaxSize().testTag("home-root").packBackdrop(RewindTheme.current)) {
         PageHost(
