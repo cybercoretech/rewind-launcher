@@ -64,11 +64,19 @@ internal fun rememberClock(active: Boolean): State<ClockReading> {
     return state
 }
 
-/** The battery, kept current only while [active] (the sticky battery broadcast: no permission). Null until known. */
+/**
+ * The battery, kept current only while [active] (the sticky battery broadcast: no permission). Out of sight it is
+ * read once, without registering anything, so a preview shows the level. Null until known.
+ */
 @Composable
 internal fun rememberBattery(active: Boolean): State<BatteryState?> {
     val context = LocalContext.current
-    val state = remember { mutableStateOf<BatteryState?>(null) }
+    val state = remember {
+        val last = runCatching {
+            ContextCompat.registerReceiver(context.applicationContext, null, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        }.getOrNull()
+        mutableStateOf(last?.let(::batteryOf))
+    }
     DisposableEffect(active, context) {
         if (!active) return@DisposableEffect onDispose { }
         val receiver = object : BroadcastReceiver() {

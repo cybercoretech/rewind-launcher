@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -32,9 +34,13 @@ internal fun FlipClock(reading: ClockReading) {
     val hour = if (reading.is24Hour) reading.time.hour else (reading.time.hour + 11) % 12 + 1
     val hh = if (reading.is24Hour) "%02d".format(hour) else hour.toString()
     val mm = "%02d".format(reading.time.minute)
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Cards no taller than about square: a tall tile centres them rather than stretching them.
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val cardH = minOf(maxHeight, (maxWidth - 6.dp) / 2 * 1.1f)
+    Row(Modifier.fillMaxWidth().height(cardH), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         FlapCard(hh, if (reading.is24Hour) null else if (reading.time.hour < 12) "AM" else "PM", Modifier.weight(1f))
         FlapCard(mm, null, Modifier.weight(1f))
+    }
     }
 }
 

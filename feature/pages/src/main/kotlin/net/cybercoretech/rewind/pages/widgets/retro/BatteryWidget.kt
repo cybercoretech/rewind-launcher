@@ -16,7 +16,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import net.cybercoretech.rewind.theme.ui.RewindTheme
@@ -46,34 +48,9 @@ internal fun BatteryWidget(state: BatteryState?) {
         val fontSize = with(LocalDensity.current) { (minOf(maxHeight * 0.55f, maxWidth * 0.22f)).toSp() }
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Canvas(Modifier.weight(1f).fillMaxHeight().padding(vertical = 4.dp)) {
-                val stroke = (size.height * 0.08f).coerceAtLeast(2f)
-                val nubW = size.width * 0.06f
-                val body = Size(size.width - nubW, size.height)
-                drawRoundRect(outline, Offset(stroke / 2, stroke / 2), Size(body.width - stroke, body.height - stroke), CornerRadius(stroke * 1.5f), style = Stroke(stroke))
-                drawRect(outline, Offset(body.width, size.height * 0.3f), Size(nubW, size.height * 0.4f))
-                val inset = stroke * 2
-                val gap = stroke * 0.6f
-                val segW = (body.width - inset * 2 - gap * 9) / 10
-                val segH = body.height - inset * 2
-                for (i in 0 until lit) drawRect(fill, Offset(inset + i * (segW + gap), inset), Size(segW, segH))
-                if (state?.charging == true) {
-                    // A bolt across the middle, in the panel colour so it reads on the lit segments.
-                    val cx = body.width / 2
-                    val h = segH * 0.9f
-                    val top = inset + (segH - h) / 2
-                    val w = h * 0.5f
-                    val bolt = Path().apply {
-                        moveTo(cx + w * 0.15f, top)
-                        lineTo(cx - w * 0.5f, top + h * 0.55f)
-                        lineTo(cx - w * 0.02f, top + h * 0.55f)
-                        lineTo(cx - w * 0.15f, top + h)
-                        lineTo(cx + w * 0.5f, top + h * 0.42f)
-                        lineTo(cx + w * 0.02f, top + h * 0.42f)
-                        close()
-                    }
-                    drawPath(bolt, t.surface)
-                    drawPath(bolt, outline, style = Stroke(stroke * 0.5f))
-                }
+                // Always battery-shaped: about twice as wide as tall, centred in whatever room the tile gives.
+                val h0 = minOf(size.height, size.width / 2.1f)
+                translate(top = (size.height - h0) / 2) { drawBattery(Size(size.width, h0), state, outline, fill, lit, t.surface) }
             }
             Text(
                 state?.let { "${it.level}%" } ?: "--%",
@@ -83,5 +60,37 @@ internal fun BatteryWidget(state: BatteryState?) {
                 maxLines = 1,
             )
         }
+    }
+}
+
+/** The battery body, nub, lit segments and bolt in a [size] box. */
+private fun DrawScope.drawBattery(size: Size, state: BatteryState?, outline: Color, fill: Color, lit: Int, panel: Color) {
+    val stroke = (size.height * 0.08f).coerceAtLeast(2f)
+    val nubW = size.width * 0.06f
+    val body = Size(size.width - nubW, size.height)
+    drawRoundRect(outline, Offset(stroke / 2, stroke / 2), Size(body.width - stroke, body.height - stroke), CornerRadius(stroke * 1.5f), style = Stroke(stroke))
+    drawRect(outline, Offset(body.width, size.height * 0.3f), Size(nubW, size.height * 0.4f))
+    val inset = stroke * 2
+    val gap = stroke * 0.6f
+    val segW = (body.width - inset * 2 - gap * 9) / 10
+    val segH = body.height - inset * 2
+    for (i in 0 until lit) drawRect(fill, Offset(inset + i * (segW + gap), inset), Size(segW, segH))
+    if (state?.charging == true) {
+        // A bolt across the middle, in the panel colour so it reads on the lit segments.
+        val cx = body.width / 2
+        val h = segH * 0.9f
+        val top = inset + (segH - h) / 2
+        val w = h * 0.5f
+        val bolt = Path().apply {
+            moveTo(cx + w * 0.15f, top)
+            lineTo(cx - w * 0.5f, top + h * 0.55f)
+            lineTo(cx - w * 0.02f, top + h * 0.55f)
+            lineTo(cx - w * 0.15f, top + h)
+            lineTo(cx + w * 0.5f, top + h * 0.42f)
+            lineTo(cx + w * 0.02f, top + h * 0.42f)
+            close()
+        }
+        drawPath(bolt, panel)
+        drawPath(bolt, outline, style = Stroke(stroke * 0.5f))
     }
 }

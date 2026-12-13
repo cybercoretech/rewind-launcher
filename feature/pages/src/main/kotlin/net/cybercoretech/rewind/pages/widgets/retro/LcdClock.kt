@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import net.cybercoretech.rewind.theme.ui.RewindTheme
@@ -36,13 +37,15 @@ internal fun LcdClock(reading: ClockReading) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val label = with(LocalDensity.current) { (maxHeight * 0.3f).toSp() }
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Canvas(Modifier.weight(1f).fillMaxHeight()) { drawDigits(digits, ink) }
+            // Lit segments glow only when lighter than the panel (a backlit display); dark ink on a light panel doesn't.
+            val glow = ink.luminance() > t.surface.luminance()
+            Canvas(Modifier.weight(1f).fillMaxHeight()) { drawDigits(digits, ink, glow) }
             if (!reading.is24Hour) Text(if (reading.time.hour < 12) "AM" else "PM", color = ink, fontFamily = theme.display, fontSize = label)
         }
     }
 }
 
-private fun DrawScope.drawDigits(digits: List<Int?>, ink: Color) {
+private fun DrawScope.drawDigits(digits: List<Int?>, ink: Color, glow: Boolean) {
     // Four digits and a colon, as large as fits, centred.
     var dh = size.height * 0.86f
     var dw = dh * 0.52f
@@ -54,7 +57,7 @@ private fun DrawScope.drawDigits(digits: List<Int?>, ink: Color) {
     var x = (size.width - total()) / 2
     val y = (size.height - dh) / 2
     digits.forEachIndexed { i, d ->
-        drawDigit(d, Offset(x, y), dw, dh, th, ink)
+        drawDigit(d, Offset(x, y), dw, dh, th, ink, glow)
         x += dw + dw * gapRatio
         if (i == 1) {
             val cx = x + dw * colonRatio / 2 - dw * gapRatio / 2
@@ -65,7 +68,7 @@ private fun DrawScope.drawDigits(digits: List<Int?>, ink: Color) {
     }
 }
 
-private fun DrawScope.drawDigit(d: Int?, o: Offset, w: Float, h: Float, th: Float, ink: Color) {
+private fun DrawScope.drawDigit(d: Int?, o: Offset, w: Float, h: Float, th: Float, ink: Color, glow: Boolean) {
     val lit = d?.let { SEGMENTS[it] } ?: ""
     val half = h / 2
     val segs = mapOf(
@@ -81,7 +84,7 @@ private fun DrawScope.drawDigit(d: Int?, o: Offset, w: Float, h: Float, th: Floa
     for ((k, s) in segs) {
         if (k in lit) {
             val g = th * 0.35f
-            drawRoundRect(ink.copy(alpha = 0.25f), s.first - Offset(g, g), Size(s.second.width + 2 * g, s.second.height + 2 * g), CornerRadius(th))
+            if (glow) drawRoundRect(ink.copy(alpha = 0.25f), s.first - Offset(g, g), Size(s.second.width + 2 * g, s.second.height + 2 * g), CornerRadius(th))
             drawRoundRect(ink, s.first, s.second, r)
         } else {
             drawRoundRect(ink.copy(alpha = GHOST_ALPHA), s.first, s.second, r)

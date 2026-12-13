@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,14 @@ internal fun ProviderEntry.pickTag(): String = "widget-pick-${provider.flattenTo
 
 /** The tag of the picker row for Rewind's own [kind], for tests: `widget-pick-rewind:<kind>`. */
 internal fun RetroWidget.pickTag(): String = "widget-pick-rewind:$id"
+
+/** A Rewind widget's preview size: its shape, at most 96 x 56 dp. */
+private fun RetroWidget.previewSize(): DpSize = when (this) {
+    RetroWidget.FLIP_CLOCK -> DpSize(96.dp, 52.dp)
+    RetroWidget.LCD_CLOCK -> DpSize(96.dp, 36.dp)
+    RetroWidget.ANALOG_CLOCK -> DpSize(56.dp, 56.dp)
+    RetroWidget.BATTERY -> DpSize(84.dp, 40.dp)
+}
 
 /** A Rewind widget's name in the picker. */
 @Composable
@@ -123,7 +132,9 @@ fun WidgetPickerSheet(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 // Out of sight: the preview shows the time it opened with and listens to nothing.
-                                RetroWidgetView(kind, visible = false, modifier = Modifier.size(56.dp), interactive = false)
+                                Box(Modifier.size(width = 96.dp, height = 56.dp), contentAlignment = Alignment.Center) {
+                                    RetroWidgetView(kind, visible = false, modifier = Modifier.size(kind.previewSize()), interactive = false)
+                                }
                                 Column(Modifier.weight(1f)) {
                                     Text(kind.label(), color = textColor, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Text(cells, color = textColor.copy(alpha = 0.75f), fontSize = 14.sp)
