@@ -30,10 +30,11 @@ internal fun ClockReading.spoken(): String =
 
 /**
  * One of Rewind's own widgets in the theme's panel. The clocks and the battery listen only while [visible] and
- * Rewind is started. The whole widget is one button for TalkBack, read as its value.
+ * Rewind is started. The whole widget is one button for TalkBack, read as its value. Not [interactive] (a preview):
+ * no tap and nothing for TalkBack, so the row around it gets both.
  */
 @Composable
-fun RetroWidgetView(kind: RetroWidget, visible: Boolean, modifier: Modifier = Modifier) {
+fun RetroWidgetView(kind: RetroWidget, visible: Boolean, modifier: Modifier = Modifier, interactive: Boolean = true) {
     val active = rememberActive(visible)
     val tap = LocalRetroWidgetTap.current
     val description: String
@@ -61,9 +62,8 @@ fun RetroWidgetView(kind: RetroWidget, visible: Boolean, modifier: Modifier = Mo
         }
     }
     PackPanel(
-        modifier
-            .clickable { tap(kind) }
-            .semantics { contentDescription = description; role = Role.Button },
+        if (interactive) modifier.clickable { tap(kind) }.semantics { contentDescription = description; role = Role.Button }
+        else modifier.clearAndSetSemantics { },
     ) {
         Box(Modifier.fillMaxSize().padding(8.dp).clearAndSetSemantics { }) { content() }
     }
