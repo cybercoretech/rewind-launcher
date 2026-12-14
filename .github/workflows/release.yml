@@ -157,4 +157,5 @@ jobs:
             --method POST \
             -f event_type=rewind-release \
             -f "client_payload[tag]=${{ inputs.tag_name }}" \
-            -f "client_payload[version]=${{ inputs.version_name }}"
+            -f "client_payload[version]=${{ inputs.version_name }}" \
+            -f "client_payload[version_code]=${{ inputs.version_code }}"
