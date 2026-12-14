@@ -64,7 +64,7 @@
   - `placeWithUnknownIdsChangesNothing`: unknown rowId, unknown containerId, and a `beforeRowId` from another container → each equals the input.
 - [ ] **Step 2: Run them, expecting a compile failure**
 
-Run: `./gradlew :core:model:testDebugUnitTest --tests '*ModulesOpsTest*'` (use `:core:model:test` if the module is JVM-only; check `core/model/build.gradle.kts`).
+Run: `./gradlew :core:model:test --tests '*ModulesOpsTest*'` (core/model is a plain JVM module).
 Expected: FAIL, `Unresolved reference 'Place'`.
 
 - [ ] **Step 3: Implement** `Place` and the `applied` branch `is ModulesEdit.Place -> place(edit.rowId, edit.containerId, edit.beforeRowId)`. In `private fun ModulesConfig.place(...)`, validate first: the row exists; the container exists; `beforeRowId` is null or a row of that container and not the row itself. Then remove the row everywhere (`everyRowList`). Then insert it into the container before `beforeRowId` (or at the end), unless the container already holds the same `AppKey`.
@@ -99,7 +99,7 @@ Expected: FAIL, `Unresolved reference 'Place'`.
   - `previewMovesTheTileAcrossSections`: dragging `r1` to `DropSpot("f1","r5")` → own `r2 r3`; f1 `r4 r1 r5`; `r1`'s `parentId == "f1"`.
   - `stepSpotMovesOneVisiblePlace`: `stepSpot(…,"r2",-1)` → `DropSpot("ai","r1")`; `(…,"r2",+1)` → `DropSpot("ai", null)`; `(…,"r1",-1)` → null; `(…,"r3",+1)` → null.
   - `placeEditIsNullWhenNothingMoves`: `placeEdit(…,"r2", DropSpot("ai","r3"))` → null; `(…,"r3", DropSpot("ai", null))` → null; `(…,"r3", DropSpot("ai","r1"))` → `ModulesEdit.Place("r3","ai","r1")`.
-- [ ] **Step 2: Run them, expecting a compile failure.** Run: `./gradlew :core:model:testDebugUnitTest --tests '*ModuleDragTest*'`.
+- [ ] **Step 2: Run them, expecting a compile failure.** Run: `./gradlew :core:model:test --tests '*ModuleDragTest*'`.
 - [ ] **Step 3: Implement `ModuleDrag.kt`** per the Interfaces block.
 - [ ] **Step 4: Run the tests and see them pass.**
 - [ ] **Step 5: Commit:** `feat: drop-spot and preview logic for the Modules page`
@@ -148,7 +148,7 @@ Expected: FAIL, `Unresolved reference 'Place'`.
 - [ ] **Step 1: Docs.**
   - README Modules line, adding: "hold an app and drag to rearrange it, also into a sub-folder's section".
   - CHANGELOG `## Unreleased`: a "🧩 Modules" bullet describing hold-and-drag, the menu still on hold-and-release, and the Move earlier/later accessibility actions.
-- [ ] **Step 2: Full check.** Run `./gradlew testDebugUnitTest app:lintDebug assembleDebug`. Expected: BUILD SUCCESSFUL.
+- [ ] **Step 2: Full check.** Run `./gradlew :core:model:test testDebugUnitTest app:lintDebug assembleDebug`. Expected: BUILD SUCCESSFUL.
 - [ ] **Step 3: Device check.** Ask the owner to connect the S25 first. Install the debug APK, open the Modules page, and pick a module that isn't Music, so Spotify can't be launched by mistake. Use `uiautomator dump` for tile bounds and drive every gesture with `adb shell input swipe x1 y1 x2 y2 <ms>`: a ~1200 ms swipe with the first 600 ms held still is done as `input motionevent DOWN` / `MOVE` / `UP` with sleeps when `swipe` can't hold. Check, reading a dump after each:
   1. Drag an app before the first app → the order changes, and stays after reopening the page.
   2. Drag an app onto a sub-folder heading's lower half → it moves into that section (use a module with a sub-folder; make one through the menu if needed, and remove it afterwards).
