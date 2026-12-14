@@ -159,4 +159,50 @@ class ModulesOpsTest {
         }
         assertFalse(c.cats.isEmpty())
     }
+
+    private fun List<ModuleRow>.keys() = map { (it as AppModuleRow).key }
+    private fun withFolder(own: List<AppKey>, folder: List<ModuleRow>) = config(
+        ModuleCategory("a", "A", rows = own.mapIndexed { i, k -> AppModuleRow("a-r$i", k) }, folders = listOf(ModuleFolder("f", "F", rows = folder))),
+    )
+
+    @Test fun placeReordersWithinACategory() {
+        val c = config(cat("a", "A", key("one"), key("two"), key("three"))).edit(ModulesEdit.Place("a-r2", "a", "a-r0"))
+        assertEquals(listOf(key("three"), key("one"), key("two")), c.cats[0].rows.keys())
+    }
+
+    @Test fun placeAtEndWhenBeforeIsNull() {
+        val c = config(cat("a", "A", key("one"), key("two"), key("three"))).edit(ModulesEdit.Place("a-r0", "a", null))
+        assertEquals(listOf(key("two"), key("three"), key("one")), c.cats[0].rows.keys())
+    }
+
+    @Test fun placeKeepsHiddenRowsInPlace() {
+        val c = config(cat("a", "A", key("one"), key("hidden"), key("two"))).edit(ModulesEdit.Place("a-r2", "a", "a-r0"))
+        assertEquals(listOf(key("two"), key("one"), key("hidden")), c.cats[0].rows.keys())
+    }
+
+    @Test fun placeMovesIntoASubFolder() {
+        val c = withFolder(listOf(key("one")), listOf(AppModuleRow("f-r0", key("two")))).edit(ModulesEdit.Place("a-r0", "f", "f-r0"))
+        assertTrue(c.cats[0].rows.isEmpty())
+        assertEquals(listOf(key("one"), key("two")), c.cats[0].folders[0].rows.keys())
+    }
+
+    @Test fun placeIntoAContainerHoldingTheSameAppJustLeaves() {
+        val c = withFolder(listOf(key("one")), listOf(AppModuleRow("f-r0", key("one")))).edit(ModulesEdit.Place("a-r0", "f", null))
+        assertTrue(c.cats[0].rows.isEmpty())
+        assertEquals(1, c.cats[0].folders[0].rows.size)
+    }
+
+    @Test fun placeBeforeItselfChangesNothing() {
+        val start = config(cat("a", "A", key("one"), key("two")))
+        assertEquals(start, start.edit(ModulesEdit.Place("a-r1", "a", "a-r1")))
+    }
+
+    @Test fun placeWithUnknownIdsChangesNothing() {
+        val start = withFolder(listOf(key("one"), key("two")), listOf(AppModuleRow("f-r0", key("three"))))
+        for (e in listOf(
+            ModulesEdit.Place("nope", "a", null),
+            ModulesEdit.Place("a-r0", "nope", null),
+            ModulesEdit.Place("a-r0", "a", "f-r0"),
+        )) assertEquals("$e", start, start.edit(e))
+    }
 }
