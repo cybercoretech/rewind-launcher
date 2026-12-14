@@ -10,8 +10,8 @@ val releaseKeyAlias = System.getenv("REWIND_RELEASE_KEY_ALIAS")
 val releaseKeyPassword = System.getenv("REWIND_RELEASE_KEY_PASSWORD")
 val releaseSigningValues = listOf(releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
 val releaseSigningConfigured = releaseSigningValues.all { !it.isNullOrBlank() }
-val rewindVersionCode = providers.gradleProperty("rewindVersionCode").orNull?.toIntOrNull() ?: 5
-val rewindVersionName = providers.gradleProperty("rewindVersionName").orNull ?: "0.2.0"
+val rewindVersionCode = providers.gradleProperty("rewindVersionCode").orNull?.toIntOrNull() ?: 6
+val rewindVersionName = providers.gradleProperty("rewindVersionName").orNull ?: "0.2.1"
 if (releaseSigningValues.any { !it.isNullOrBlank() } && !releaseSigningConfigured) {
     throw GradleException("Release signing requires all REWIND_RELEASE_* environment variables.")
 }
