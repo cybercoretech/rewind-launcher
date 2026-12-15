@@ -23,6 +23,12 @@ sealed interface ModulesEdit {
     data class AddApps(val targetId: String, val keys: List<AppKey>) : ModulesEdit
     /** Moves a row to another category or sub-folder; if that one already holds the app, the row just leaves. */
     data class MoveRow(val rowId: String, val targetId: String) : ModulesEdit
+    /**
+     * Moves a row into [containerId] (a category or sub-folder), just before [beforeRowId], or at the end when it is
+     * null. Unknown ids, or a [beforeRowId] not in that container, change nothing; if the container already holds the
+     * same app elsewhere, the row just leaves.
+     */
+    data class Place(val rowId: String, val containerId: String, val beforeRowId: String?) : ModulesEdit
 }
 
 fun RewindConfig.applyModules(edit: ModulesEdit): RewindConfig = copy(modules = modules.applied(edit))
@@ -131,6 +137,7 @@ private fun ModulesConfig.applied(edit: ModulesEdit): ModulesConfig = when (edit
     ).everyRowList { rows -> rows.filter { it.id != edit.id } }
     is ModulesEdit.AddApps -> withRows(edit.targetId) { it.plusApps(edit.keys) }
     is ModulesEdit.MoveRow -> moveRow(edit.rowId, edit.targetId)
+    is ModulesEdit.Place -> place(edit.rowId, edit.containerId, edit.beforeRowId)
 }
 
 private fun ModulesConfig.rename(id: String, name: String): ModulesConfig {
@@ -162,5 +169,29 @@ private fun ModulesConfig.moveRow(rowId: String, targetId: String): ModulesConfi
     return without.withRows(targetId) { rows ->
         val alreadyThere = row is AppModuleRow && rows.any { (it as? AppModuleRow)?.key == row.key }
         if (alreadyThere) rows else rows + row
+    }
+}
+
+private fun ModulesConfig.rowsOf(containerId: String): List<ModuleRow>? {
+    for (c in categories) {
+        if (c.id == containerId) return c.rows
+        c.folders.firstOrNull { it.id == containerId }?.let { return it.rows }
+    }
+    return null
+}
+
+private fun ModulesConfig.place(rowId: String, containerId: String, beforeRowId: String?): ModulesConfig {
+    val row = findRow(rowId) ?: return this
+    val target = rowsOf(containerId) ?: return this
+    if (beforeRowId == rowId) return this
+    if (beforeRowId != null && target.none { it.id == beforeRowId }) return this
+    val without = everyRowList { rows -> rows.filter { it.id != rowId } }
+    return without.withRows(containerId) { rows ->
+        val alreadyThere = row is AppModuleRow && rows.any { (it as? AppModuleRow)?.key == row.key }
+        when {
+            alreadyThere -> rows
+            beforeRowId == null -> rows + row
+            else -> rows.indexOfFirst { it.id == beforeRowId }.let { i -> rows.take(i) + row + rows.drop(i) }
+        }
     }
 }

@@ -46,5 +46,7 @@
     <string name="modules_page_also_add_to">Also add to…</string>
     <string name="modules_page_remove_from">Remove from %1$s</string>
     <string name="modules_page_change_icon">Change icon</string>
+    <string name="modules_page_move_earlier">Move earlier</string>
+    <string name="modules_page_move_later">Move later</string>
     <string name="modules_page_label">Modules</string>
 </resources>

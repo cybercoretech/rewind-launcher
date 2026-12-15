@@ -3,6 +3,11 @@
 All notable changes to Rewind. Versions follow [Semantic Versioning](https://semver.org/); `-alpha` builds are early
 previews: expect rough edges, and back up your setup (Settings → Backup) before updating.
 
+## Unreleased
+
+### 🧩 Modules
+- **Rearrange apps on the Modules page:** hold an app and drag it to a new place in its module, including into a sub-folder's section. The other apps make room as you drag, the list scrolls when you hold near its top or bottom, and a light tick marks the lift. Hold and let go without moving still opens the app menu; letting go off the apps leaves everything as it was. TalkBack gets **Move earlier** and **Move later**. A locked layout doesn't drag.
+
 ## 0.2.1 — 2026-12-13
 
 An About screen in the page menu, and List page icons that stay readable on any theme.
