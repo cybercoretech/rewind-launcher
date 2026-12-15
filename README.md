@@ -59,7 +59,7 @@ Every page picks its own layout; swipe sideways between them and up for the draw
 
 - **List:** a big clock and your favourites, each with its icon (Settings → Layout → Favourites icons turns them off), and a letter scroller.
 - **Grid:** free placement of apps, folders and widgets on a grid you size yourself.
-- **Modules:** your modules on a page of their own, one swipe from the favourites (see [Modules](#️-modules)).
+- **Modules:** your modules on a page of their own, one swipe from the favourites; hold an app and drag to rearrange it, also into a sub-folder's section (see [Modules](#️-modules)).
 
 Hold an empty spot on a Grid page for **This page**:
 
@@ -147,6 +147,7 @@ A directory of quick-access categories: AI, Music, Video, Development, GitHub an
 - ✋ **Hold menus:** a category offers Rename, Add sub-folder, Add apps, Move up, Move down and Delete; an app offers Rename, Move to… and Remove (on the page also **Also add to** and **Change icon**). TalkBack offers the same items as actions.
 - 🔎 **Search** covers the whole tree, including renamed rows. Closed categories show their apps' badge total.
 - 📌 **The Modules page** is added once, right after your List page, with module names down the left and their apps on the right. Remove it from **This page** and it stays gone; **Add Modules page** brings it back. The page, its modules and the one you picked stay put across restarts.
+- ↕️ **Rearrange on the page:** hold an app and drag it where you want it, in the module's own apps or into a sub-folder's section; the others make room as you go and the list scrolls at the edges. Hold and let go without moving still opens the menu, and letting go off the apps puts it back. TalkBack offers **Move earlier** and **Move later**.
 
 <table align="center">
   <tr>
