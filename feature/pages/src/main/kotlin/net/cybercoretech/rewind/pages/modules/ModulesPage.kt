@@ -31,6 +31,29 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
+import net.cybercoretech.rewind.modules.DragHit
+import net.cybercoretech.rewind.modules.DropSpot
+import net.cybercoretech.rewind.modules.PageSection
+import net.cybercoretech.rewind.modules.dropSpot
+import net.cybercoretech.rewind.modules.placeEdit
+import net.cybercoretech.rewind.modules.previewSections
+import net.cybercoretech.rewind.modules.stepSpot
+import net.cybercoretech.rewind.pages.grid.edit.holdOrDrag
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -79,6 +102,38 @@ import net.cybercoretech.rewind.theme.ui.RewindTheme
 private val TILE = 52.dp
 private val TAB_TILE = 36.dp
 private const val LEFT_SHARE = 0.38f
+private const val LIFT_SCALE = 1.08f
+private const val LIFT_ALPHA = 0.9f
+private val SCROLL_EDGE = 48.dp
+private val SCROLL_STEP = 12.dp
+
+/** An app being dragged on the Modules page: which row, where it would land, and where the finger is (window pixels). */
+private class AppDrag {
+    var rowId by mutableStateOf<String?>(null)
+    var spot by mutableStateOf<DropSpot?>(null)
+    var finger by mutableStateOf<Offset?>(null)
+    /** How far the finger has moved from where it grabbed the tile, in the tile slot's own coordinates. */
+    var shift by mutableStateOf(Offset.Zero)
+    var grab = Offset.Zero
+    var inGrid = false
+
+    fun clear() {
+        rowId = null; spot = null; finger = null; shift = Offset.Zero; grab = Offset.Zero; inGrid = false
+    }
+}
+
+/** What the grid shows under [p] (grid pixels): an app's left or right half, a heading's top or bottom half, or nothing. */
+private fun hitAt(layout: List<androidx.compose.foundation.lazy.grid.LazyGridItemInfo>, sections: List<PageSection>, p: Offset): DragHit {
+    val item = layout.firstOrNull { i ->
+        p.x >= i.offset.x && p.x < i.offset.x + i.size.width && p.y >= i.offset.y && p.y < i.offset.y + i.size.height
+    } ?: return DragHit.None
+    val key = item.key as? String ?: return DragHit.None
+    return when {
+        key.startsWith("heading-") -> DragHit.Heading(key.removePrefix("heading-"), upper = p.y < item.offset.y + item.size.height / 2f)
+        sections.any { s -> s.apps.any { it.rowId == key } } -> DragHit.Tile(key, after = p.x > item.offset.x + item.size.width / 2f)
+        else -> DragHit.None
+    }
+}
 
 /**
  * The Modules page: module names down the left (the selected one highlighted, then + New), the selected module's apps
@@ -249,6 +304,49 @@ private fun ModuleApps(
     val rename = stringResource(R.string.modules_rename)
     val removeFrom = stringResource(R.string.modules_page_remove_from, category.name)
     val addApps = stringResource(R.string.modules_add_apps)
+    val moveEarlier = stringResource(R.string.modules_page_move_earlier)
+    val moveLater = stringResource(R.string.modules_page_move_later)
+    val reduced = theme.reducedMotion
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val gridState = rememberLazyGridState()
+    val gridCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val drag = remember(category.id) { AppDrag() }
+    val dragging = drag.rowId
+    val shown = remember(sections, dragging, drag.spot) {
+        if (dragging == null) sections else previewSections(sections, category.id, dragging, drag.spot)
+    }
+    // Reads where the finger is over the grid and moves the drop spot; the last spot stands while over nothing.
+    fun track() {
+        val f = drag.finger ?: return
+        val g = gridCoords[0]?.takeIf { it.isAttached } ?: return
+        val p = g.windowToLocal(f)
+        drag.inGrid = p.x >= 0f && p.y >= 0f && p.x < g.size.width && p.y < g.size.height
+        val id = drag.rowId ?: return
+        if (drag.inGrid) dropSpot(sections, category.id, id, hitAt(gridState.layoutInfo.visibleItemsInfo, sections, p))?.let { drag.spot = it }
+    }
+    LaunchedEffect(dragging) {
+        if (dragging == null) return@LaunchedEffect
+        val edge = with(density) { SCROLL_EDGE.toPx() }
+        val step = with(density) { SCROLL_STEP.toPx() }
+        while (true) {
+            withFrameNanos { }
+            val f = drag.finger ?: continue
+            val g = gridCoords[0]?.takeIf { it.isAttached } ?: continue
+            val p = g.windowToLocal(f)
+            val by = when {
+                p.x < 0f || p.x > g.size.width -> 0f
+                p.y in 0f..edge -> -step
+                p.y in (g.size.height - edge)..g.size.height.toFloat() -> step
+                else -> 0f
+            }
+            if (by != 0f && gridState.scrollBy(by) != 0f) track()
+        }
+    }
+    fun stepAction(app: PageApp, delta: Int, label: String): CustomAccessibilityAction? =
+        stepSpot(sections, category.id, app.rowId, delta)
+            ?.let { placeEdit(sections, category.id, app.rowId, it) }
+            ?.let { e -> CustomAccessibilityAction(label) { onEdit(e); true } }
     fun appActions(app: PageApp): List<MenuAction> {
         fun act(label: String, tag: String, run: () -> Unit) = MenuAction(label, "modules-page-action-$tag") { run() }
         fun edit(e: ModulesEdit) { state.close(); onEdit(e) }
@@ -263,10 +361,11 @@ private fun ModuleApps(
     }
     LazyVerticalGrid(
         GridCells.Adaptive(76.dp),
-        Modifier.fillMaxSize().testTag("modules-page-apps"),
+        Modifier.fillMaxSize().onGloballyPositioned { gridCoords[0] = it }.testTag("modules-page-apps"),
+        state = gridState,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        sections.forEach { section ->
+        shown.forEach { section ->
             val title = section.title
             if (title != null) {
                 item(key = "heading-${section.folderId}", span = { GridItemSpan(maxLineSpan) }) {
@@ -280,16 +379,64 @@ private fun ModuleApps(
             items(section.apps.size, key = { section.apps[it].rowId }) { i ->
                 val app = section.apps[i]
                 val actions = if (unlock != null) listOf(unlockAction(state, unlock)) else appActions(app)
+                val moves = if (unlock != null) emptyList() else listOfNotNull(stepAction(app, -1, moveEarlier), stepAction(app, 1, moveLater))
+                val dragged = dragging == app.rowId
+                // The lifted app stays composed while the grid scrolls it out of view.
+                val pinnable = LocalPinnableContainer.current
+                DisposableEffect(dragged) {
+                    val handle = if (dragged) pinnable?.pin() else null
+                    onDispose { handle?.release() }
+                }
+                val slot = remember { arrayOfNulls<LayoutCoordinates>(1) }
                 Box(
-                    Modifier.testTag("modules-page-app-${app.rowId}").semantics(mergeDescendants = true) {
+                    Modifier
+                        .then(if (dragged || reduced) Modifier else Modifier.animateItem())
+                        .zIndex(if (dragged) 1f else 0f)
+                        // Outside the layer that shifts the lifted tile, so the finger is read in the slot's coordinates.
+                        .onGloballyPositioned { slot[0] = it }
+                        .then(
+                            if (unlock != null) Modifier else Modifier.holdOrDrag(
+                                onHold = { state.open = ModulesOverlay.Actions(app.label, actions) },
+                                onDragStart = { at ->
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    drag.rowId = app.rowId
+                                    drag.grab = at
+                                    drag.finger = slot[0]?.takeIf { it.isAttached }?.localToWindow(at)
+                                },
+                                onDrag = { at ->
+                                    slot[0]?.takeIf { it.isAttached }?.let { drag.finger = it.localToWindow(at) }
+                                    drag.shift = at - drag.grab
+                                    track()
+                                },
+                                onDrop = {
+                                    val id = drag.rowId
+                                    val spot = drag.spot
+                                    val inside = drag.inGrid
+                                    drag.clear()
+                                    if (id != null && spot != null && inside) placeEdit(sections, category.id, id, spot)?.let(onEdit)
+                                },
+                                onCancel = { drag.clear() },
+                            ),
+                        )
+                        .graphicsLayer {
+                            if (dragged) {
+                                translationX = drag.shift.x
+                                translationY = drag.shift.y
+                                scaleX = LIFT_SCALE
+                                scaleY = LIFT_SCALE
+                                alpha = LIFT_ALPHA
+                            }
+                        }
+                        .testTag("modules-page-app-${app.rowId}").semantics(mergeDescendants = true) {
                         stateDescription = category.name
-                        customActions = actions.map { a -> CustomAccessibilityAction(a.label) { a.onClick(); true } }
+                        customActions = actions.map { a -> CustomAccessibilityAction(a.label) { a.onClick(); true } } + moves
                     },
                 ) {
                     AppIcon(
                         key = app.key, label = app.label, iconSize = TILE * net.cybercoretech.rewind.pages.LocalHomeScale.current.icon, showLabel = showLabels, available = true, icons = icons,
                         onTap = { onLaunch(app.key, it) },
-                        onLongPress = { state.open = ModulesOverlay.Actions(app.label, actions) },
+                        // Unlocked, the hold is handled by holdOrDrag above (menu on release, drag on move).
+                        onLongPress = if (unlock != null) ({ state.open = ModulesOverlay.Actions(app.label, actions) }) else null,
                         modifier = Modifier.fillMaxWidth().padding(4.dp),
                     )
                 }

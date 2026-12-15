@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -225,7 +226,8 @@ class ModulesPageTest {
         assertEquals(Role.Tab, tab.getOrNull(SemanticsProperties.Role))
         assertEquals(true, tab.getOrNull(SemanticsProperties.Selected))
         val app = rule.onNodeWithTag("modules-page-app-r1").fetchSemanticsNode().config
-        assertEquals(6, app.getOrNull(SemanticsActions.CustomActions)?.size)
+        // The six menu entries plus "Move later" (r1 is first, so there is no "Move earlier").
+        assertEquals(7, app.getOrNull(SemanticsActions.CustomActions)?.size)
     }
 
     @Test fun lockedModulesPageOffersOnlyUnlock() {
@@ -243,6 +245,75 @@ class ModulesPageTest {
         for (a in listOf("add-apps", "also-add", "move-to", "change-icon", "rename", "remove")) assertFalse(a, exists("modules-page-action-$a"))
         rule.onNodeWithTag("modules-page-action-unlock").performClick()
         assertEquals(1, unlocks)
+        assertTrue(edits.isEmpty())
+    }
+
+    /** Holds [from], then drags it in a few steps to the point ([fx], [fy]) of [to]'s bounds, and lets go. */
+    private fun dragTo(from: String, to: String, fx: Float, fy: Float) {
+        val a = rule.onNodeWithTag(from).fetchSemanticsNode().boundsInRoot
+        val b = rule.onNodeWithTag(to).fetchSemanticsNode().boundsInRoot
+        val target = Offset(b.left + b.width * fx - a.left, b.top + b.height * fy - a.top)
+        rule.onNodeWithTag(from).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 200)
+            for (i in 1..4) moveTo(center + (target - center) * (i / 4f))
+            up()
+        }
+        rule.waitForIdle()
+    }
+
+    @Test fun dragBeforeAnotherAppSendsPlace() {
+        show()
+        dragTo("modules-page-app-r2", "modules-page-app-r1", 0.25f, 0.5f)
+        assertEquals(listOf(ModulesEdit.Place("r2", "ai", "r1")), edits)
+        assertTrue(launched.isEmpty())
+    }
+
+    @Test fun dragOntoAFolderHeadingLowerHalfMovesIntoIt() {
+        show()
+        dragTo("modules-page-app-r1", "modules-page-heading-f1", 0.5f, 0.8f)
+        assertEquals(listOf(ModulesEdit.Place("r1", "f1", "r3")), edits)
+    }
+
+    @Test fun dropInPlaceSendsNothing() {
+        show()
+        rule.onNodeWithTag("modules-page-app-r1").performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 200)
+            moveTo(centerRight - Offset(2f, 0f))
+            moveTo(center)
+            up()
+        }
+        rule.waitForIdle()
+        assertTrue(edits.isEmpty())
+        assertFalse(exists("modules-page-action-move-to"))
+    }
+
+    @Test fun holdWithoutMovingStillOpensTheMenu() {
+        show()
+        longPress("modules-page-app-r1")
+        assertTrue(exists("modules-page-action-move-to"))
+        assertTrue(edits.isEmpty())
+    }
+
+    @Test fun moveEarlierActionSendsPlace() {
+        show()
+        val actions = rule.onNodeWithTag("modules-page-app-r2").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        rule.runOnIdle { actions.first { it.label == "Move earlier" }.action() }
+        assertEquals(listOf(ModulesEdit.Place("r2", "ai", "r1")), edits)
+    }
+
+    @Test fun lockedPageDoesNotDrag() {
+        modules = tree
+        rule.setContent {
+            ModulesPage(
+                modules = modules, visible = visible, icons = IconLoader.None,
+                onLaunch = { k, _ -> launched += k }, onEdit = { edits += it }, onChangeIcon = { iconFor += it },
+                onLongPressEmpty = { emptyPresses++ }, onOverlayChange = { overlays += it },
+                selected = selected, onSelect = { selected = it }, locked = true, onUnlock = {},
+            )
+        }
+        dragTo("modules-page-app-r2", "modules-page-app-r1", 0.25f, 0.5f)
         assertTrue(edits.isEmpty())
     }
 }
