@@ -116,9 +116,18 @@ private class AppDrag {
     var shift by mutableStateOf(Offset.Zero)
     var grab = Offset.Zero
     var inGrid = false
+    /** The lifted tile's slot, read again each frame: auto-scroll and the preview move it under a still finger. */
+    var slot: Array<LayoutCoordinates?>? = null
+
+    /** Keeps the lifted tile under the finger wherever its slot has moved to. */
+    fun follow() {
+        val s = slot?.get(0)?.takeIf { it.isAttached } ?: return
+        val f = finger ?: return
+        shift = s.windowToLocal(f) - grab
+    }
 
     fun clear() {
-        rowId = null; spot = null; finger = null; shift = Offset.Zero; grab = Offset.Zero; inGrid = false
+        rowId = null; spot = null; finger = null; shift = Offset.Zero; grab = Offset.Zero; inGrid = false; slot = null
     }
 }
 
@@ -331,6 +340,7 @@ private fun ModuleApps(
         val step = with(density) { SCROLL_STEP.toPx() }
         while (true) {
             withFrameNanos { }
+            drag.follow()
             val f = drag.finger ?: continue
             val g = gridCoords[0]?.takeIf { it.isAttached } ?: continue
             val p = g.windowToLocal(f)
@@ -401,11 +411,12 @@ private fun ModuleApps(
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                     drag.rowId = app.rowId
                                     drag.grab = at
+                                    drag.slot = slot
                                     drag.finger = slot[0]?.takeIf { it.isAttached }?.localToWindow(at)
                                 },
                                 onDrag = { at ->
                                     slot[0]?.takeIf { it.isAttached }?.let { drag.finger = it.localToWindow(at) }
-                                    drag.shift = at - drag.grab
+                                    drag.follow()
                                     track()
                                 },
                                 onDrop = {
@@ -413,7 +424,11 @@ private fun ModuleApps(
                                     val spot = drag.spot
                                     val inside = drag.inGrid
                                     drag.clear()
-                                    if (id != null && spot != null && inside) placeEdit(sections, category.id, id, spot)?.let(onEdit)
+                                    when {
+                                        // Never reached a new place (a wobble after the hold): treat it as the hold.
+                                        spot == null -> state.open = ModulesOverlay.Actions(app.label, actions)
+                                        id != null && inside -> placeEdit(sections, category.id, id, spot)?.let(onEdit)
+                                    }
                                 },
                                 onCancel = { drag.clear() },
                             ),
