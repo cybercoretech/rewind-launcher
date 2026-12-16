@@ -1,6 +1,6 @@
 # Settings redesign — design
 
-Status: design, for owner approval (builder check done; owner chose Larger touch areas scope A). Three PRs: **1. New Settings**, **2. Comfort**, **3. Pages manager**.
+Status: approved by the owner on 2026-12-16 (builder check done; owner chose Larger touch areas scope A). Three PRs: **1. New Settings**, **2. Comfort**, **3. Pages manager**.
 Mockup the owner approved ("Looks awesome, lets build it"): v2, five screens (Settings, Home screen, Comfort,
 Look & feel, Search), Neon Grid. It is a reference for structure and feel, not pixel-exact; where this document and
 the mockup differ, this document wins (see "Changes from the mockup").
