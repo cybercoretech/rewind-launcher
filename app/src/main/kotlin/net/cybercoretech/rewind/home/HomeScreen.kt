@@ -174,6 +174,7 @@ import net.cybercoretech.rewind.model.IconChoice
 import androidx.compose.runtime.produceState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.cybercoretech.rewind.theme.ui.ComfortProvider
 import net.cybercoretech.rewind.theme.ui.RewindTheme
 import net.cybercoretech.rewind.theme.ui.packBackdrop
 import net.cybercoretech.rewind.theme.ui.rememberReducedMotion
@@ -251,7 +252,8 @@ fun HomeScreen(
     access: PlatformAccess? = null,
 ) {
     val config = ui.config
-    RewindTheme(ui.pack, config.plainFont, rememberReducedMotion(config.reducedMotion)) {
+    // Comfort's hold time, wobble and touch size reach every gesture and control inside.
+    RewindTheme(ui.pack, config.plainFont, rememberReducedMotion(config.reducedMotion)) { ComfortProvider(config.comfort) {
         // The body font is the default for every Text; display-font spots set theirs explicitly.
         ProvideTextStyle(LocalTextStyle.current.merge(TextStyle(fontFamily = RewindTheme.current.body))) {
             // Every icon and List row reads its badge from here; no previews (no notification access) means no badges.
@@ -262,7 +264,7 @@ fun HomeScreen(
                 HomeContent(ui, previews, icons, actions, modifier, homePressed, closeFolderSignal, access)
             }
         }
-    }
+    } }
 }
 
 @Composable
