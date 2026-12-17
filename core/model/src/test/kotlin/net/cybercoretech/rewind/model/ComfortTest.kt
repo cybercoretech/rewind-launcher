@@ -39,4 +39,10 @@ class ComfortTest {
         val text = RewindJson.encodeToString(RewindConfig.serializer(), c)
         assertEquals(c.comfort, RewindJson.decodeFromString(RewindConfig.serializer(), text).comfort)
     }
+
+    @Test fun longIsNeverShorterAndShortNeverLongerThanThePhone() {
+        assertEquals(1000L, HoldTime.LONG.timeoutMillis(1000))
+        assertEquals(1500L, HoldTime.LONG.timeoutMillis(1500))
+        assertEquals(300L, HoldTime.SHORT.timeoutMillis(300))
+    }
 }

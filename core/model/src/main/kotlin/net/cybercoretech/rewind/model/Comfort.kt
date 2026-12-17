@@ -28,11 +28,14 @@ data class ComfortSettings(
     val largeTouch: Boolean = false,
 )
 
-/** The long-press timeout for this choice; Normal is [system] (the phone's own value). */
+/**
+ * The long-press timeout for this choice; Normal is [system] (the phone's own value). Short is never longer and Long
+ * never shorter than the phone's own, so a phone already set to a long Touch and hold delay never gets a shorter one.
+ */
 fun HoldTime.timeoutMillis(system: Long): Long = when (this) {
-    HoldTime.SHORT -> 350L
+    HoldTime.SHORT -> minOf(350L, system)
     HoldTime.NORMAL -> system
-    HoldTime.LONG -> 800L
+    HoldTime.LONG -> maxOf(800L, system)
 }
 
 /** The touch slop for this choice, as a multiple of [system]. */

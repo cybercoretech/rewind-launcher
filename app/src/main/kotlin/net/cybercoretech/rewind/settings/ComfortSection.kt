@@ -55,6 +55,7 @@ import net.cybercoretech.rewind.model.HoldTime
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.model.Wobble
 import net.cybercoretech.rewind.model.resetComfortSection
+import net.cybercoretech.rewind.model.timeoutMillis
 import net.cybercoretech.rewind.theme.ui.comfortTarget
 
 /** Comfort: hold time, wobble allowance, larger touch areas, the Try it pad, reduce motion and plain font. */
@@ -64,14 +65,15 @@ internal fun ComfortSection(config: RewindConfig, onApply: ((RewindConfig) -> Re
     SettingBlock("hold-time", highlight) {
         Section(R.string.comfort_hold_time)
         // The phone's own hold time (Android's "Touch and hold delay"), shown so Normal means something.
-        val system = remember { android.view.ViewConfiguration.getLongPressTimeout() }
-        val normal = stringResource(R.string.comfort_hold_normal, String.format(Locale.getDefault(), "%.1f", system / 1000f))
+        val system = remember { android.view.ViewConfiguration.getLongPressTimeout().toLong() }
         Column(Modifier.selectableGroup()) {
             for (h in HoldTime.entries) {
+                // Each label shows the time it really gives on this phone.
+                val secs = seconds(h.timeoutMillis(system))
                 val label = when (h) {
-                    HoldTime.SHORT -> stringResource(R.string.comfort_hold_short)
-                    HoldTime.NORMAL -> normal
-                    HoldTime.LONG -> stringResource(R.string.comfort_hold_long)
+                    HoldTime.SHORT -> stringResource(R.string.comfort_hold_short, secs)
+                    HoldTime.NORMAL -> stringResource(R.string.comfort_hold_normal, secs)
+                    HoldTime.LONG -> stringResource(R.string.comfort_hold_long, secs)
                 }
                 TextChoice(label, "comfort-hold-${h.name.lowercase()}", comfort.holdTime == h) {
                     onApply { it.copy(comfort = it.comfort.copy(holdTime = h)) }
@@ -126,7 +128,13 @@ internal fun ComfortSection(config: RewindConfig, onApply: ((RewindConfig) -> Re
     ) { onApply { it.resetComfortSection() } }
 }
 
-private enum class TryResult(val text: Int) { HOLD(R.string.comfort_try_hold), DRAG(R.string.comfort_try_drag), SHORT(R.string.comfort_try_short) }
+/** 350 ms → "0.35", 800 ms → "0.8", in the phone's own number format. */
+private fun seconds(ms: Long): String =
+    String.format(Locale.getDefault(), if (ms % 100 == 0L) "%.1f" else "%.2f", ms / 1000f)
+
+private enum class TryResult(val text: Int) {
+    HOLD(R.string.comfort_try_hold), DRAG(R.string.comfort_try_drag), SHORT(R.string.comfort_try_short), MOVED(R.string.comfort_try_moved),
+}
 
 /**
  * Hold it and a ring fills over the hold time; afterwards it says Hold, Drag, or Too short. The hold and the drag come
@@ -151,19 +159,29 @@ internal fun TryItPad(modifier: Modifier = Modifier) {
                 // Too short if the hold-or-drag gesture below didn't answer.
                 .pointerInput(timeout, reduced) {
                     awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         result = null
+                        var moved = false
                         val fill = scope.launch {
                             ring.snapTo(0f)
                             if (reduced) { delay(timeout); ring.snapTo(1f) } else ring.animateTo(1f, tween(timeout.toInt(), easing = LinearEasing))
                         }
                         do {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id }
+                            // Drifting past the allowance before the hold time ends the try: the ring empties.
+                            if (!moved && change != null && change.uptimeMillis - down.uptimeMillis < timeout &&
+                                (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                            ) {
+                                moved = true
+                                fill.cancel()
+                                scope.launch { ring.snapTo(0f) }
+                            }
                         } while (event.changes.any { it.pressed })
                         fill.cancel()
                         scope.launch {
                             ring.snapTo(0f)
-                            if (result == null) result = TryResult.SHORT
+                            if (result == null) result = if (moved) TryResult.MOVED else TryResult.SHORT
                         }
                     }
                 }

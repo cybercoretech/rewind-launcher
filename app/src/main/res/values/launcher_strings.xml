@@ -438,9 +438,9 @@
     <string name="comfort_sum_small">small</string>
     <string name="comfort_sum_big">big</string>
     <string name="comfort_hold_time">Hold time</string>
-    <string name="comfort_hold_short">Short (0.35 s)</string>
+    <string name="comfort_hold_short">Short (%1$s s)</string>
     <string name="comfort_hold_normal">Normal (%1$s s)</string>
-    <string name="comfort_hold_long">Long (0.8 s)</string>
+    <string name="comfort_hold_long">Long (%1$s s)</string>
     <string name="comfort_wobble">Wobble allowance</string>
     <string name="comfort_wobble_hint">A bigger allowance lets your finger drift more while holding; scrolls and page swipes then need a little more movement to start.</string>
     <string name="comfort_wobble_small">Small</string>
@@ -454,4 +454,5 @@
     <string name="comfort_try_hold">Hold</string>
     <string name="comfort_try_drag">Drag</string>
     <string name="comfort_try_short">Too short — keep holding</string>
+    <string name="comfort_try_moved">Moved too soon — hold still, or choose a bigger wobble allowance</string>
 </resources>

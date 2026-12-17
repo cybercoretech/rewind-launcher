@@ -161,4 +161,15 @@ class ComfortSectionTest {
         rule.waitForIdle()
         result().assertTextEquals("Hold")
     }
+
+    @Test fun driftingBeforeTheHoldSaysMovedTooSoon() {
+        showPad()
+        rule.onNodeWithTag("comfort-try-pad").performTouchInput {
+            down(center); advanceEventTime(100)
+            moveBy(androidx.compose.ui.geometry.Offset(viewConfiguration.touchSlop * 2, 0f))
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100); up()
+        }
+        rule.waitForIdle()
+        result().assertTextEquals("Moved too soon — hold still, or choose a bigger wobble allowance")
+    }
 }

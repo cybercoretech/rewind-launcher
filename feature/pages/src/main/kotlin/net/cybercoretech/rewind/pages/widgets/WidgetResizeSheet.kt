@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.pages.widgets
 
+import androidx.compose.foundation.layout.heightIn
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,7 +85,7 @@ fun WidgetResizeSheet(
                 Text(
                     stringResource(R.string.widget_resize_done),
                     color = tokens.accent, fontSize = 16.sp,
-                    modifier = Modifier.align(Alignment.End).testTag("resize-done")
+                    modifier = Modifier.align(Alignment.End).heightIn(min = comfortTarget).testTag("resize-done")
                         .clickable { onDone(wOrNull, h) }.semantics { role = Role.Button }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                 )
@@ -108,7 +110,7 @@ private fun Stepper(label: String, cells: Int, tag: String, canLess: Boolean, ca
 private fun StepButton(text: String, description: String, tag: String, enabled: Boolean, onClick: () -> Unit) {
     val tokens = RewindTheme.current.tokens
     Box(
-        Modifier.size(48.dp).testTag(tag)
+        Modifier.size(comfortTarget).testTag(tag)
             .clickable(enabled = enabled, onClick = onClick)
             .semantics {
                 role = Role.Button
