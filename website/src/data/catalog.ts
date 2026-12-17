@@ -124,8 +124,8 @@ export const featurePages: FeaturePage[] = [
     slug: "pages", eyebrow: "HOME PAGES", title: "The home screen is not one layout.",
     description: "Mix List, Grid, and Modules pages so every swipe has a job. Hold an empty spot for This page.",
     image: "/screenshots/themes/neon-grid-list.png",
-    points: ["List: a big clock, your favourites and a letter scroller", "Grid: free placement on a grid you size", "Modules: your categories down the side", "This page: Add app (tick many), Add folder, Add widget, pages, theme and more", "Rename or Change icon for any tile; TalkBack offers the same moves"],
-    gallery: [s("/screenshots/themes/neon-grid-list.png", "List page"), s("/screenshots/themes/neon-grid-grid.png", "Grid page"), s("/screenshots/modules/page-neon-grid.png", "Modules page"), s("/screenshots/settings/neon-grid-sheet.png", "This page sheet"), s("/screenshots/s25/my-themes.png", "List page on a Galaxy S25")]
+    points: ["List: a big clock, your favourites and a letter scroller", "Grid: free placement on a grid you size", "Modules: your categories down the side", "This page: Add app (tick many), Add folder, Add widget, pages, theme and more", "Rename or Change icon for any tile; TalkBack offers the same moves", "Settings → Pages: drag pages into order, choose home, add or remove pages, and switch the dock per page"],
+    gallery: [s("/screenshots/themes/neon-grid-list.png", "List page"), s("/screenshots/themes/neon-grid-grid.png", "Grid page"), s("/screenshots/modules/page-neon-grid.png", "Modules page"), s("/screenshots/settings/neon-grid-sheet.png", "This page sheet"), s("/screenshots/s25/my-themes.png", "List page on a Galaxy S25"), s("/screenshots/s25/settings-pages.png", "Pages manager on a Galaxy S25")]
   },
   {
     slug: "moving-between-pages", eyebrow: "MOVING BETWEEN PAGES", title: "Carry apps anywhere, with Undo.", next: true,
@@ -198,11 +198,17 @@ export const featurePages: FeaturePage[] = [
     gallery: [s("/screenshots/m3/badges-plain.png", "Plain", undefined, true), s("/screenshots/m3/badges-phosphor.png", "Phosphor", undefined, true), s("/screenshots/m3/badges-neon-grid.png", "Neon Grid", undefined, true), s("/screenshots/m3/badges-beveled.png", "Beveled", undefined, true)]
   },
   {
-    slug: "layout-advanced", eyebrow: "LAYOUT & ADVANCED", title: "Power-launcher control.",
-    description: "Grid sizes, icon and label sizes, hidden apps, gestures, infinite scrolling and a layout lock.",
-    image: "/screenshots/settings/neon-grid-advanced-options.png",
-    points: ["Desktop grid 3–8 columns × 3–10 rows; shrinking never removes an app", "Drawer columns and dock apps 3–7", "Lock the layout, keep apps launchable", "Hide apps without removing them", "Swipe up/down actions and infinite scrolling"],
-    gallery: [s("/screenshots/settings/neon-grid-advanced-options.png", "Advanced options"), s("/screenshots/packs/vhs-advanced-options.png", "Advanced options in VHS"), s("/screenshots/packs/y2k-chrome-advanced-options.png", "Advanced options in Y2K Chrome")]
+    slug: "layout-advanced", eyebrow: "SETTINGS", title: "Every setting, one search away.",
+    description: "Sections with live summaries, a search across every setting, Comfort for hands that need more time or room, and a Pages manager.",
+    image: "/screenshots/s25/settings-list.png",
+    points: ["Home screen, App drawer, Folders, Look & feel, Gestures, Comfort and Badges, each summarising its current values", "Search finds any setting and jumps straight to it", "Desktop grid 3–8 × 3–10 with a live preview; shrinking never removes an app", "Comfort: hold time, wobble allowance, larger touch areas and a Try it pad", "Pages: reorder, set home, add, remove with Undo, and a dock switch per page", "Reset any section, after it shows what will change"],
+    gallery: [
+      s("/screenshots/s25/settings-list.png", "Settings", "The Settings list on a Galaxy S25"),
+      s("/screenshots/s25/settings-home.png", "Home screen", "Home screen settings with the live preview"),
+      s("/screenshots/s25/settings-search.png", "Search", "Searching settings for grid"),
+      s("/screenshots/s25/settings-comfort.png", "Comfort", "Comfort settings with the Try it pad"),
+      s("/screenshots/s25/settings-pages.png", "Pages", "The Pages manager"),
+    ]
   },
   {
     slug: "backup", eyebrow: "BACKUP & RESTORE", title: "Your setup is portable.",

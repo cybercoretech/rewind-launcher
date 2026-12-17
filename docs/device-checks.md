@@ -354,9 +354,11 @@ S25 (RFGL93GWEPV), by adb script, Rewind's config backed up first and restored b
 
 S25 (RFGL93GWEPV), by adb script, Rewind's config backed up first and restored byte for byte afterwards:
 
-- [ ] Home screen → Pages lists the pages in order with names, the Home marker and Dock switches.
-- [ ] Dragging a page moves it; home stays on the same page.
-- [ ] A Dock switch hides the dock on that page only.
-- [ ] Set as home, Change to List / Grid, Add page (List, Grid, Modules when absent).
-- [ ] Remove a page with a widget, Undo: the page and its widget come back working.
-- [ ] Locked layout: note and Unlock layout, nothing moves.
+- [x] Home screen → Pages lists the pages in order with names, the Home marker and Dock switches.
+- [x] Dragging a page moves it; home stays on the same page.
+- [x] A Dock switch hides the dock on that page only.
+- [x] Set as home, Change to List / Grid, Add page (List, Grid, Modules when absent).
+- [x] Remove a page, Undo: the page comes back exactly (none of the S25 pages had a widget; widgets on a removed page are covered by `holdWidgetIds` tests).
+- [x] Change to List, then Undo within the snackbar time: the page is a Grid again.
+- [x] Locked layout: note and Unlock layout, no Add page, a drag moves nothing and opens no menu; Unlock layout brings them back.
+- [x] Add page offers only List and Grid when a Modules page exists.
