@@ -455,4 +455,16 @@
     <string name="comfort_try_drag">Drag</string>
     <string name="comfort_try_short">Too short — keep holding</string>
     <string name="comfort_try_moved">Moved too soon — hold still, or choose a bigger wobble allowance</string>
+    <string name="settings_pages">Pages</string>
+    <string name="settings_pages_hint">Reorder, add or remove pages, choose home, and each page\'s dock</string>
+    <plurals name="settings_pages_count">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="pages_list">List</string>
+    <string name="pages_grid">Grid</string>
+    <string name="pages_modules">Modules</string>
+    <string name="pages_numbered">%1$s %2$d</string>
+    <string name="pages_home">Home</string>
+    <string name="pages_dock">Dock</string>
 </resources>
