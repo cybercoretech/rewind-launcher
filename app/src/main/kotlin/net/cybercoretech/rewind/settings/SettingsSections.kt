@@ -60,6 +60,7 @@ private val SWIPE_DOWN = listOf(GestureAction.SEARCH, GestureAction.NOTIFICATION
 internal fun HomeScreenSection(config: RewindConfig, onApply: Apply, highlight: String?, icons: IconLoader) {
     val cols = config.gridColumns
     val rows = config.gridRows
+    HomeSettingsPreview(config, icons)
     Kicker(R.string.settings_kicker_grid_dock)
     SettingBlock("grid", highlight) {
         val size = "$cols × $rows"

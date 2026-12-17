@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -254,5 +255,42 @@ class SettingsSectionsTest {
         show(SettingsSection.HOME, big)
         rule.onNodeWithTag("settings-reset").performScrollTo().performClick()
         rule.onNodeWithText("Desktop grid stays 8×10 so nothing moves", substring = true).assertExists()
+    }
+
+    // ---- Live preview ----
+
+    @Test fun previewFollowsTheGridAndDock() {
+        show(SettingsSection.HOME, base.copy(gridColumns = 4, gridRows = 5, dockSize = 3))
+        rule.onAllNodesWithTag("preview-cell", useUnmergedTree = true).assertCountEquals(20)
+        rule.onAllNodesWithTag("preview-dock", useUnmergedTree = true).assertCountEquals(3)
+    }
+
+    @Test fun previewRedrawsWhenASettingChanges() {
+        show(SettingsSection.HOME)
+        rule.onAllNodesWithTag("preview-dock", useUnmergedTree = true).assertCountEquals(5)
+        rule.onNodeWithTag("settings-dock-plus").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("preview-dock", useUnmergedTree = true).assertCountEquals(6)
+    }
+
+    @Test fun previewHidesLabelsWhenGridLabelsAreOff() {
+        show(SettingsSection.HOME, base.copy(gridColumns = 4, gridRows = 4))
+        rule.onAllNodesWithTag("preview-label", useUnmergedTree = true).assertCountEquals(16)
+        config = config.copy(showGridLabels = false)
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("preview-label", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun previewIsHiddenFromTalkBack() {
+        show(SettingsSection.HOME)
+        rule.onNodeWithTag("settings-home-preview", useUnmergedTree = true)
+            .assert(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.HideFromAccessibility))
+    }
+
+    @Test fun previewShowsTheHomePageApps() {
+        val k = AppKey("p", "A", 0)
+        val grid = net.cybercoretech.rewind.model.GridContent(5, 6, listOf(net.cybercoretech.rewind.model.AppItem("a", net.cybercoretech.rewind.model.Cell(2, 0), k)))
+        show(SettingsSection.HOME, base.copy(pages = listOf(Page("g", grid)), homePageId = "g"))
+        rule.onAllNodesWithTag("preview-app", useUnmergedTree = true).assertCountEquals(1)
     }
 }
