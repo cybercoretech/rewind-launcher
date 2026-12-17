@@ -349,3 +349,14 @@ S25 (RFGL93GWEPV), by adb script, Rewind's config backed up first and restored b
 - [x] Larger touch areas: the search button and picker rows grow to 56 dp; dock and drawer rows keep their size (uiautomator bounds).
 - [x] Search "plain font" opens Comfort at the row; Look & feel no longer has Reduce motion or Plain font.
 - [ ] Owner, by hand: the Try it pad (a hold, a drag, a quick tap) and one real hold on a home-screen app.
+
+## Pages manager
+
+S25 (RFGL93GWEPV), by adb script, Rewind's config backed up first and restored byte for byte afterwards:
+
+- [ ] Home screen → Pages lists the pages in order with names, the Home marker and Dock switches.
+- [ ] Dragging a page moves it; home stays on the same page.
+- [ ] A Dock switch hides the dock on that page only.
+- [ ] Set as home, Change to List / Grid, Add page (List, Grid, Modules when absent).
+- [ ] Remove a page with a widget, Undo: the page and its widget come back working.
+- [ ] Locked layout: note and Unlock layout, nothing moves.
