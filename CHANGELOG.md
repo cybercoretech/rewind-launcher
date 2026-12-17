@@ -3,7 +3,9 @@
 All notable changes to Rewind. Versions follow [Semantic Versioning](https://semver.org/); `-alpha` builds are early
 previews: expect rough edges, and back up your setup (Settings → Backup) before updating.
 
-## Unreleased
+## 0.3.0 — 2026-12-16
+
+A new Settings you can search, Comfort settings for hands that need more time or room, and drag-to-rearrange on the Modules page.
 
 ### ⚙️ Settings
 - **A new Settings:** sections for Home screen, App drawer, Folders, Look & feel, Gestures, Notification badges, Backup & restore, Default home app and About, each with a Rewind glyph and a one-line summary of what it is set to.

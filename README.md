@@ -22,7 +22,7 @@
 <p align="center"><sub>On a Galaxy S25 over a real wallpaper.</sub> · <a href="docs/screenshots/live/rewind-launcher-demo.mp4">▶️ Watch the walkthrough</a> · <a href="https://rewind-launcher.pages.dev">🌐 Website</a></p>
 
 > [!NOTE]
-> **Latest release: [0.2.1](https://github.com/cybercoretech/rewind-launcher/releases/tag/0.2.1)** (13 December 2026): an About screen and readable List page icons, after 0.2.0's widgets, six new themes, My themes, folder shapes and moving apps between pages. What changed in each version is in the [CHANGELOG](CHANGELOG.md). Back up your setup (Settings → Backup & restore) before updating.
+> **Latest release: [0.3.0](https://github.com/cybercoretech/rewind-launcher/releases/tag/0.3.0)** (16 December 2026): a new searchable Settings, Comfort settings for hold time, wobble and larger touch areas, and rearranging apps on the Modules page. What changed in each version is in the [CHANGELOG](CHANGELOG.md). Back up your setup (Settings → Backup & restore) before updating.
 
 ## 📑 Contents
 
