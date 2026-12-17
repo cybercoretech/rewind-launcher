@@ -26,7 +26,7 @@
 
 ## 📑 Contents
 
-[Highlights](#-highlights) · [Install](#-install) · [Pages](#-pages) · [Folders](#-folders) · [Drawer](#️-drawer) · [Widgets](#-widgets) · [Themes](#-themes) · [Icons](#-icons) · [Badges](#-notification-badges) · [Layout and advanced](#-layout-and-advanced-options) · [Backup](#-backup--restore) · [Privacy](#-privacy) · [Roadmap](#️-roadmap) · [For developers](#️-for-developers)
+[Highlights](#-highlights) · [Install](#-install) · [Pages](#-pages) · [Folders](#-folders) · [Drawer](#️-drawer) · [Widgets](#-widgets) · [Themes](#-themes) · [Icons](#-icons) · [Badges](#-notification-badges) · [Settings](#️-settings) · [Backup](#-backup--restore) · [Privacy](#-privacy) · [Roadmap](#️-roadmap) · [For developers](#️-for-developers)
 
 ## ✨ Highlights
 

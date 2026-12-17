@@ -101,7 +101,7 @@ export function themeScreens(t: ThemeEntry): Shot[] {
     s(`/screenshots/packs/${p}-modules-drawer.png`, "Modules drawer", `${t.name} Modules drawer`),
     s(`/screenshots/packs/${p}-modules.png`, "Modules page", `${t.name} Modules page`),
     s(`/screenshots/packs/${p}-sheet.png`, "This page sheet", `${t.name} This page sheet`),
-    s(`/screenshots/packs/${p}-advanced-options.png`, "Advanced options", `${t.name} Advanced options`),
+    s(`/screenshots/packs/${p}-settings.png`, "Settings", `${t.name} Home screen settings with the live preview`),
     ...t.extra
   ];
 }
