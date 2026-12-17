@@ -808,7 +808,10 @@ private fun HomeContent(
 
         // Called just before a page is removed or converted (page menu or Settings → Pages): offers Undo.
         val offerPageUndo: (PageChange) -> Unit = { change ->
-            val before = config
+            // The latest config (a change made since this composition must not be undone with it), and only the
+            // latest change offers Undo: an older snapshot would bring back pages removed since, or remove them again.
+            val before = latestConfig
+            snackbar.currentSnackbarData?.dismiss()
             // Its widgets stay bound while Undo is on offer, so Undo brings them back working.
             val release = actions.holdWidgetIds(before.allWidgetIds())
             scope.launch {

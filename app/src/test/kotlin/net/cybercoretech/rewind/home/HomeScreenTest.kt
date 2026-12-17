@@ -641,6 +641,32 @@ class HomeScreenTest {
         assertEquals(before, ui.config)
     }
 
+    @Test fun removingTwoPagesFromPagesOnlyUndoesTheLast() {
+        val third = Page("g2", GridContent(items = emptyList()))
+        val before = RewindConfig(pages = listOf(listPage, gridPage, third), homePageId = "l")
+        show(before)
+        longPressListHeader()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-section-home").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-pages").performScrollTo().performClick()
+        rule.waitForIdle()
+        for (id in listOf("g", "g2")) {
+            rule.onNodeWithTag("pages-row-$id").performClick()
+            rule.waitForIdle()
+            rule.onNodeWithTag("pages-menu-remove").performClick()
+            rule.waitForIdle()
+        }
+        assertEquals(listOf("l"), ui.config.pages.map { it.id })
+        rule.onNodeWithText("Undo").performClick()
+        rule.waitForIdle()
+        // Only the second removal comes back, and no older Undo is left waiting.
+        assertEquals(listOf("l", "g2"), ui.config.pages.map { it.id })
+        rule.onNodeWithText("Page removed").assertDoesNotExist()
+    }
+
     @Test fun changingAPageTypeCanBeUndone() {
         val before = RewindConfig(pages = listOf(listPage, gridPage), homePageId = "l")
         show(before)

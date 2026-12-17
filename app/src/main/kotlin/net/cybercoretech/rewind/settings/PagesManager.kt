@@ -42,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -117,7 +118,8 @@ internal fun PagesManager(config: RewindConfig, onApply: ((RewindConfig) -> Rewi
                 ValueRow(stringResource(R.string.sheet_unlock), "pages-unlock", "") { onApply { it.copy(layoutLocked = false) } }
             }
             config.pages.forEachIndexed { index, page ->
-                PageRow(config, page, index, locked, reorder, onApply) { menuFor = page.id }
+                // Keyed by page, so a moved row (and TalkBack's focus) goes with its page.
+                key(page.id) { PageRow(config, page, index, locked, reorder, onApply) { menuFor = page.id } }
             }
             if (!locked) ValueRow(stringResource(R.string.sheet_add_page), "pages-add", "") { adding = true }
         }
@@ -206,10 +208,9 @@ private fun PageRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // Read as part of the row (one TalkBack stop with its Move actions): its name, then Home on the home page.
         Row(
-            Modifier.weight(1f).semantics(mergeDescendants = true) {
-                contentDescription = if (isHome) "$name, $homeWord" else name
-            },
+            Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {

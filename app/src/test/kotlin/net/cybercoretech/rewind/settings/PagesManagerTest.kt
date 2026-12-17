@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.geometry.Offset
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.ListContent
@@ -274,5 +275,23 @@ class PagesManagerTest {
         dragRow("l", 1.6f)
         assertEquals(locked, config)
         assertEquals(null, customAction("l", "Move down"))
+    }
+
+    // ---- review fixes ----
+
+    @Test fun aRowsNameAndItsMovesAreOneTalkBackStop() {
+        show()
+        val node = rule.onNodeWithTag("pages-row-g1").fetchSemanticsNode().config
+        // The row reads its own name and Home marker (no separate stop for them).
+        assertEquals(listOf("Grid 1", "Home"), node.getOrNull(SemanticsProperties.Text)?.map { it.text })
+        assertEquals(listOf("Move up", "Move down"), node.getOrNull(SemanticsActions.CustomActions)?.map { it.label })
+    }
+
+    @Test fun aRowStaysWithItsPageWhenMoved() {
+        show()
+        val before = rule.onNodeWithTag("pages-row-l").fetchSemanticsNode().id
+        rule.runOnUiThread { customAction("l", "Move down")!!.action() }
+        rule.waitForIdle()
+        assertEquals(before, rule.onNodeWithTag("pages-row-l").fetchSemanticsNode().id)
     }
 }

@@ -301,6 +301,7 @@ private fun summary(section: SettingsSection, config: RewindConfig, access: Sett
         R.string.settings_home_summary, config.gridColumns, config.gridRows,
         pluralStringResource(R.plurals.settings_dock_apps_count, config.dockSize, config.dockSize),
         stringResource(if (config.layoutLocked) R.string.settings_state_on else R.string.settings_state_off),
+        pluralStringResource(R.plurals.settings_pages_count, config.pages.size, config.pages.size),
     )
     SettingsSection.DRAWER -> stringResource(
         R.string.settings_drawer_summary,

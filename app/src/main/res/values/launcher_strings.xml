@@ -399,7 +399,7 @@
     <string name="settings_back">Back</string>
     <string name="settings_banner_title">Rewind isn\'t your home app</string>
     <string name="settings_banner_body">Tap to set it as home</string>
-    <string name="settings_home_summary">Grid %1$d×%2$d · %3$s · Lock %4$s</string>
+    <string name="settings_home_summary">Grid %1$d×%2$d · %3$s · Lock %4$s · %5$s</string>
     <plurals name="settings_dock_apps_count">
         <item quantity="one">%d dock app</item>
         <item quantity="other">%d dock apps</item>
