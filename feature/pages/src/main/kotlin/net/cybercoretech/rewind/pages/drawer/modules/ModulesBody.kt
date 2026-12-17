@@ -245,7 +245,7 @@ private fun NodeRow(
 
 /** A category's tile: a dark tile with a glowing accent outline, holding its glyph or the first letter of its name. */
 @Composable
-internal fun GlyphTile(name: String, glyph: String?, size: Dp) {
+fun GlyphTile(name: String, glyph: String?, size: Dp) {
     val theme = RewindTheme.current
     val tokens = theme.tokens
     val shape = RoundedCornerShape(size * 0.22f)

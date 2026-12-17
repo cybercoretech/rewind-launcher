@@ -26,6 +26,8 @@ class PlatformAccess(
     val isListenerEnabled: () -> Boolean,
     val requestHomeRole: (onResult: () -> Unit) -> Unit,
     val openListenerSettings: () -> Unit,
+    /** Opens the system's default apps page (Settings → Default home app, while Rewind is home). */
+    val openDefaultApps: () -> Unit = {},
 )
 
 /** True when the user has granted this app notification access in system settings. */
@@ -59,4 +61,20 @@ fun rememberOnResume(check: () -> Boolean): MutableState<Boolean> {
         onPauseOrDispose { }
     }
     return state
+}
+
+/**
+ * Opens the system's default apps page, or its home app page when there is none.
+ * [start] is the activity's startActivity; it throws [ActivityNotFoundException] when nothing can handle the intent.
+ */
+fun openDefaultAppsSettings(start: (Intent) -> Unit) {
+    try {
+        start(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+    } catch (_: ActivityNotFoundException) {
+        try {
+            start(Intent(Settings.ACTION_HOME_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            // Nothing to open on this device.
+        }
+    }
 }

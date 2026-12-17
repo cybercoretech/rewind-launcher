@@ -57,6 +57,7 @@ import net.cybercoretech.rewind.home.SystemIconMask
 import net.cybercoretech.rewind.home.openWallpaperChooser
 import net.cybercoretech.rewind.onboarding.PlatformAccess
 import net.cybercoretech.rewind.onboarding.isPreviewListenerEnabled
+import net.cybercoretech.rewind.onboarding.openDefaultAppsSettings
 import net.cybercoretech.rewind.onboarding.openPreviewListenerSettings
 import net.cybercoretech.rewind.apps.icons.IconPackRepository
 import net.cybercoretech.rewind.model.IconChoice
@@ -194,6 +195,7 @@ class MainActivity : ComponentActivity() {
                 if (!homeRole.request(roleLauncher)) { roleAnswered = null; answered() }
             },
             openListenerSettings = { openPreviewListenerSettings(this) { startActivity(it) } },
+            openDefaultApps = { openDefaultAppsSettings { startActivity(it) } },
         )
         setContent {
             val state by viewModel.state.collectAsState()

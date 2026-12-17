@@ -42,7 +42,6 @@ import net.cybercoretech.rewind.pages.drag.DropRefusal
 import net.cybercoretech.rewind.pages.drag.Hover
 import net.cybercoretech.rewind.pages.LocalHomeScale
 import net.cybercoretech.rewind.pages.HomeScale
-import net.cybercoretech.rewind.settings.AdvancedOptionsSheet
 import net.cybercoretech.rewind.settings.HiddenAppsLaunchSheet
 import net.cybercoretech.rewind.settings.HiddenAppsSheet
 import net.cybercoretech.rewind.settings.FolderIconSheet
@@ -152,7 +151,10 @@ import net.cybercoretech.rewind.model.iconOverrideFor
 import net.cybercoretech.rewind.model.setIconOverride
 import net.cybercoretech.rewind.model.resetIcon
 import net.cybercoretech.rewind.settings.previewApps
-import net.cybercoretech.rewind.settings.SettingsScreen
+import net.cybercoretech.rewind.settings.SettingsAccess
+import net.cybercoretech.rewind.settings.SettingsHost
+import net.cybercoretech.rewind.settings.SettingsRoute
+import net.cybercoretech.rewind.settings.SettingsSection
 import net.cybercoretech.rewind.settings.ThemePicker
 import net.cybercoretech.rewind.theme.BuiltInPacks
 import net.cybercoretech.rewind.settings.ThemeEditor
@@ -293,7 +295,8 @@ private fun HomeContent(
     var pageSizeDp by remember { mutableStateOf(PageSizeDp(0f, 0f)) }
     val density = LocalDensity.current
     var folderAddPageId by remember { mutableStateOf<String?>(null) }
-    var settingsOpen by remember { mutableStateOf(false) }
+    // Settings, while open: where it opened (the list, or a section the page menu went straight to).
+    var settingsRoute by remember { mutableStateOf<SettingsRoute?>(null) }
     var aboutOpen by remember { mutableStateOf(false) }
     var themeOpen by remember { mutableStateOf(false) }
     // The theme being edited (only while the picker is open): a stored theme, or a copy not saved yet.
@@ -301,7 +304,6 @@ private fun HomeContent(
     var iconsOpen by remember { mutableStateOf(false) }
     var badgesOpen by remember { mutableStateOf(false) }
     var foldersOpen by remember { mutableStateOf(false) }
-    var advancedOpen by remember { mutableStateOf(false) }
     var hiddenAppsOpen by remember { mutableStateOf(false) }
     var hiddenAppsLaunchOpen by remember { mutableStateOf(false) }
     var backupOpen by remember { mutableStateOf(false) }
@@ -327,8 +329,8 @@ private fun HomeContent(
 
     // Anything on top of the pages: they neither page sideways nor open the drawer meanwhile.
     val overlayOpen = overlayPages.isNotEmpty() || pickerPageId != null || widgetPickerPageId != null || folderAddPageId != null || drawerOpen || onboarding ||
-        sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsOpen || themeOpen || iconsOpen || badgesOpen ||
-        folderOptions != null || changeIconFor != null || folderIconFor != null || advancedOpen || hiddenAppsOpen || hiddenAppsLaunchOpen ||
+        sheetPageId != null || drawerMenuKey != null || favMenu != null || dockMenu != null || settingsRoute != null || themeOpen || iconsOpen || badgesOpen ||
+        folderOptions != null || changeIconFor != null || folderIconFor != null || hiddenAppsOpen || hiddenAppsLaunchOpen ||
         aboutOpen
     // The bare home screen swallows Back (a launcher has nowhere to go back to); overlays register their own handlers.
     BackHandler(enabled = !overlayOpen) { }
@@ -359,7 +361,7 @@ private fun HomeContent(
             pickerPageId = null
             widgetPickerPageId = null
             folderAddPageId = null
-            settingsOpen = false
+            settingsRoute = null
             themeOpen = false
             editing = null
             iconsOpen = false
@@ -372,7 +374,7 @@ private fun HomeContent(
         }
     }
     // Read off the main thread each time Settings or the chooser opens, so a pack installed meanwhile shows up.
-    val iconPacksWanted = settingsOpen || iconsOpen || changeIconFor != null || folderIconFor != null
+    val iconPacksWanted = settingsRoute != null || iconsOpen || changeIconFor != null || folderIconFor != null
     val installedIconPacks by produceState<List<IconPack>?>(null, iconPacksWanted) {
         if (iconPacksWanted) value = withContext(Dispatchers.IO) { runCatching { actions.installedIconPacks() }.getOrDefault(emptyList()) }
     }
@@ -823,9 +825,12 @@ private fun HomeContent(
                 onAddApp = { pickerPageId = id },
                 onAddFolder = { folderAddPageId = id },
                 onWallpaper = { if (!actions.openWallpaperChooser()) say(wallpaperFailed) },
-                onSettings = { settingsOpen = true },
-                onTheme = { themeOpen = true },
-                onAdvanced = { advancedOpen = true },
+                onSettings = { settingsRoute = SettingsRoute.Home },
+                // Theme opens over Settings → Look & feel, so Back from the picker lands there.
+                onTheme = {
+                    settingsRoute = SettingsRoute.Section(SettingsSection.LOOK)
+                    themeOpen = true
+                },
                 onOpenDrawer = { openDrawer(search = false) },
                 onUnlocked = { say(unlockedMessage) },
                 onDismiss = { sheetPageId = null },
@@ -847,20 +852,34 @@ private fun HomeContent(
             )
         }
 
-        if (settingsOpen) SettingsScreen(
-            config = config,
-            onApply = actions.apply,
-            onClose = { settingsOpen = false },
-            isListenerEnabled = access?.isListenerEnabled,
-            onOpenListenerSettings = access?.openListenerSettings,
-            installedIconPacks = installedIconPacks,
-            onOpenTheme = { themeOpen = true },
-            onOpenIcons = { iconsOpen = true },
-            onOpenBadges = { badgesOpen = true },
-            onOpenFolders = { foldersOpen = true },
-            onOpenBackup = { backupOpen = true },
-            onOpenAdvanced = { advancedOpen = true },
-        )
+        settingsRoute?.let { route ->
+            SettingsHost(
+                config = config,
+                onApply = actions.apply,
+                onClose = { settingsRoute = null },
+                access = SettingsAccess(
+                    openTheme = { themeOpen = true },
+                    openIcons = { iconsOpen = true },
+                    openFolders = { foldersOpen = true },
+                    openBadges = { badgesOpen = true },
+                    openBackup = { backupOpen = true },
+                    openAbout = { aboutOpen = true },
+                    openHiddenApps = { hiddenAppsOpen = true },
+                    openWallpaper = { if (!actions.openWallpaperChooser()) say(wallpaperFailed) },
+                    isListenerEnabled = access?.isListenerEnabled,
+                    onOpenListenerSettings = access?.openListenerSettings,
+                    isHomeRoleHeld = access?.isHomeRoleHeld ?: { true },
+                    requestHomeRole = { access?.requestHomeRole?.invoke {} },
+                    openDefaultApps = { access?.openDefaultApps?.invoke() },
+                    installedIconPacks = installedIconPacks,
+                    icons = icons,
+                    version = actions.appVersion,
+                ),
+                initial = route,
+                // Under the theme editor Settings is hidden too: the editor's preview shows the wallpaper through.
+                modifier = if (editing != null) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier,
+            )
+        }
 
         if (aboutOpen) AboutScreen(
             version = actions.appVersion,
@@ -941,6 +960,8 @@ private fun HomeContent(
             onApply = { change -> actions.apply { it.copy(badges = change(it.badges)) } },
             onClose = { badgesOpen = false },
             icons = icons,
+            isListenerEnabled = access?.isListenerEnabled,
+            onOpenListenerSettings = access?.openListenerSettings,
         )
 
         changeIconFor?.let { key ->
@@ -989,15 +1010,6 @@ private fun HomeContent(
                 onClose = { folderOptions = null },
             )
         }
-        if (advancedOpen) AdvancedOptionsSheet(
-            config = config,
-            onApply = actions.apply,
-            onHiddenApps = {
-                advancedOpen = false
-                hiddenAppsOpen = true
-            },
-            onClose = { advancedOpen = false },
-        )
         if (hiddenAppsOpen) HiddenAppsSheet(
             apps = (ui.visible + ui.hidden).sortedBy { it.label.lowercase() },
             hidden = config.hiddenApps,
@@ -1005,10 +1017,7 @@ private fun HomeContent(
             icons = icons,
             onSave = { keys -> actions.apply { it.setHidden(keys) } },
             onShowRow = { show -> actions.apply { it.copy(showHiddenRow = show) } },
-            onClose = {
-                hiddenAppsOpen = false
-                advancedOpen = true
-            },
+            onClose = { hiddenAppsOpen = false },
         )
         if (hiddenAppsLaunchOpen) HiddenAppsLaunchSheet(
             apps = ui.hidden,

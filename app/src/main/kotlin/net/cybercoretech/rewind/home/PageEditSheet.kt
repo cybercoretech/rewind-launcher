@@ -70,8 +70,6 @@ fun PageEditSheet(
     onTheme: () -> Unit = {},
     /** Starts "Add folder" on that page (grid pages only). */
     onAddFolder: () -> Unit = {},
-    /** Opens Advanced options. */
-    onAdvanced: () -> Unit = {},
     /** Opens the drawer; offered only while neither swipe does. */
     onOpenDrawer: () -> Unit = {},
     /** Called after Unlock layout turns the lock off (the caller says so). */
@@ -137,7 +135,6 @@ fun PageEditSheet(
                 }
                 SheetRow(stringResource(R.string.sheet_wallpaper), "sheet-wallpaper") { onWallpaper(); onDismiss() }
                 SheetRow(stringResource(R.string.sheet_theme), "sheet-theme") { onTheme(); onDismiss() }
-                SheetRow(stringResource(R.string.sheet_advanced), "sheet-advanced") { onAdvanced(); onDismiss() }
                 SheetRow(stringResource(R.string.sheet_settings), "sheet-settings") { onSettings(); onDismiss() }
                 SheetRow(stringResource(R.string.sheet_about), "sheet-about") { onAbout(); onDismiss() }
                 if (!config.drawerReachable) SheetRow(stringResource(R.string.sheet_drawer), "sheet-drawer") { onOpenDrawer(); onDismiss() }

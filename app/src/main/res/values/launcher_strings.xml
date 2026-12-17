@@ -24,20 +24,14 @@
     <string name="sheet_wallpaper">Wallpaper</string>
     <string name="sheet_settings">Settings</string>
     <string name="sheet_about">About</string>
-    <string name="sheet_advanced">Advanced options</string>
     <string name="sheet_drawer">App drawer</string>
     <string name="sheet_unlock">Unlock layout</string>
     <string name="menu_unlock">Unlock layout</string>
     <string name="layout_unlocked">Layout unlocked</string>
-    <string name="settings_advanced">Advanced options</string>
-    <string name="advanced_title">Advanced options</string>
     <string name="advanced_lock">Layout lock</string>
     <string name="advanced_lock_hint">Stops moving, removing and editing on the home screen. Taps and launching still work.</string>
     <string name="advanced_icon_size">Icon size</string>
     <string name="advanced_label_size">Label size</string>
-    <string name="advanced_preview_a">Phone</string>
-    <string name="advanced_preview_b">Mail</string>
-    <string name="advanced_preview_c">Camera</string>
     <string name="advanced_infinite">Infinite scroll</string>
     <string name="advanced_infinite_hint">Swiping past the last page goes to the first.</string>
     <string name="advanced_hidden">Hidden apps (%d)</string>
@@ -96,7 +90,6 @@
     <string name="pack_selected">Selected</string>
     <string name="overlay_close">Close</string>
     <string name="settings_favourites_limit">Favourites limit</string>
-    <string name="settings_layout">Layout</string>
     <string name="settings_list_icons">Favourites icons</string>
     <string name="settings_folders">Folders</string>
     <string name="settings_folders_summary">%1$s · %2$s · %3$d%%</string>
@@ -399,4 +392,38 @@
     <string name="settings_section_default_home">Default home app</string>
     <string name="settings_drawer_style_hint">List, Grid or Modules</string>
     <string name="settings_hidden_apps">Hidden apps</string>
+    <string name="settings_kicker_setup">// your setup</string>
+    <string name="settings_kicker_safe">// keep it safe</string>
+    <string name="settings_kicker_grid_dock">// grid &amp; dock</string>
+    <string name="settings_kicker_pages">// pages</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_banner_title">Rewind isn\'t your home app</string>
+    <string name="settings_banner_body">Tap to set it as home</string>
+    <string name="settings_home_summary">Grid %1$d×%2$d · %3$s · Lock %4$s</string>
+    <plurals name="settings_dock_apps_count">
+        <item quantity="one">%d dock app</item>
+        <item quantity="other">%d dock apps</item>
+    </plurals>
+    <string name="settings_drawer_summary">%1$s · %2$s · Scroller %3$s</string>
+    <plurals name="settings_columns_count">
+        <item quantity="one">%d column</item>
+        <item quantity="other">%d columns</item>
+    </plurals>
+    <string name="settings_state_on">on</string>
+    <string name="settings_state_off">off</string>
+    <string name="settings_look_summary">%1$s · %2$s icons</string>
+    <string name="settings_gestures_summary">Up: %1$s · Down: %2$s</string>
+    <string name="settings_badges_previews">" · Previews %1$s"</string>
+    <string name="settings_backup_summary">Save or restore your whole setup</string>
+    <string name="settings_default_home_set">Rewind ✓</string>
+    <string name="settings_default_home_unset">Not set</string>
+    <string name="settings_about_summary">Rewind %1$s</string>
+    <string name="settings_reset">Reset this section to defaults</string>
+    <string name="settings_reset_note">Asks first. Your pages, apps and modules stay put.</string>
+    <string name="settings_reset_title">Reset %1$s?</string>
+    <string name="settings_reset_list">These go back to their defaults:</string>
+    <string name="settings_reset_keeps">Your pages, apps and modules stay put.</string>
+    <string name="settings_reset_grid_kept">Desktop grid stays %1$d×%2$d so nothing moves.</string>
+    <string name="settings_reset_cancel">Cancel</string>
+    <string name="settings_reset_confirm">Reset</string>
 </resources>

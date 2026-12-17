@@ -251,11 +251,9 @@ class PageEditSheetTest {
         assertEquals(GridContent(items = emptyList()), ops.single()(only).pages[1].content)
     }
 
-    @Test fun advancedEntryOpensIt() {
-        var advanced = 0
-        rule.setContent { PageEditSheet(config = two, pageId = "g", onApply = {}, onAddApp = {}, onWallpaper = {}, onSettings = {}, onDismiss = {}, onAdvanced = { advanced++ }) }
-        rule.onNodeWithTag("sheet-advanced").performScrollTo().performClick()
-        assertEquals(1, advanced)
+    @Test fun pageMenuHasNoAdvancedOptions() {
+        rule.setContent { PageEditSheet(config = two, pageId = "g", onApply = {}, onAddApp = {}, onWallpaper = {}, onSettings = {}, onDismiss = {}) }
+        rule.onAllNodesWithTag("sheet-advanced").assertCountEquals(0)
     }
 
     @Test fun appDrawerEntryWhenNoSwipeOpensIt() {
@@ -272,7 +270,7 @@ class PageEditSheetTest {
         show(two.copy(layoutLocked = true), "g")
         for (t in listOf("sheet-add-app", "sheet-add-folder", "sheet-add-page", "sheet-add-modules", "sheet-convert", "sheet-remove", "sheet-home", "sheet-move-left", "sheet-move-right", "sheet-dock"))
             rule.onAllNodesWithTag(t).assertCountEquals(0)
-        for (t in listOf("sheet-unlock", "sheet-advanced", "sheet-wallpaper", "sheet-theme", "sheet-settings", "sheet-about"))
+        for (t in listOf("sheet-unlock", "sheet-wallpaper", "sheet-theme", "sheet-settings", "sheet-about"))
             rule.onNodeWithTag(t).performScrollTo().assertExists()
         rule.onNodeWithTag("sheet-unlock").performClick()
         assertEquals(false, ops.single()(two.copy(layoutLocked = true)).layoutLocked)
