@@ -1,5 +1,20 @@
 package net.cybercoretech.rewind.settings
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import net.cybercoretech.rewind.home.PageChange
+import net.cybercoretech.rewind.model.GridContent
+import net.cybercoretech.rewind.model.ModulesContent
+import net.cybercoretech.rewind.model.addPage
+import net.cybercoretech.rewind.model.convertPage
+import net.cybercoretech.rewind.model.hasModulesPage
+import net.cybercoretech.rewind.model.removePage
+import net.cybercoretech.rewind.model.setHome
+import net.cybercoretech.rewind.pages.grid.edit.ItemMenu
+import net.cybercoretech.rewind.pages.grid.edit.MenuAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,13 +80,70 @@ internal fun pageName(config: RewindConfig, page: Page): String {
 @Composable
 internal fun PagesManager(config: RewindConfig, onApply: ((RewindConfig) -> RewindConfig) -> Unit, access: SettingsAccess, modifier: Modifier = Modifier) {
     val scroll = rememberScrollState()
-    Column(modifier.verticalScroll(scroll).padding(bottom = 16.dp)) {
-        config.pages.forEach { page -> PageRow(config, page, onApply) }
+    val locked = config.layoutLocked
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    // A menu for a page that is gone (removed elsewhere, or Undo) closes rather than act on another page.
+    val menuPage = menuFor?.let { id -> config.pages.firstOrNull { it.id == id } }
+    if (menuFor != null && (menuPage == null || locked)) menuFor = null
+    if (locked) adding = false
+    Box(modifier) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 16.dp)) {
+            if (locked) {
+                Text(
+                    stringResource(R.string.pages_locked_note),
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("pages-locked-note"),
+                    color = surfaceText.copy(alpha = 0.75f), fontSize = 14.sp,
+                )
+                ValueRow(stringResource(R.string.sheet_unlock), "pages-unlock", "") { onApply { it.copy(layoutLocked = false) } }
+            }
+            config.pages.forEach { page -> PageRow(config, page, locked, onApply) { menuFor = page.id } }
+            if (!locked) ValueRow(stringResource(R.string.sheet_add_page), "pages-add", "") { adding = true }
+        }
+        if (menuPage != null) {
+            val id = menuPage.id
+            val isGrid = menuPage.content is GridContent
+            ItemMenu(
+                title = pageName(config, menuPage),
+                actions = buildList {
+                    if (config.homePageId != id) add(MenuAction(stringResource(R.string.sheet_make_home), "pages-menu-home") {
+                        menuFor = null
+                        onApply { it.setHome(id) }
+                    })
+                    // The Modules page has no other form to change into.
+                    if (menuPage.content !is ModulesContent) add(
+                        MenuAction(stringResource(if (isGrid) R.string.sheet_to_list else R.string.sheet_to_grid), "pages-menu-convert") {
+                            menuFor = null
+                            access.offerPageUndo(PageChange.CONVERTED)
+                            onApply { it.convertPage(id, if (isGrid) PageType.LIST else PageType.GRID) }
+                        },
+                    )
+                    if (config.pages.size > 1) add(MenuAction(stringResource(R.string.sheet_remove_page), "pages-menu-remove") {
+                        menuFor = null
+                        access.offerPageUndo(PageChange.REMOVED)
+                        onApply { it.removePage(id) }
+                    })
+                },
+                onDismiss = { menuFor = null },
+            )
+        }
+        if (adding) {
+            fun add(type: PageType) { adding = false; onApply { it.addPage(type, after = null) } }
+            ItemMenu(
+                title = stringResource(R.string.sheet_add_page),
+                actions = buildList {
+                    add(MenuAction(stringResource(R.string.pages_list), "pages-add-list") { add(PageType.LIST) })
+                    add(MenuAction(stringResource(R.string.pages_grid), "pages-add-grid") { add(PageType.GRID) })
+                    if (!config.hasModulesPage) add(MenuAction(stringResource(R.string.pages_modules), "pages-add-modules") { add(PageType.MODULES) })
+                },
+                onDismiss = { adding = false },
+            )
+        }
     }
 }
 
 @Composable
-private fun PageRow(config: RewindConfig, page: Page, onApply: ((RewindConfig) -> RewindConfig) -> Unit) {
+private fun PageRow(config: RewindConfig, page: Page, locked: Boolean, onApply: ((RewindConfig) -> RewindConfig) -> Unit, onMenu: () -> Unit) {
     val tokens = RewindTheme.current.tokens
     val context = LocalContext.current
     val glyph = remember(page.type) { glyphResource(context, page.type.glyph) }
@@ -80,6 +152,7 @@ private fun PageRow(config: RewindConfig, page: Page, onApply: ((RewindConfig) -
     val homeWord = stringResource(R.string.pages_home)
     Row(
         Modifier.fillMaxWidth().heightIn(min = comfortTarget + 8.dp).testTag("pages-row-${page.id}")
+            .clickable(enabled = !locked, role = Role.Button, onClick = onMenu)
             .padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -103,13 +176,13 @@ private fun PageRow(config: RewindConfig, page: Page, onApply: ((RewindConfig) -
         Row(
             Modifier.heightIn(min = comfortTarget).testTag("pages-dock-${page.id}")
                 .semantics { contentDescription = "$dock, $name" }
-                .toggleable(value = page.showDock, role = Role.Switch) { on -> onApply { it.setShowDock(page.id, on) } }
+                .toggleable(value = page.showDock, enabled = !locked, role = Role.Switch) { on -> onApply { it.setShowDock(page.id, on) } }
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(dock, color = surfaceText.copy(alpha = 0.75f), fontSize = 14.sp)
-            Switch(checked = page.showDock, onCheckedChange = null)
+            Switch(checked = page.showDock, onCheckedChange = null, enabled = !locked)
         }
     }
 }

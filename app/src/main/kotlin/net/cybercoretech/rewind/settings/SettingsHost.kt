@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.cybercoretech.rewind.R
+import net.cybercoretech.rewind.home.PageChange
 import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.onboarding.rememberOnResume
@@ -94,6 +95,11 @@ class SettingsAccess(
     val installedIconPacks: List<IconPack>? = null,
     val icons: IconLoader = IconLoader.None,
     val version: String = "",
+    /**
+     * Called just before the Pages manager removes or converts a page: the home screen offers Undo (and keeps that
+     * page's widgets bound while it does), exactly as for the page menu.
+     */
+    val offerPageUndo: (PageChange) -> Unit = {},
 )
 
 /**

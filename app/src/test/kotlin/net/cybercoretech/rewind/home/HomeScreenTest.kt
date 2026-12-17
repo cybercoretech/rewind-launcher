@@ -619,6 +619,28 @@ class HomeScreenTest {
         assertEquals(before, ui.config)
     }
 
+    @Test fun removeFromPagesCanBeUndone() {
+        val before = RewindConfig(pages = listOf(listPage, gridPage), homePageId = "l")
+        show(before)
+        longPressListHeader()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-section-home").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-pages").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("pages-row-g").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("pages-menu-remove").performClick()
+        rule.waitForIdle()
+        assertEquals(1, ui.config.pages.size)
+        rule.onNodeWithText("Page removed").assertExists()
+        rule.onNodeWithText("Undo").performClick()
+        rule.waitForIdle()
+        assertEquals(before, ui.config)
+    }
+
     @Test fun changingAPageTypeCanBeUndone() {
         val before = RewindConfig(pages = listOf(listPage, gridPage), homePageId = "l")
         show(before)

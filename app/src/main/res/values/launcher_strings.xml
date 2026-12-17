@@ -467,4 +467,5 @@
     <string name="pages_numbered">%1$s %2$d</string>
     <string name="pages_home">Home</string>
     <string name="pages_dock">Dock</string>
+    <string name="pages_locked_note">The layout is locked. Unlock it to change your pages.</string>
 </resources>

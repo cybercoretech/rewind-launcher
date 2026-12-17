@@ -18,6 +18,9 @@ import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.model.Page
 import net.cybercoretech.rewind.model.RewindConfig
+import net.cybercoretech.rewind.model.removePage
+import net.cybercoretech.rewind.home.PageChange
+import androidx.compose.ui.test.assertIsNotEnabled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,11 +45,16 @@ class PagesManagerTest {
         homePageId = "g1",
     )
     private var config by mutableStateOf(base)
+    /** Each Undo offer with the config as it was when offered. */
+    private val offers = mutableListOf<Pair<PageChange, RewindConfig>>()
 
     private fun show(start: RewindConfig = base, initial: SettingsRoute = SettingsRoute.Pages) {
         config = start
         rule.setContent {
-            SettingsHost(config = config, onApply = { op -> config = op(config) }, onClose = {}, access = SettingsAccess(), initial = initial)
+            SettingsHost(
+                config = config, onApply = { op -> config = op(config) }, onClose = {},
+                access = SettingsAccess(offerPageUndo = { offers += it to config }), initial = initial,
+            )
         }
         rule.waitForIdle()
     }
@@ -100,5 +108,113 @@ class PagesManagerTest {
         rule.waitForIdle()
         rule.onNodeWithTag("settings-page-home").assertExists()
         rule.onNodeWithTag("settings-pages").assertExists()
+    }
+
+    // ---- row menu, add page, undo, lock ----
+
+    private fun menuOf(id: String) {
+        rule.onNodeWithTag("pages-row-$id").performClick()
+        rule.waitForIdle()
+    }
+
+    private fun tap(tag: String) {
+        rule.onNodeWithTag(tag).performClick()
+        rule.waitForIdle()
+    }
+
+    @Test fun setAsHomeMovesTheMarker() {
+        show()
+        menuOf("m")
+        tap("pages-menu-home")
+        assertEquals("m", config.homePageId)
+        rule.onNodeWithTag("pages-home-m", useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag("pages-home-g1", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test fun convertOffersUndoThenChanges() {
+        show()
+        menuOf("l")
+        tap("pages-menu-convert")
+        assertEquals(listOf(PageChange.CONVERTED to base), offers)
+        assertTrue(config.pages.first { it.id == "l" }.content is GridContent)
+    }
+
+    @Test fun modulesPageHasNoConvert() {
+        show()
+        menuOf("m")
+        rule.onNodeWithTag("pages-menu-convert").assertDoesNotExist()
+    }
+
+    @Test fun removeOffersUndoThenRemoves() {
+        show()
+        menuOf("g2")
+        tap("pages-menu-remove")
+        assertEquals(listOf(PageChange.REMOVED to base), offers)
+        assertEquals(listOf("l", "g1", "m"), config.pages.map { it.id })
+    }
+
+    @Test fun lastPageHasNoRemove() {
+        show(RewindConfig(pages = listOf(Page("l", ListContent(emptyList()))), homePageId = "l"))
+        menuOf("l")
+        rule.onNodeWithTag("pages-menu-remove").assertDoesNotExist()
+        rule.onNodeWithTag("pages-menu-home").assertDoesNotExist()
+    }
+
+    @Test fun removingTheHomePageMakesTheFirstHome() {
+        show()
+        menuOf("g1")
+        tap("pages-menu-remove")
+        assertEquals("l", config.homePageId)
+        rule.onNodeWithTag("pages-home-l", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun addPageAddsAtTheEnd() {
+        show()
+        rule.onNodeWithTag("pages-add").performScrollTo().performClick()
+        rule.waitForIdle()
+        tap("pages-add-list")
+        assertEquals(5, config.pages.size)
+        assertTrue(config.pages.last().content is ListContent)
+        rule.onNodeWithTag("pages-add").performScrollTo().performClick()
+        rule.waitForIdle()
+        tap("pages-add-grid")
+        assertTrue(config.pages.last().content is GridContent)
+    }
+
+    @Test fun modulesIsOfferedOnlyWithoutAModulesPage() {
+        show()
+        rule.onNodeWithTag("pages-add").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("pages-add-modules").assertDoesNotExist()
+        rule.onNodeWithTag("pages-add-list").assertExists()
+    }
+
+    @Test fun addingModulesPutsItLast() {
+        show(base.removePage("m"))
+        rule.onNodeWithTag("pages-add").performScrollTo().performClick()
+        rule.waitForIdle()
+        tap("pages-add-modules")
+        assertTrue(config.pages.last().content is ModulesContent)
+    }
+
+    @Test fun lockedShowsNoteAndUnlock() {
+        show(base.copy(layoutLocked = true))
+        rule.onNodeWithTag("pages-locked-note").assertExists()
+        rule.onNodeWithTag("pages-add").assertDoesNotExist()
+        rule.onNodeWithTag("pages-dock-l").assertIsNotEnabled()
+        menuOf("l")
+        rule.onNodeWithTag("item-menu").assertDoesNotExist()
+        tap("pages-unlock")
+        assertFalse(config.layoutLocked)
+        rule.onNodeWithTag("pages-add").assertExists()
+    }
+
+    @Test fun menuClosesWhenItsPageIsGone() {
+        show()
+        menuOf("m")
+        rule.onNodeWithTag("item-menu").assertExists()
+        config = config.removePage("m")
+        rule.waitForIdle()
+        rule.onNodeWithTag("item-menu").assertDoesNotExist()
     }
 }
