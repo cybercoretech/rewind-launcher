@@ -11,6 +11,7 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 - **Reset a section to defaults:** asks first and lists what will change. Your pages, apps and modules stay put, and Home screen keeps a bigger grid if going back to 5×6 would move anything.
 - **Live home preview** in Home screen settings: follows the grid, dock size, icon and label size and labels as you change them.
 - **Home app banner:** while Rewind isn't your home app, Settings says so and sets it in one tap.
+- **Comfort:** a new section for hands that need more time or room. **Hold time** (Short 0.35 s, Normal = your phone's own, Long 0.8 s) and **Wobble allowance** (Small, Normal, Big) apply to every long press, drag, scroll and page swipe in Rewind; **Larger touch areas** grows the small buttons in Settings, menus and sheets to at least 56 dp without changing the home pages; a **Try it** pad shows your hold time filling and says Hold, Drag or Too short. Reduce motion and Plain font moved here from Look & feel.
 - **Advanced options is folded in:** layout lock, icon and label size and infinite scroll are in Home screen, hidden apps in App drawer, swipes in Gestures. The page menu loses its Advanced options entry; its **Theme** now opens over Look & feel. **Wallpaper** is in Look & feel too, and Notification previews moved to Notification badges.
 
 ### 🧩 Modules

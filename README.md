@@ -378,8 +378,14 @@ Long-press empty space → **Settings**. Each section shows a one-line summary o
   - 🔒 **Layout lock:** stops moving, removing and editing while apps still launch.
 - 🗂️ **App drawer:** List, Grid or Modules, drawer columns (3–7), scroller side, and 🕶️ **Hidden apps**: hide apps from the drawer, search and pickers without removing them from pages or folders; they stay launchable from the optional **Hidden apps** row. Hiding is for tidiness, not access control.
 - 📁 **Folders** and 🔔 **Notification badges** (with Notification previews) are described above.
-- 🎨 **Look & feel:** Theme, Icons, Wallpaper (the system chooser), Reduce motion and Plain font.
+- 🎨 **Look & feel:** Theme, Icons and Wallpaper (the system chooser).
 - 👆 **Gestures:** swipe up and swipe down open the drawer, focus search, open notifications, or do nothing.
+- 🤲 **Comfort**, for hands that need a little more time or room:
+  - ⏱️ **Hold time:** Short (0.35 s), Normal (your phone's own, shown with its value) or Long (0.8 s), for every long press in Rewind.
+  - 🫳 **Wobble allowance:** Small, Normal or Big: how far a held finger may drift before it counts as a drag. A Big allowance also means scrolls and page swipes need a little more movement to start.
+  - 🖐️ **Larger touch areas:** the small buttons in Settings, menus and sheets grow to at least 56 dp. Home pages, the dock and the drawer stay exactly as they are.
+  - 🎯 **Try it:** hold the pad and a ring fills over your hold time, then it tells you whether that was a Hold, a Drag, or too short.
+  - **Reduce motion** and **Plain font** live here too. App widgets from other apps keep the phone's own timings.
 - 💾 **Backup & restore**, **Default home app** and **About**.
 
 Every section except Backup and About ends with **Reset this section to defaults**. It asks first and lists what will change; your pages, apps and modules stay put, and Home screen keeps a bigger grid if going back to 5×6 would move anything.
@@ -388,6 +394,7 @@ Every section except Backup and About ends with **Reset this section to defaults
   <img src="docs/screenshots/settings/neon-grid-settings.png" width="190" alt="The Settings list with section summaries">
   <img src="docs/screenshots/settings/neon-grid-settings-home.png" width="190" alt="Home screen settings with the live preview">
   <img src="docs/screenshots/settings/neon-grid-settings-search.png" width="190" alt="Searching settings for grid">
+  <img src="docs/screenshots/settings/neon-grid-settings-comfort.png" width="190" alt="Comfort settings with the Try it pad">
 </p>
 
 ## 💾 Backup & restore
