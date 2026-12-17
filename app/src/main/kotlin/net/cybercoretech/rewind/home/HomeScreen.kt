@@ -806,27 +806,33 @@ private fun HomeContent(
             )
         }
 
+        // Called just before a page is removed or converted (page menu or Settings → Pages): offers Undo.
+        val offerPageUndo: (PageChange) -> Unit = { change ->
+            // The latest config (a change made since this composition must not be undone with it), and only the
+            // latest change offers Undo: an older snapshot would bring back pages removed since, or remove them again.
+            val before = latestConfig
+            snackbar.currentSnackbarData?.dismiss()
+            // Its widgets stay bound while Undo is on offer, so Undo brings them back working.
+            val release = actions.holdWidgetIds(before.allWidgetIds())
+            scope.launch {
+                try {
+                    val result = snackbar.showSnackbar(
+                        if (change == PageChange.REMOVED) pageRemoved else pageChanged,
+                        actionLabel = undoLabel, duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) actions.apply { before }
+                } finally {
+                    release()
+                }
+            }
+        }
+
         sheetPageId?.let { id ->
             PageEditSheet(
                 config = config,
                 pageId = id,
                 onApply = actions.apply,
-                onUndoable = { change ->
-                    val before = config
-                    // Its widgets stay bound while Undo is on offer, so Undo brings them back working.
-                    val release = actions.holdWidgetIds(before.allWidgetIds())
-                    scope.launch {
-                        try {
-                            val result = snackbar.showSnackbar(
-                                if (change == PageChange.REMOVED) pageRemoved else pageChanged,
-                                actionLabel = undoLabel, duration = SnackbarDuration.Long,
-                            )
-                            if (result == SnackbarResult.ActionPerformed) actions.apply { before }
-                        } finally {
-                            release()
-                        }
-                    }
-                },
+                onUndoable = offerPageUndo,
                 onAddApp = { pickerPageId = id },
                 onAddFolder = { folderAddPageId = id },
                 onWallpaper = { if (!actions.openWallpaperChooser()) say(wallpaperFailed) },
@@ -880,6 +886,7 @@ private fun HomeContent(
                     installedIconPacks = installedIconPacks,
                     icons = icons,
                     version = actions.appVersion,
+                    offerPageUndo = offerPageUndo,
                 ),
                 initial = route,
                 // Under the theme editor Settings is hidden too: the editor's preview shows the wallpaper through.

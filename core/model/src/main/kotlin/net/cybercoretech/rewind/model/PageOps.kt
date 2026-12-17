@@ -13,6 +13,23 @@ const val MODULES_PAGE_ID = "modules"
 
 val RewindConfig.hasModulesPage: Boolean get() = pages.any { it.content is ModulesContent }
 
+/** What kind of page this is, from its content. */
+val Page.type: PageType get() = when (content) {
+    is ListContent -> PageType.LIST
+    is GridContent -> PageType.GRID
+    ModulesContent -> PageType.MODULES
+}
+
+/**
+ * Page [id]'s place (from 1, in page order) among the pages of its own type, for names like "Grid 2"; null when that
+ * type has only one page, or no page has [id].
+ */
+fun RewindConfig.pageNumber(id: String): Int? {
+    val page = pages.firstOrNull { it.id == id } ?: return null
+    val same = pages.filter { it.type == page.type }
+    return if (same.size < 2) null else same.indexOfFirst { it.id == id } + 1
+}
+
 /**
  * Adds the Modules page once: after the first List page (at index 1 when there is none), then marks it added so a
  * page the owner removed is never put back. Unchanged once [RewindConfig.modulesPageAdded].

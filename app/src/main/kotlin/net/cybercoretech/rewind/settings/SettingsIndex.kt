@@ -45,6 +45,7 @@ val SETTINGS_INDEX: List<SettingEntry> = listOf(
     home("icon-size", R.string.advanced_icon_size),
     home("label-size", R.string.advanced_label_size),
     home("grid-labels", R.string.settings_grid_labels),
+    home("pages", R.string.settings_pages, R.string.settings_pages_hint),
     home("favourites-limit", R.string.settings_favourites_limit),
     home("favourites-icons", R.string.settings_list_icons),
     home("infinite-scroll", R.string.advanced_infinite, R.string.advanced_infinite_hint),

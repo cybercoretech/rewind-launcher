@@ -3,6 +3,14 @@
 All notable changes to Rewind. Versions follow [Semantic Versioning](https://semver.org/); `-alpha` builds are early
 previews: expect rough edges, and back up your setup (Settings → Backup) before updating.
 
+## Unreleased
+
+### 📄 Pages manager
+- **Settings → Home screen → Pages** lists every page in order with its type and a Home marker, and gives each page its own **Dock** switch.
+- **Move pages** by holding and dragging them (the list scrolls near its edges); TalkBack gets **Move up** and **Move down**.
+- **Tap a page** to set it as home, change it to List or Grid, or remove it. Remove and change offer the same Undo as the page menu, and a removed page's widgets come back working.
+- **Add page** puts a List, Grid or Modules page (when there is none) at the end. A locked layout shows the pages read-only with **Unlock layout**.
+
 ## 0.3.0 — 2026-12-16
 
 A new Settings you can search, Comfort settings for hands that need more time or room, and drag-to-rearrange on the Modules page.

@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -58,7 +59,7 @@ private val SWIPE_DOWN = listOf(GestureAction.SEARCH, GestureAction.NOTIFICATION
 
 /** Home screen: grid and dock, icon and label size, labels; then favourites, infinite scroll and layout lock. */
 @Composable
-internal fun HomeScreenSection(config: RewindConfig, onApply: Apply, highlight: String?, icons: IconLoader) {
+internal fun HomeScreenSection(config: RewindConfig, onApply: Apply, highlight: String?, icons: IconLoader, onOpenPages: () -> Unit = {}) {
     val cols = config.gridColumns
     val rows = config.gridRows
     HomeSettingsPreview(config, icons)
@@ -124,6 +125,12 @@ internal fun HomeScreenSection(config: RewindConfig, onApply: Apply, highlight: 
     }
 
     Kicker(R.string.settings_kicker_pages)
+    SettingBlock("pages", highlight) {
+        ValueRow(
+            stringResource(R.string.settings_pages), "settings-pages",
+            pluralStringResource(R.plurals.settings_pages_count, config.pages.size, config.pages.size), onOpenPages,
+        )
+    }
     SettingBlock("favourites-limit", highlight) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_favourites_limit), Modifier.weight(1f), color = surfaceText, fontSize = 16.sp)

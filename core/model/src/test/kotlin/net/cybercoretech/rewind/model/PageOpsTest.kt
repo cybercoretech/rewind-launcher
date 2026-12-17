@@ -244,4 +244,27 @@ class PageOpsTest {
         assertSame(c, c.removePage("m"))
         assertEquals(GridContent(items = emptyList()), c.addPage(PageType.GRID, "m").pages[1].content)
     }
+
+    // ---- page type and number (Pages manager) ----
+
+    @Test fun pageTypeFollowsContent() {
+        assertEquals(PageType.LIST, list("l").type)
+        assertEquals(PageType.GRID, grid("g").type)
+        assertEquals(PageType.MODULES, modules("m").type)
+    }
+
+    @Test fun pageNumberCountsOnlyItsTypeInOrder() {
+        val c = cfg(list("l1"), grid("g1"), list("l2"), grid("g2"), modules("m"))
+        assertEquals(listOf(1, 1, 2, 2, null), c.pages.map { c.pageNumber(it.id) })
+    }
+
+    @Test fun pageNumberIsNullForASingleType() {
+        val c = cfg(list("l"), grid("g"))
+        assertNull(c.pageNumber("l"))
+        assertNull(c.pageNumber("g"))
+    }
+
+    @Test fun pageNumberIsNullForAnUnknownId() {
+        assertNull(cfg(list("l"), list("l2")).pageNumber("nope"))
+    }
 }

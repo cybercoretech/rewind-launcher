@@ -58,7 +58,7 @@ class SettingsHostTest {
 
     @Test fun sectionRowsShowLiveSummaries() {
         show(base.copy(dockSize = 4))
-        summary("home").assertTextEquals("Grid 5×6 · 4 dock apps · Lock off")
+        summary("home").assertTextEquals("Grid 5×6 · 4 dock apps · Lock off · 1 page")
         summary("drawer").assertTextEquals("List · 5 columns · Scroller right")
         summary("gestures").assertTextEquals("Up: drawer · Down: search")
         summary("folders").assertTextEquals("Rounded · Theme · 12%")

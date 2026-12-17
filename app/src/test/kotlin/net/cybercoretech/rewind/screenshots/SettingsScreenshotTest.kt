@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The Settings list (with the home-app banner), a search for "grid" and Comfort, in Neon Grid and Plain:
+ * The Settings list (with the home-app banner), a search for "grid", Comfort and Pages, in Neon Grid and Plain:
  * goldens `src/test/screenshots/settings-<screen>-<pack>.png`. (Home screen's section is in PackScreenshotTest.)
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -54,7 +54,10 @@ class SettingsScreenshotTest(private val packId: String) {
         Settings.Global.putFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
     }
 
-    private fun show(initial: net.cybercoretech.rewind.settings.SettingsRoute = net.cybercoretech.rewind.settings.SettingsRoute.Home) {
+    private fun show(
+        initial: net.cybercoretech.rewind.settings.SettingsRoute = net.cybercoretech.rewind.settings.SettingsRoute.Home,
+        config: RewindConfig = this.config,
+    ) {
         val read = { path: String -> File("../feature/theme/src/main/assets/$path").takeIf { it.isFile }?.readText() }
         val pack = (PackCatalog(read).load(packId) as PackLoad.Ok).pack
         rule.setContent {
@@ -85,5 +88,19 @@ class SettingsScreenshotTest(private val packId: String) {
     @Test fun comfort() {
         show(net.cybercoretech.rewind.settings.SettingsRoute.Section(net.cybercoretech.rewind.settings.SettingsSection.COMFORT))
         rule.onRoot().captureRoboImage("src/test/screenshots/settings-comfort-$packId.png", roborazziOptions = OPTIONS)
+    }
+
+    @Test fun pages() {
+        val pages = RewindConfig(
+            pages = listOf(
+                Page("l", ListContent(emptyList())),
+                Page("g1", net.cybercoretech.rewind.model.GridContent(items = emptyList())),
+                Page("m", net.cybercoretech.rewind.model.ModulesContent),
+                Page("g2", net.cybercoretech.rewind.model.GridContent(items = emptyList()), showDock = false),
+            ),
+            homePageId = "g1",
+        )
+        show(net.cybercoretech.rewind.settings.SettingsRoute.Pages, pages)
+        rule.onRoot().captureRoboImage("src/test/screenshots/settings-pages-$packId.png", roborazziOptions = OPTIONS)
     }
 }

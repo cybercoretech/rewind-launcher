@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.cybercoretech.rewind.R
+import net.cybercoretech.rewind.home.PageChange
 import net.cybercoretech.rewind.apps.icons.IconPack
 import net.cybercoretech.rewind.model.RewindConfig
 import net.cybercoretech.rewind.onboarding.rememberOnResume
@@ -64,6 +65,8 @@ import net.cybercoretech.rewind.theme.ui.RewindTheme
 sealed interface SettingsRoute {
     data object Home : SettingsRoute
     data class Section(val section: SettingsSection, val highlight: String? = null) : SettingsRoute
+    /** Home screen → Pages: the pages manager. */
+    data object Pages : SettingsRoute
 }
 
 /** The section's key in test tags: `settings-section-<key>`, `settings-page-<key>`. */
@@ -92,6 +95,11 @@ class SettingsAccess(
     val installedIconPacks: List<IconPack>? = null,
     val icons: IconLoader = IconLoader.None,
     val version: String = "",
+    /**
+     * Called just before the Pages manager removes or converts a page: the home screen offers Undo (and keeps that
+     * page's widgets bound while it does), exactly as for the page menu.
+     */
+    val offerPageUndo: (PageChange) -> Unit = {},
 )
 
 /**
@@ -141,12 +149,23 @@ fun SettingsHost(
             return@Column
         }
         Header(
-            title = if (route is SettingsRoute.Section) stringResource(route.section.title) else stringResource(R.string.settings_title),
-            onBack = if (route is SettingsRoute.Section) pop else null,
+            title = when (route) {
+                is SettingsRoute.Section -> stringResource(route.section.title)
+                SettingsRoute.Pages -> stringResource(R.string.settings_pages)
+                SettingsRoute.Home -> stringResource(R.string.settings_title)
+            },
+            onBack = if (route != SettingsRoute.Home) pop else null,
             onClose = onClose,
             onSearch = if (route == SettingsRoute.Home) ({ query = "" }) else null,
         )
         // Each screen keeps its own scroll from the top.
+        // Pages keeps its own scroll (dragging a page scrolls it).
+        if (route == SettingsRoute.Pages) {
+            key(stack.size, route) {
+                PagesManager(config, onApply, access, Modifier.weight(1f).fillMaxWidth().testTag("settings-page-pages"))
+            }
+            return@Column
+        }
         key(stack.size, route) {
             Column(
                 Modifier.weight(1f).fillMaxWidth()
@@ -156,7 +175,7 @@ fun SettingsHost(
                 when (route) {
                     SettingsRoute.Home -> SettingsList(config, access) { section -> stack = stack + SettingsRoute.Section(section) }
                     is SettingsRoute.Section -> when (route.section) {
-                        SettingsSection.HOME -> HomeScreenSection(config, onApply, route.highlight, access.icons)
+                        SettingsSection.HOME -> HomeScreenSection(config, onApply, route.highlight, access.icons) { stack = stack + SettingsRoute.Pages }
                         SettingsSection.DRAWER -> DrawerSection(config, onApply, route.highlight, access.openHiddenApps)
                         SettingsSection.LOOK -> LookSection(config, onApply, route.highlight, access)
                         SettingsSection.GESTURES -> GesturesSection(config, onApply, route.highlight)
@@ -164,6 +183,7 @@ fun SettingsHost(
                         // The rest open their own screens over Settings and never become a route.
                         else -> Unit
                     }
+                    SettingsRoute.Pages -> Unit
                 }
             }
         }
@@ -281,6 +301,7 @@ private fun summary(section: SettingsSection, config: RewindConfig, access: Sett
         R.string.settings_home_summary, config.gridColumns, config.gridRows,
         pluralStringResource(R.plurals.settings_dock_apps_count, config.dockSize, config.dockSize),
         stringResource(if (config.layoutLocked) R.string.settings_state_on else R.string.settings_state_off),
+        pluralStringResource(R.plurals.settings_pages_count, config.pages.size, config.pages.size),
     )
     SettingsSection.DRAWER -> stringResource(
         R.string.settings_drawer_summary,
@@ -397,6 +418,7 @@ private fun settingValue(id: String, config: RewindConfig, access: SettingsAcces
         "label-size" -> config.labelScale.name
         "grid-labels" -> onOff(config.showGridLabels)
         "favourites-limit" -> config.favouritesLimit.toString()
+        "pages" -> config.pages.size.toString()
         "favourites-icons" -> onOff(config.listIcons)
         "infinite-scroll" -> onOff(config.infiniteScroll)
         "layout-lock" -> onOff(config.layoutLocked)

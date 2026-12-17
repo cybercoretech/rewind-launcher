@@ -373,6 +373,7 @@ Long-press empty space → **Settings**. Each section shows a one-line summary o
   - 🔲 **Desktop grid:** quick picks 4×4, 4×5, 5×5, 5×6, 6×6 and 6×7, or columns 3–8 and rows 3–10. Making it smaller never removes an app: what still fits stays put, the rest moves to the first free spot or onto a new page right after.
   - ⚓ **Dock apps:** 3–7; a smaller dock hides the extra apps without forgetting them.
   - 🔍 **Icon size** from Small to XL, **label size** from Small to Large, and **Show grid labels**.
+  - 📄 **Pages:** every page in order (List, Grid 1, Grid 2, Modules) with a Home marker and its own **Dock** switch. Hold and drag a page to move it (TalkBack: Move up / Move down); tap it to **Set as home**, **Change to List / Grid** or **Remove** (with Undo); **Add page** puts a List, Grid or Modules page at the end. A locked layout shows the pages with an **Unlock layout** row.
   - ⭐ **Favourites limit** and **Favourites icons** for List pages.
   - ♾️ **Infinite scroll:** swiping past the last page wraps to the first.
   - 🔒 **Layout lock:** stops moving, removing and editing while apps still launch.
@@ -390,12 +391,19 @@ Long-press empty space → **Settings**. Each section shows a one-line summary o
 
 Every section except Backup and About ends with **Reset this section to defaults**. It asks first and lists what will change; your pages, apps and modules stay put, and Home screen keeps a bigger grid if going back to 5×6 would move anything.
 
-<p align="center">
-  <img src="docs/screenshots/settings/neon-grid-settings.png" width="190" alt="The Settings list with section summaries">
-  <img src="docs/screenshots/settings/neon-grid-settings-home.png" width="190" alt="Home screen settings with the live preview">
-  <img src="docs/screenshots/settings/neon-grid-settings-search.png" width="190" alt="Searching settings for grid">
-  <img src="docs/screenshots/settings/neon-grid-settings-comfort.png" width="190" alt="Comfort settings with the Try it pad">
-</p>
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/s25/settings-list.png" width="190" alt="The Settings list: each section with its glyph and a summary of its current values"><br><sub>Settings</sub></td>
+    <td align="center"><img src="docs/screenshots/s25/settings-home.png" width="190" alt="Home screen settings with the live preview of the home page"><br><sub>Home screen</sub></td>
+    <td align="center"><img src="docs/screenshots/s25/settings-search.png" width="190" alt="Searching settings for grid, each hit with its section and value"><br><sub>Search</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/s25/settings-comfort.png" width="190" alt="Comfort: wobble allowance and the Try it pad saying Hold"><br><sub>Comfort</sub></td>
+    <td align="center"><img src="docs/screenshots/s25/settings-pages.png" width="190" alt="The Pages manager: List (home), Modules and three Grid pages, each with a Dock switch"><br><sub>Pages</sub></td>
+    <td></td>
+  </tr>
+</table>
+<p align="center"><sub>On a Galaxy S25.</sub></p>
 
 ## 💾 Backup & restore
 

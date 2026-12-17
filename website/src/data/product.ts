@@ -98,12 +98,12 @@ export const features = [
     id: "control",
     eyebrow: "CONTROL",
     title: "Keep the useful details close.",
-    body: "Drawer styles, Modules, badges, grid sizes, gestures, hidden apps and local backup.",
+    body: "A searchable Settings, Comfort for your hands, a Pages manager, badges and local backup.",
     icon: "backup",
-    image: "/screenshots/settings/neon-grid-advanced-options.png",
-    imageAlt: "Advanced options: layout lock, icon and label sizes, infinite scroll, hidden apps and gestures.",
-    details: "Tune the parts other launchers hide: an A–Z, grid or Modules drawer, notification badges in your theme's style, desktop grids from 3×3 to 8×10, swipe gestures, a layout lock, and a backup of your whole setup that never leaves the phone unless you send it.",
-    points: ["List, Grid or Modules drawer", "Badges with counts, shapes and retro styles", "Plain-text backup with import preview and Undo"],
+    image: "/screenshots/s25/settings-list.png",
+    imageAlt: "The Settings list on a Galaxy S25: Home screen, App drawer, Folders, Look & feel, Gestures, Comfort and Notification badges, each with a summary.",
+    details: "Settings is a list of sections, each with a one-line summary of what it is set to, and a search that finds any setting. Comfort lets you choose how long a hold takes, how much a held finger may wobble and how big buttons are; the Pages manager reorders your pages and sets each page's dock. Notification badges follow your theme, and a backup of your whole setup never leaves the phone unless you send it.",
+    points: ["Search every setting; reset any section", "Comfort: hold time, wobble, larger touch areas", "Pages manager, badges, and a plain-text backup with Undo"],
     href: "/features/layout-advanced/"
   }
 ] as const;
