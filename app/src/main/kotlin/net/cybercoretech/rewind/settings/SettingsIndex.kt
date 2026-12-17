@@ -11,6 +11,7 @@ enum class SettingsSection(@param:StringRes val title: Int, val glyph: String) {
     FOLDERS(R.string.settings_folders, "files"),
     LOOK(R.string.settings_section_look, "theme"),
     GESTURES(R.string.advanced_gestures, "adjust"),
+    COMFORT(R.string.settings_section_comfort, "heart"),
     BADGES(R.string.settings_section_badges, "notifications"),
     BACKUP(R.string.settings_backup, "transfer"),
     DEFAULT_HOME(R.string.settings_section_default_home, "settings"),
@@ -30,6 +31,7 @@ data class SettingEntry(
 private fun home(id: String, label: Int, hint: Int? = null) = SettingEntry(id, label, hint, SettingsSection.HOME)
 private fun drawer(id: String, label: Int, hint: Int? = null) = SettingEntry(id, label, hint, SettingsSection.DRAWER)
 private fun look(id: String, label: Int, hint: Int? = null) = SettingEntry(id, label, hint, SettingsSection.LOOK)
+private fun comfort(id: String, label: Int, hint: Int? = null) = SettingEntry(id, label, hint, SettingsSection.COMFORT)
 private fun folders(id: String, label: Int) = SettingEntry(id, label, null, SettingsSection.FOLDERS)
 private fun badges(id: String, label: Int, hint: Int? = null) = SettingEntry(id, label, hint, SettingsSection.BADGES)
 
@@ -54,10 +56,14 @@ val SETTINGS_INDEX: List<SettingEntry> = listOf(
     look("theme", R.string.settings_theme),
     look("icons", R.string.settings_icons),
     look("wallpaper", R.string.sheet_wallpaper),
-    look("reduce-motion", R.string.settings_reduce_motion),
-    look("plain-font", R.string.settings_plain_font),
     SettingEntry("swipe-up", R.string.advanced_swipe_up, null, SettingsSection.GESTURES),
     SettingEntry("swipe-down", R.string.advanced_swipe_down, null, SettingsSection.GESTURES),
+    comfort("hold-time", R.string.comfort_hold_time),
+    comfort("wobble", R.string.comfort_wobble, R.string.comfort_wobble_hint),
+    comfort("try-it", R.string.comfort_try_it, R.string.comfort_try_hint),
+    comfort("large-touch", R.string.comfort_large_touch, R.string.comfort_large_touch_hint),
+    comfort("reduce-motion", R.string.settings_reduce_motion),
+    comfort("plain-font", R.string.settings_plain_font),
     folders("folder-shape", R.string.folders_shape),
     folders("folder-colour", R.string.folders_color),
     folders("folder-opacity", R.string.folders_opacity),

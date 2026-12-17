@@ -114,7 +114,7 @@ internal suspend fun AwaitPointerEventScope.endedOrMoved(down: PointerInputChang
  * [onDrop] fires on release. Letting go without moving calls [onHold] instead.
  */
 @Composable
-internal fun Modifier.holdOrDrag(
+fun Modifier.holdOrDrag(
     onHold: () -> Unit,
     onDragStart: (Offset) -> Unit,
     onDrag: (Offset) -> Unit,

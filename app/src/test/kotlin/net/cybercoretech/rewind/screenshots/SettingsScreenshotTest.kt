@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The Settings list (with the home-app banner) and a search for "grid", in Neon Grid and Plain:
+ * The Settings list (with the home-app banner), a search for "grid" and Comfort, in Neon Grid and Plain:
  * goldens `src/test/screenshots/settings-<screen>-<pack>.png`. (Home screen's section is in PackScreenshotTest.)
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -54,7 +54,7 @@ class SettingsScreenshotTest(private val packId: String) {
         Settings.Global.putFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
     }
 
-    private fun show() {
+    private fun show(initial: net.cybercoretech.rewind.settings.SettingsRoute = net.cybercoretech.rewind.settings.SettingsRoute.Home) {
         val read = { path: String -> File("../feature/theme/src/main/assets/$path").takeIf { it.isFile }?.readText() }
         val pack = (PackCatalog(read).load(packId) as PackLoad.Ok).pack
         rule.setContent {
@@ -62,6 +62,7 @@ class SettingsScreenshotTest(private val packId: String) {
                 SettingsHost(
                     config = config, onApply = {}, onClose = {},
                     access = SettingsAccess(isHomeRoleHeld = { false }, installedIconPacks = emptyList<IconPack>(), version = "0.3.0"),
+                    initial = initial,
                 )
             }
         }
@@ -79,5 +80,10 @@ class SettingsScreenshotTest(private val packId: String) {
         rule.onNodeWithTag("settings-search-field").performTextInput("grid")
         rule.waitForIdle()
         rule.onRoot().captureRoboImage("src/test/screenshots/settings-search-$packId.png", roborazziOptions = OPTIONS)
+    }
+
+    @Test fun comfort() {
+        show(net.cybercoretech.rewind.settings.SettingsRoute.Section(net.cybercoretech.rewind.settings.SettingsSection.COMFORT))
+        rule.onRoot().captureRoboImage("src/test/screenshots/settings-comfort-$packId.png", roborazziOptions = OPTIONS)
     }
 }

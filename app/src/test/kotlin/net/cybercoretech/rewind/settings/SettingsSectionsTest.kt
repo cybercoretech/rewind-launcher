@@ -200,7 +200,7 @@ class SettingsSectionsTest {
     // ---- Look & feel ----
 
     @Test fun reduceMotionAndPlainFontToggleConfig() {
-        show(SettingsSection.LOOK)
+        show(SettingsSection.COMFORT)
         rule.onNodeWithTag("settings-reduce-motion").performScrollTo().performClick()
         rule.onNodeWithTag("settings-plain-font").performScrollTo().performClick()
         assertEquals(true, ops[0](base).reducedMotion)
@@ -292,5 +292,11 @@ class SettingsSectionsTest {
         val grid = net.cybercoretech.rewind.model.GridContent(5, 6, listOf(net.cybercoretech.rewind.model.AppItem("a", net.cybercoretech.rewind.model.Cell(2, 0), k)))
         show(SettingsSection.HOME, base.copy(pages = listOf(Page("g", grid)), homePageId = "g"))
         rule.onAllNodesWithTag("preview-app", useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test fun lookAndFeelNoLongerHasMotionOrFont() {
+        show(SettingsSection.LOOK)
+        rule.onAllNodesWithTag("settings-reduce-motion").assertCountEquals(0)
+        rule.onAllNodesWithTag("settings-plain-font").assertCountEquals(0)
     }
 }

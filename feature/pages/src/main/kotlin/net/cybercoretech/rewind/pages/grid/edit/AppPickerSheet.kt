@@ -3,6 +3,7 @@
 // the visible apps in alphabetical order; a tap hands the key to the page, which finds the cell.
 package net.cybercoretech.rewind.pages.grid.edit
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import net.cybercoretech.rewind.pages.swallowHorizontalDrags
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -106,7 +107,7 @@ internal fun AppPickerSheet(
                     singleLine = true,
                     textStyle = TextStyle(color = textColor, fontFamily = tokensTheme.body, fontSize = 16.sp),
                     cursorBrush = SolidColor(textColor),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("picker-filter").semantics { contentDescription = hint },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag("picker-filter").semantics { contentDescription = hint },
                     decorationBox = { field ->
                         Box(
                             Modifier.fillMaxWidth().background(textColor.copy(alpha = 0.1f), RoundedCornerShape(12.dp)).padding(12.dp),
@@ -120,7 +121,7 @@ internal fun AppPickerSheet(
                     items(rows, key = { it.key.toString() }) { app ->
                         val on = app.key in ticked
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(app.key.pickerTag())
+                            Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag(app.key.pickerTag())
                                 .toggleable(value = on, role = Role.Checkbox) { if (on) ticked.remove(app.key) else ticked.add(app.key) }
                                 .semantics(mergeDescendants = true) { contentDescription = app.label }
                                 .padding(vertical = 6.dp),
@@ -136,7 +137,7 @@ internal fun AppPickerSheet(
                 Button(
                     onClick = { onDone(ticked.toList()) },
                     enabled = ticked.size >= minimum,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("picker-done"),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag("picker-done"),
                 ) { Text(doneLabel(ticked.size)) }
             }
         }

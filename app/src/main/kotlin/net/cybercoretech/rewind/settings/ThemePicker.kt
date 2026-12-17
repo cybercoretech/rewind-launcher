@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import android.graphics.Color as AndroidColor
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -111,7 +112,7 @@ fun ThemePicker(
             )
             Text(
                 stringResource(R.string.overlay_close),
-                Modifier.testTag("theme-close").heightIn(min = 48.dp)
+                Modifier.testTag("theme-close").heightIn(min = comfortTarget)
                     .clickable(role = Role.Button, onClick = onClose).padding(horizontal = 8.dp, vertical = 12.dp),
                 color = text, fontSize = 16.sp,
             )
@@ -191,9 +192,9 @@ private fun RenameSheet(initial: String, onSave: (String) -> Unit, onDismiss: ()
                     value, { value = it }, Modifier.fillMaxWidth().padding(top = 12.dp).testTag("rename-field"), singleLine = true,
                 )
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.theme_rename_cancel)) }
+                    TextButton(onClick = onDismiss, Modifier.heightIn(min = comfortTarget)) { Text(stringResource(R.string.theme_rename_cancel)) }
                     TextButton(
-                        onClick = { onSave(value) }, Modifier.testTag("rename-save").heightIn(min = 48.dp), enabled = value.isNotBlank(),
+                        onClick = { onSave(value) }, Modifier.testTag("rename-save").heightIn(min = comfortTarget), enabled = value.isNotBlank(),
                     ) { Text(stringResource(R.string.theme_rename_save)) }
                 }
             }
@@ -251,7 +252,7 @@ private fun PackCard(
             Box {
                 Text(
                     "⋮",
-                    Modifier.testTag("menu-pack-${pack.id}").size(48.dp)
+                    Modifier.testTag("menu-pack-${pack.id}").size(comfortTarget)
                         .clickable(role = Role.Button) { menuOpen = true }
                         .semantics { contentDescription = more }
                         .padding(top = 8.dp),

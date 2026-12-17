@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
@@ -128,7 +129,7 @@ fun SettingsHost(
             SearchResults(searching, config, access) { hit ->
                 query = null
                 when (hit.section) {
-                    SettingsSection.HOME, SettingsSection.DRAWER, SettingsSection.LOOK, SettingsSection.GESTURES ->
+                    SettingsSection.HOME, SettingsSection.DRAWER, SettingsSection.LOOK, SettingsSection.GESTURES, SettingsSection.COMFORT ->
                         stack = stack + SettingsRoute.Section(hit.section, highlight = hit.id)
                     SettingsSection.FOLDERS -> access.openFolders(hit.id)
                     SettingsSection.BADGES -> access.openBadges(hit.id)
@@ -159,6 +160,7 @@ fun SettingsHost(
                         SettingsSection.DRAWER -> DrawerSection(config, onApply, route.highlight, access.openHiddenApps)
                         SettingsSection.LOOK -> LookSection(config, onApply, route.highlight, access)
                         SettingsSection.GESTURES -> GesturesSection(config, onApply, route.highlight)
+                        SettingsSection.COMFORT -> ComfortSection(config, onApply, route.highlight)
                         // The rest open their own screens over Settings and never become a route.
                         else -> Unit
                     }
@@ -176,7 +178,7 @@ private fun Header(title: String, onBack: (() -> Unit)?, onClose: () -> Unit, on
             val back = stringResource(R.string.settings_back)
             Text(
                 "‹",
-                Modifier.testTag("settings-back").heightIn(min = 48.dp).widthIn(min = 48.dp)
+                Modifier.testTag("settings-back").heightIn(min = comfortTarget).widthIn(min = comfortTarget)
                     .semantics { contentDescription = back }
                     .clickable(role = Role.Button, onClick = onBack).padding(vertical = 4.dp),
                 color = theme.tokens.accent, fontSize = 30.sp, textAlign = TextAlign.Center,
@@ -192,7 +194,7 @@ private fun Header(title: String, onBack: (() -> Unit)?, onClose: () -> Unit, on
             val glyph = remember { glyphResource(context, "search") }
             val label = stringResource(R.string.settings_search)
             Box(
-                Modifier.testTag("settings-search").heightIn(min = 48.dp).widthIn(min = 48.dp)
+                Modifier.testTag("settings-search").heightIn(min = comfortTarget).widthIn(min = comfortTarget)
                     .semantics { contentDescription = label }
                     .clickable(role = Role.Button, onClick = onSearch),
                 contentAlignment = Alignment.Center,
@@ -204,7 +206,7 @@ private fun Header(title: String, onBack: (() -> Unit)?, onClose: () -> Unit, on
         val close = stringResource(R.string.settings_close)
         Text(
             stringResource(R.string.overlay_close),
-            Modifier.testTag("settings-close").heightIn(min = 48.dp)
+            Modifier.testTag("settings-close").heightIn(min = comfortTarget)
                 .semantics { contentDescription = close }
                 .clickable(role = Role.Button, onClick = onClose).padding(horizontal = 8.dp, vertical = 12.dp),
             color = surfaceText, fontSize = 16.sp,
@@ -218,7 +220,7 @@ private fun SettingsList(config: RewindConfig, access: SettingsAccess, open: (Se
     val homeHeld by rememberOnResume(access.isHomeRoleHeld)
     if (!homeHeld) HomeBanner(access.requestHomeRole)
     Kicker(R.string.settings_kicker_setup)
-    for (s in listOf(SettingsSection.HOME, SettingsSection.DRAWER, SettingsSection.FOLDERS, SettingsSection.LOOK, SettingsSection.GESTURES, SettingsSection.BADGES)) {
+    for (s in listOf(SettingsSection.HOME, SettingsSection.DRAWER, SettingsSection.FOLDERS, SettingsSection.LOOK, SettingsSection.GESTURES, SettingsSection.COMFORT, SettingsSection.BADGES)) {
         SectionRow(s, summary(s, config, access, homeHeld)) {
             when (s) {
                 SettingsSection.FOLDERS -> access.openFolders(null)
@@ -303,6 +305,7 @@ private fun summary(section: SettingsSection, config: RewindConfig, access: Sett
         stringResource(gestureLabel(config.swipeUp)).lowercase(),
         stringResource(gestureLabel(config.swipeDown)).lowercase(),
     )
+    SettingsSection.COMFORT -> comfortSummary(config)
     SettingsSection.BADGES -> {
         val badges = badgesSummary(config.badges)
         val listener = access.isListenerEnabled
@@ -326,7 +329,7 @@ private fun SearchBar(query: String, onChange: (String) -> Unit, onBack: () -> U
         val back = stringResource(R.string.settings_back)
         Text(
             "‹",
-            Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).semantics { contentDescription = back }
+            Modifier.heightIn(min = comfortTarget).widthIn(min = comfortTarget).semantics { contentDescription = back }
                 .clickable(role = Role.Button, onClick = onBack).padding(vertical = 4.dp),
             color = theme.tokens.accent, fontSize = 30.sp, textAlign = TextAlign.Center,
         )
@@ -337,7 +340,7 @@ private fun SearchBar(query: String, onChange: (String) -> Unit, onBack: () -> U
             singleLine = true,
             textStyle = TextStyle(color = surfaceText, fontSize = 18.sp, fontFamily = theme.body),
             cursorBrush = SolidColor(theme.tokens.accent),
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("settings-search-field").focusRequester(focus)
+            modifier = Modifier.weight(1f).heightIn(min = comfortTarget).testTag("settings-search-field").focusRequester(focus)
                 .semantics { contentDescription = hint }
                 .border(1.dp, theme.tokens.accent.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                 .padding(horizontal = 12.dp, vertical = 12.dp),
@@ -413,6 +416,9 @@ private fun settingValue(id: String, config: RewindConfig, access: SettingsAcces
         "plain-font" -> onOff(config.plainFont)
         "swipe-up" -> stringResource(gestureLabel(config.swipeUp))
         "swipe-down" -> stringResource(gestureLabel(config.swipeDown))
+        "hold-time" -> stringResource(holdWord(config.comfort.holdTime))
+        "wobble" -> stringResource(wobbleWord(config.comfort.wobble))
+        "large-touch" -> onOff(config.comfort.largeTouch)
         else -> ""
     }
 }

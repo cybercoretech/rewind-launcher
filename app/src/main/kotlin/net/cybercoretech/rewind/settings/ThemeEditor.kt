@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -115,13 +116,13 @@ fun ThemeEditor(
                 )
                 Text(
                     stringResource(R.string.overlay_close),
-                    Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = leave).padding(12.dp),
+                    Modifier.heightIn(min = comfortTarget).clickable(role = Role.Button, onClick = leave).padding(12.dp),
                     color = text, fontSize = 16.sp,
                 )
                 val canSave = problem == null && nameOk
                 Text(
                     stringResource(R.string.editor_save),
-                    Modifier.testTag("editor-save").heightIn(min = 48.dp)
+                    Modifier.testTag("editor-save").heightIn(min = comfortTarget)
                         .clickable(enabled = canSave, role = Role.Button) { onSave(draft.copy(name = draft.name.trim())) }
                         .padding(12.dp),
                     color = if (canSave) tokens.accent else text.copy(alpha = 0.4f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
@@ -304,7 +305,7 @@ private fun Section(title: String) {
 private fun ColourRow(label: String, hex: String, tag: String, onClick: () -> Unit) {
     val t = RewindTheme.current.tokens
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag).clickable(role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag(tag).clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = "$label, $hex" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -323,7 +324,7 @@ private fun colourOrClear(hex: String): Color =
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag).toggleable(checked, role = Role.Switch, onValueChange = onChange),
+        Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag(tag).toggleable(checked, role = Role.Switch, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, Modifier.weight(1f), color = RewindTheme.current.tokens.surfaceText, fontSize = 15.sp)
@@ -354,7 +355,7 @@ private fun <T : Enum<T>> Choices(
             val on = v == selected
             val shape = RoundedCornerShape(8.dp)
             Box(
-                Modifier.heightIn(min = 48.dp).testTag("$prefix-${serializer.descriptor.getElementName(v.ordinal)}")
+                Modifier.heightIn(min = comfortTarget).testTag("$prefix-${serializer.descriptor.getElementName(v.ordinal)}")
                     .border(if (on) 2.dp else 1.dp, if (on) t.accent else t.surfaceText.copy(alpha = 0.4f), shape)
                     .selectable(on, role = Role.RadioButton) { onPick(v) }
                     .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -381,8 +382,8 @@ private fun DiscardSheet(onDiscard: () -> Unit, onKeep: () -> Unit) {
             Column(Modifier.padding(16.dp)) {
                 Text(title, Modifier.semantics { heading() }, color = t.surfaceText, fontFamily = RewindTheme.current.display, fontSize = 20.sp)
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onKeep, Modifier.testTag("discard-keep").heightIn(min = 48.dp)) { Text(stringResource(R.string.editor_keep)) }
-                    TextButton(onClick = onDiscard, Modifier.testTag("discard-confirm").heightIn(min = 48.dp)) { Text(stringResource(R.string.editor_discard)) }
+                    TextButton(onClick = onKeep, Modifier.testTag("discard-keep").heightIn(min = comfortTarget)) { Text(stringResource(R.string.editor_keep)) }
+                    TextButton(onClick = onDiscard, Modifier.testTag("discard-confirm").heightIn(min = comfortTarget)) { Text(stringResource(R.string.editor_discard)) }
                 }
             }
         }

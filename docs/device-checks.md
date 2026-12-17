@@ -336,3 +336,16 @@ S25 (RFGL93GWEPV), checked 2026-12-16 by adb script, Rewind's config backed up f
 - [x] Look & feel → Wallpaper opens the system chooser; Back returns to Look & feel.
 - [x] Hidden apps from App drawer returns to App drawer.
 - [ ] TalkBack announcing the highlighted row: not checked (needs TalkBack on).
+
+## Comfort
+
+S25 (RFGL93GWEPV), by adb script, Rewind's config backed up first and restored byte for byte afterwards:
+
+- [x] Settings shows Comfort after Gestures with `Hold: normal · Wobble: normal · Big touch off`; Normal shows the phone's real hold time.
+- [x] Each choice saves (summary follows); Reset Comfort asks first and restores the defaults.
+- [x] Hold = Long: a grid app's menu doesn't open at 0.6 s and opens at 0.9 s.
+- [x] Wobble = Big: page swipes and drawer scrolling still work.
+- [x] Drifting on the Try it pad before the hold time says "Moved too soon".
+- [x] Larger touch areas: the search button and picker rows grow to 56 dp; dock and drawer rows keep their size (uiautomator bounds).
+- [x] Search "plain font" opens Comfort at the row; Look & feel no longer has Reduce motion or Plain font.
+- [ ] Owner, by hand: the Try it pad (a hold, a drag, a quick tap) and one real hold on a home-screen app.

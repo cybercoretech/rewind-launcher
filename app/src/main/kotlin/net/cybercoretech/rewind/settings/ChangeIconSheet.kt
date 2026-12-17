@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -118,7 +119,7 @@ fun ChangeIconSheet(
             )
             Text(
                 stringResource(R.string.overlay_close),
-                Modifier.testTag("change-icon-close").heightIn(min = 48.dp)
+                Modifier.testTag("change-icon-close").heightIn(min = comfortTarget)
                     .clickable(role = Role.Button, onClick = onClose).padding(horizontal = 8.dp, vertical = 12.dp),
                 color = text, fontSize = 16.sp,
             )
@@ -134,7 +135,7 @@ fun ChangeIconSheet(
                 if (current != null) {
                     Text(
                         stringResource(R.string.change_icon_reset),
-                        Modifier.testTag("ci-reset").heightIn(min = 48.dp)
+                        Modifier.testTag("ci-reset").heightIn(min = comfortTarget)
                             .clickable(role = Role.Button, onClick = onReset).padding(vertical = 12.dp),
                         color = tokens.accent, fontSize = 16.sp,
                     )
@@ -157,7 +158,7 @@ fun ChangeIconSheet(
         }
         val searchLabel = stringResource(R.string.change_icon_search)
         Box(
-            Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 48.dp)
+            Modifier.fillMaxWidth().padding(16.dp).heightIn(min = comfortTarget)
                 .border(1.dp, text.copy(alpha = 0.3f), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
@@ -214,7 +215,7 @@ internal fun SourceChip(label: String, tag: String, selected: Boolean, onClick: 
     val tokens = RewindTheme.current.tokens
     Text(
         label,
-        Modifier.testTag(tag).heightIn(min = 48.dp)
+        Modifier.testTag(tag).heightIn(min = comfortTarget)
             .background(if (selected) tokens.accent.copy(alpha = 0.25f) else tokens.surface, RoundedCornerShape(24.dp))
             .border(1.dp, tokens.surfaceText.copy(alpha = if (selected) 0.8f else 0.3f), RoundedCornerShape(24.dp))
             .clickable(role = Role.Tab, onClick = onClick)

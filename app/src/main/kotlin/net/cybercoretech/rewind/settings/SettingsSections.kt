@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -64,7 +65,7 @@ internal fun HomeScreenSection(config: RewindConfig, onApply: Apply, highlight: 
     Kicker(R.string.settings_kicker_grid_dock)
     SettingBlock("grid", highlight) {
         val size = "$cols × $rows"
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = comfortTarget).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.settings_desktop_grid), Modifier.weight(1f), color = surfaceText, fontSize = 16.sp)
             Text(
                 if (cols to rows in GRID_PICKS) size else stringResource(R.string.settings_grid_custom, size),
@@ -77,7 +78,7 @@ internal fun HomeScreenSection(config: RewindConfig, onApply: Apply, highlight: 
                     val selected = c == cols && r == rows
                     Text(
                         "$c × $r",
-                        Modifier.weight(1f).heightIn(min = 48.dp).testTag("settings-grid-${c}x$r")
+                        Modifier.weight(1f).heightIn(min = comfortTarget).testTag("settings-grid-${c}x$r")
                             .border(if (selected) 2.dp else 1.dp, surfaceText.copy(alpha = if (selected) 1f else 0.4f), RoundedCornerShape(8.dp))
                             .selectable(selected = selected, role = Role.RadioButton) { onApply { it.withGridSize(c, r) } }
                             .padding(vertical = 12.dp),
@@ -205,7 +206,7 @@ internal fun DrawerSection(config: RewindConfig, onApply: Apply, highlight: Stri
     ) { onApply { it.resetDrawerSection() } }
 }
 
-/** Look & feel: theme, icons, wallpaper, reduce motion and plain font. */
+/** Look & feel: theme, icons and wallpaper (reduce motion and plain font are in Comfort). */
 @Composable
 internal fun LookSection(config: RewindConfig, onApply: Apply, highlight: String?, access: SettingsAccess) {
     SettingBlock("theme", highlight) {
@@ -217,19 +218,11 @@ internal fun LookSection(config: RewindConfig, onApply: Apply, highlight: String
     SettingBlock("wallpaper", highlight) {
         ValueRow(stringResource(R.string.sheet_wallpaper), "settings-wallpaper", "", access.openWallpaper)
     }
-    SettingBlock("reduce-motion", highlight) {
-        SwitchRow(R.string.settings_reduce_motion, "settings-reduce-motion", config.reducedMotion) { on -> onApply { it.copy(reducedMotion = on) } }
-    }
-    SettingBlock("plain-font", highlight) {
-        SwitchRow(R.string.settings_plain_font, "settings-plain-font", config.plainFont) { on -> onApply { it.copy(plainFont = on) } }
-    }
     ResetSectionButton(
         section = stringResource(R.string.settings_section_look),
         changes = listOf(
             stringResource(R.string.settings_theme),
             stringResource(R.string.settings_icons),
-            stringResource(R.string.settings_reduce_motion),
-            stringResource(R.string.settings_plain_font),
         ),
     ) { onApply { it.resetLookSection() } }
 }

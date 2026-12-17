@@ -47,12 +47,12 @@ class SettingsHostTest {
 
     private fun summary(section: String) = rule.onNodeWithTag("settings-section-$section-summary", useUnmergedTree = true)
 
-    @Test fun listShowsTheNineSectionsInOrder() {
+    @Test fun listShowsTheTenSectionsInOrder() {
         show()
         val tops = SettingsSection.entries.map { s ->
             rule.onNodeWithTag("settings-section-${s.key}").performScrollTo().fetchSemanticsNode().boundsInRoot.top
         }
-        assertEquals(9, tops.size)
+        assertEquals(10, tops.size)
         assertEquals(tops.sorted(), tops)
     }
 
@@ -258,4 +258,23 @@ class SettingsHostTest {
 
     private fun hasTestTagPrefix(prefix: String) =
         SemanticsMatcher("tag starts with $prefix") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true }
+
+    // ---- Comfort ----
+
+    @Test fun comfortSitsAfterGesturesWithItsSummary() {
+        show()
+        val top = { tag: String -> rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot.top }
+        rule.onNodeWithTag("settings-section-comfort").performScrollTo()
+        assertTrue(top("settings-section-comfort") > top("settings-section-gestures"))
+        rule.onNodeWithTag("settings-section-comfort-summary", useUnmergedTree = true).assertTextEquals("Hold: normal · Wobble: normal · Big touch off")
+    }
+
+    @Test fun searchReduceMotionOpensComfort() {
+        show()
+        type("reduce motion")
+        rule.onNodeWithTag("settings-hit-reduce-motion").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-page-comfort").assertExists()
+        rule.onNodeWithTag("setting-reduce-motion").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Highlighted"))
+    }
 }

@@ -78,6 +78,10 @@ data class RewindConfig(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val hiddenApps: List<AppKey> = emptyList(),
+    /** Settings → Comfort: hold time, wobble allowance and larger touch areas; left out of the saved file while default. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val comfort: ComfortSettings = ComfortSettings(),
     /** A Hidden apps row at the end of the drawer. */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)

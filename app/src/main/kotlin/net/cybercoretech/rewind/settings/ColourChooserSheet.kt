@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -106,7 +107,7 @@ fun ColourChooserSheet(initial: String, preview: @Composable (String) -> Unit, o
         Row(Modifier.fillMaxWidth().selectableGroup()) {
             listOf(R.string.colour_chooser_palette to "cc-tab-palette", R.string.colour_chooser_square to "cc-tab-square").forEachIndexed { i, (label, tag) ->
                 Box(
-                    Modifier.weight(1f).heightIn(min = 48.dp).testTag(tag)
+                    Modifier.weight(1f).heightIn(min = comfortTarget).testTag(tag)
                         .selectable(selected = tab == i, role = Role.Tab) { tab = i }
                         .drawBehind { if (tab == i) drawLine(tokens.accent, Offset(0f, size.height - 2f), Offset(size.width, size.height - 2f), 4f) },
                     contentAlignment = Alignment.Center,
@@ -121,7 +122,7 @@ fun ColourChooserSheet(initial: String, preview: @Composable (String) -> Unit, o
                             val i = row * PALETTE_COLUMNS + col
                             val selected = hex.equals(c, ignoreCase = true)
                             Box(
-                                Modifier.weight(1f).aspectRatio(1f).heightIn(min = 48.dp).testTag("cc-cell-$i")
+                                Modifier.weight(1f).aspectRatio(1f).heightIn(min = comfortTarget).testTag("cc-cell-$i")
                                     .background(colourOf(c), RoundedCornerShape(8.dp))
                                     .border(if (selected) 3.dp else 1.dp, if (selected) tokens.accent else text.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
                                     .selectable(selected = selected, role = Role.RadioButton) { pick(c) }
@@ -151,7 +152,7 @@ fun ColourChooserSheet(initial: String, preview: @Composable (String) -> Unit, o
                 singleLine = true,
                 textStyle = TextStyle(color = text, fontSize = 18.sp),
                 cursorBrush = SolidColor(text),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                modifier = Modifier.weight(1f).heightIn(min = comfortTarget)
                     .border(1.dp, if (valid) text.copy(alpha = 0.4f) else tokens.accent, RoundedCornerShape(6.dp))
                     .padding(12.dp).testTag("cc-hex").semantics { contentDescription = hexLabel },
             )
@@ -160,12 +161,12 @@ fun ColourChooserSheet(initial: String, preview: @Composable (String) -> Unit, o
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
             Text(
                 stringResource(R.string.colour_chooser_cancel),
-                Modifier.testTag("cc-cancel").heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClose).padding(12.dp),
+                Modifier.testTag("cc-cancel").heightIn(min = comfortTarget).clickable(role = Role.Button, onClick = onClose).padding(12.dp),
                 color = text, fontSize = 16.sp,
             )
             Text(
                 stringResource(R.string.colour_chooser_use),
-                Modifier.testTag("cc-use").heightIn(min = 48.dp)
+                Modifier.testTag("cc-use").heightIn(min = comfortTarget)
                     .clickable(enabled = valid, role = Role.Button) { onUse(hex.lowercase()) }.padding(12.dp),
                 color = if (valid) tokens.accent else text.copy(alpha = 0.4f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
             )
@@ -181,7 +182,7 @@ fun ColourChooserSheet(initial: String, preview: @Composable (String) -> Unit, o
 internal fun MoreSwatch(current: String?, selected: Boolean, tag: String, onOpen: () -> Unit) {
     val text = RewindTheme.current.tokens.surfaceText
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag)
+        Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag(tag)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onOpen)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

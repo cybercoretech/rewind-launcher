@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.animation.core.Animatable
@@ -124,7 +125,7 @@ internal fun glyphResource(context: Context, name: String): Int =
 @Composable
 internal fun Choice(label: Int, tag: String, selected: Boolean, onSelect: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag)
+        Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag(tag)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -201,7 +202,7 @@ internal fun StepperRow(label: Int, tag: String, value: Int, range: IntRange, le
 internal fun Stepper(tag: String, glyph: String, description: String, enabled: Boolean, onClick: () -> Unit) {
     Text(
         glyph,
-        Modifier.testTag(tag).heightIn(min = 48.dp).widthIn(min = 48.dp).alpha(if (enabled) 1f else 0.4f)
+        Modifier.testTag(tag).heightIn(min = comfortTarget).widthIn(min = comfortTarget).alpha(if (enabled) 1f else 0.4f)
             .semantics { contentDescription = description }
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -246,7 +247,7 @@ internal fun ResetSectionButton(section: String, changes: List<String>, note: St
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp)) {
         Text(
             stringResource(R.string.settings_reset),
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings-reset")
+            Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag("settings-reset")
                 .dashedBorder(tokens.accentAlt)
                 .clickable(role = Role.Button) { asking = true }
                 .padding(vertical = 14.dp),
@@ -275,13 +276,13 @@ internal fun ResetSectionButton(section: String, changes: List<String>, note: St
             Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.End) {
                 Text(
                     stringResource(R.string.settings_reset_cancel),
-                    Modifier.heightIn(min = 48.dp).testTag("settings-reset-no").clickable(role = Role.Button) { asking = false }
+                    Modifier.heightIn(min = comfortTarget).testTag("settings-reset-no").clickable(role = Role.Button) { asking = false }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     color = surfaceText, fontSize = 16.sp,
                 )
                 Text(
                     stringResource(R.string.settings_reset_confirm),
-                    Modifier.heightIn(min = 48.dp).testTag("settings-reset-yes")
+                    Modifier.heightIn(min = comfortTarget).testTag("settings-reset-yes")
                         .clickable(role = Role.Button) { asking = false; onReset() }
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     color = tokens.accentAlt, fontWeight = FontWeight.SemiBold, fontSize = 16.sp,
