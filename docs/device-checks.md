@@ -324,14 +324,15 @@ S25 (RFGL93GWEPV), checked 2026-12-12 by adb script on Fossify Home (already ins
 
 ## Settings hub
 
-S25 (RFGL93GWEPV), by adb script, Rewind's config backed up first and restored afterwards:
+S25 (RFGL93GWEPV), checked 2026-12-16 by adb script, Rewind's config backed up first and restored byte for byte afterwards; Rewind home again afterwards:
 
-- [ ] Page menu → Settings opens the list; every section summary matches what is set.
-- [ ] Each section opens, scrolls, and Back returns to the list; Back on the list closes Settings.
-- [ ] Search "grid" lists Desktop grid with its value; opening it lands on the row with a flash.
-- [ ] Search a Folders and a Badges setting: each opens its screen at the row.
-- [ ] Home screen preview follows grid, dock, icon size and labels as they change.
-- [ ] Reset Home screen asks first; Cancel changes nothing; Reset restores the defaults and keeps pages.
-- [ ] Page menu → Theme opens the picker over Look & feel; closing it leaves Look & feel open.
-- [ ] Look & feel → Wallpaper opens the system chooser.
-- [ ] Hidden apps from App drawer returns to App drawer.
+- [x] Page menu has no Advanced options; Settings opens the list, and every summary matched the phone's setup (Grid 5×6 · 7 dock apps · Lock off, List · 6 columns · Scroller right, Rewind ✓ …).
+- [x] Home screen, App drawer, Look & feel and Gestures each open, and Back returns to the list; Back on the list closes Settings.
+- [x] Search "grid" lists Desktop grid (Home screen · 5×6), Show grid labels and Drawer style; opening Desktop grid lands on the row.
+- [x] Search "blur" opens Folders at Blur behind open folder; "preview" opens Notification badges at Notification previews. Back from each returns to the list. (Both rows land at the bottom edge of the screen.)
+- [x] Home screen preview drew the real home apps and dock, and dropped to 6 dock slots when the dock went 7 → 6 (set back to 7).
+- [x] Reset Home screen lists the nine settings; Cancel left config.json byte-identical; Reset changed only dockSize, favouritesLimit and infiniteScroll — pages and dock apps untouched.
+- [x] Page menu → Theme opens the picker; Back leaves Look & feel open.
+- [x] Look & feel → Wallpaper opens the system chooser; Back returns to Look & feel.
+- [x] Hidden apps from App drawer returns to App drawer.
+- [ ] TalkBack announcing the highlighted row: not checked (needs TalkBack on).

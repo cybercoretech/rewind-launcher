@@ -849,6 +849,23 @@ class HomeScreenTest {
         rule.onNodeWithTag("settings-section-look").assertExists()
     }
 
+    @Test fun settingsBannerFallsBackToDefaultAppsWhenThePromptIsRefused() {
+        var opened = 0
+        // The prompt answers at once without granting, as Android does after repeated refusals.
+        access = PlatformAccess(
+            isHomeRoleHeld = { false }, isListenerEnabled = { true },
+            requestHomeRole = { it() }, openListenerSettings = {}, openDefaultApps = { opened++ },
+        )
+        show(gridHome().copy(onboarded = true))
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-home-banner").performClick()
+        rule.waitForIdle()
+        assertEquals(1, opened)
+    }
+
     @Test fun hiddenAppsFromAppDrawerSettingsReturnsThere() {
         show(gridHome())
         longPressEmptyGrid()

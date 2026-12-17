@@ -872,7 +872,8 @@ private fun HomeContent(
                     isListenerEnabled = access?.isListenerEnabled,
                     onOpenListenerSettings = access?.openListenerSettings,
                     isHomeRoleHeld = access?.isHomeRoleHeld ?: { true },
-                    requestHomeRole = { access?.requestHomeRole?.invoke {} },
+                    // Android stops showing the prompt after repeated refusals: then the system's Default apps is the way.
+                    requestHomeRole = { access?.let { a -> a.requestHomeRole { if (!a.isHomeRoleHeld()) a.openDefaultApps() } } },
                     openDefaultApps = { access?.openDefaultApps?.invoke() },
                     installedIconPacks = installedIconPacks,
                     icons = icons,
