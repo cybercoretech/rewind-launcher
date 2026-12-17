@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -115,7 +116,7 @@ fun BackupScreen(
             )
             Text(
                 stringResource(R.string.overlay_close),
-                Modifier.testTag("backup-close").heightIn(min = 48.dp)
+                Modifier.testTag("backup-close").heightIn(min = comfortTarget)
                     .clickable(role = Role.Button, onClick = onClose).padding(horizontal = 8.dp, vertical = 12.dp),
                 color = text, fontSize = 16.sp,
             )
@@ -201,7 +202,7 @@ private fun Button(label: Int, tag: String, primary: Boolean, onClick: () -> Uni
     val text = RewindTheme.current.tokens.surfaceText
     Text(
         stringResource(label),
-        Modifier.testTag(tag).heightIn(min = 48.dp)
+        Modifier.testTag(tag).heightIn(min = comfortTarget)
             .border(1.dp, text.copy(alpha = if (primary) 1f else 0.4f), RoundedCornerShape(10.dp))
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 13.dp),
         color = text, fontWeight = if (primary) FontWeight.SemiBold else FontWeight.Normal, fontSize = 15.sp,

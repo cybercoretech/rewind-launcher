@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -90,7 +91,7 @@ fun FolderOptionsSheet(
             )
             Text(
                 stringResource(R.string.overlay_close),
-                Modifier.testTag("folder-options-close").heightIn(min = 48.dp)
+                Modifier.testTag("folder-options-close").heightIn(min = comfortTarget)
                     .clickable(role = Role.Button, onClick = onClose).padding(horizontal = 8.dp, vertical = 12.dp),
                 color = text, fontSize = 16.sp,
             )

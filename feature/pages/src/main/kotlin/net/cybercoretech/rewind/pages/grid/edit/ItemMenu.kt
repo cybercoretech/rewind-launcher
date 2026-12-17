@@ -3,6 +3,7 @@
 // is now a plain list of [MenuAction] rows over a scrim, so the page and the folder sheet share it.
 package net.cybercoretech.rewind.pages.grid.edit
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import net.cybercoretech.rewind.pages.swallowHorizontalDrags
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -59,7 +60,7 @@ fun ItemMenu(
                 PanelTitle(title)
                 actions.forEach { action ->
                     Column(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(action.tag)
+                        Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag(action.tag)
                             .semantics(mergeDescendants = true) {
                                 role = Role.Button
                                 contentDescription = listOfNotNull(action.label, action.hint).joinToString(". ")

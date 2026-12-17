@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.pages.drawer.modules
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -254,7 +255,7 @@ private fun TargetSheet(modules: ModulesConfig, onPick: (String) -> Unit, onDism
                     items(entries, key = { it.first }) { (id, name, depth) ->
                         Text(
                             name, color = tokens.surfaceText, fontSize = 16.sp,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("modules-target-$id")
+                            modifier = Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag("modules-target-$id")
                                 .semantics { role = Role.Button }
                                 .clickable { onPick(id) }
                                 .padding(start = 16.dp + 24.dp * depth, end = 16.dp, top = 12.dp, bottom = 12.dp),
@@ -283,7 +284,7 @@ private fun PickerSheet(visible: List<AppEntry>, icons: IconLoader, onDone: (Lis
                         val on = app.key in picked
                         val toggle = { if (on) picked.remove(app.key) else picked.add(app.key); Unit }
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            Modifier.fillMaxWidth().heightIn(min = comfortTarget)
                                 .testTag("modules-pick-${app.key.packageName}/${app.key.className}/${app.key.userSerial}")
                                 .clickable(onClick = toggle).padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,

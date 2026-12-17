@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -65,7 +66,7 @@ fun HiddenAppsSheet(
             )
             Text(
                 stringResource(R.string.overlay_close),
-                Modifier.testTag("hidden-close").heightIn(min = 48.dp)
+                Modifier.testTag("hidden-close").heightIn(min = comfortTarget)
                     .clickable(role = Role.Button, onClick = onClose)
                     .padding(horizontal = 8.dp, vertical = 12.dp),
                 color = text,
@@ -134,7 +135,7 @@ fun HiddenAppsLaunchSheet(
             Text(stringResource(R.string.hidden_title), Modifier.weight(1f), color = text, fontSize = 24.sp)
             Text(
                 stringResource(R.string.overlay_close),
-                Modifier.testTag("hidden-launch-close").heightIn(min = 48.dp)
+                Modifier.testTag("hidden-launch-close").heightIn(min = comfortTarget)
                     .clickable(role = Role.Button, onClick = onClose)
                     .padding(horizontal = 8.dp, vertical = 12.dp),
                 color = text,

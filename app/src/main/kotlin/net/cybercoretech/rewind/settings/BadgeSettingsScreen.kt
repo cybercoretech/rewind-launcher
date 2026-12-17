@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -100,7 +101,7 @@ fun BadgeSettingsScreen(
             )
             Text(
                 stringResource(R.string.overlay_close),
-                Modifier.testTag("badges-close").heightIn(min = 48.dp)
+                Modifier.testTag("badges-close").heightIn(min = comfortTarget)
                     .clickable(role = Role.Button, onClick = onClose).padding(horizontal = 8.dp, vertical = 12.dp),
                 color = text, fontSize = 16.sp,
             )
@@ -209,7 +210,7 @@ private fun Preview(settings: BadgeSettings, icons: IconLoader) {
 internal fun Swatch(name: Int, hex: String, selected: Boolean, tag: String = "badges-color-${hex.removePrefix("#").lowercase()}", onSelect: () -> Unit) {
     val colour = Color(0xFF000000L or hex.substring(1).toLong(16))
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag)
+        Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag(tag)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

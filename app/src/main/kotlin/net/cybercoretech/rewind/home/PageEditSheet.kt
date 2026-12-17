@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.home
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import net.cybercoretech.rewind.model.drawerReachable
 import net.cybercoretech.rewind.model.hasModulesPage
 import net.cybercoretech.rewind.model.ModulesContent
@@ -147,7 +148,7 @@ fun PageEditSheet(
 private fun SheetRow(label: String, tag: String, enabled: Boolean = true, onClick: () -> Unit) {
     Text(
         label,
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(tag).alpha(if (enabled) 1f else 0.4f)
+        Modifier.fillMaxWidth().heightIn(min = comfortTarget).testTag(tag).alpha(if (enabled) 1f else 0.4f)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         color = RewindTheme.current.tokens.surfaceText, fontSize = 16.sp,

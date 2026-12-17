@@ -1,5 +1,6 @@
 package net.cybercoretech.rewind.settings
 
+import net.cybercoretech.rewind.theme.ui.comfortTarget
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -113,7 +114,7 @@ fun FolderIconSheet(
             )
             Text(
                 stringResource(R.string.overlay_close),
-                Modifier.testTag("folder-icon-close").heightIn(min = 48.dp)
+                Modifier.testTag("folder-icon-close").heightIn(min = comfortTarget)
                     .clickable(role = Role.Button, onClick = onClose).padding(horizontal = 8.dp, vertical = 12.dp),
                 color = text, fontSize = 16.sp,
             )
@@ -129,7 +130,7 @@ fun FolderIconSheet(
                 if (current != null) {
                     Text(
                         stringResource(R.string.change_icon_reset),
-                        Modifier.testTag("fi-reset").heightIn(min = 48.dp)
+                        Modifier.testTag("fi-reset").heightIn(min = comfortTarget)
                             .clickable(role = Role.Button, onClick = onReset).padding(vertical = 12.dp),
                         color = tokens.accent, fontSize = 16.sp,
                     )
@@ -149,7 +150,7 @@ fun FolderIconSheet(
         }
         val searchLabel = stringResource(R.string.change_icon_search)
         Box(
-            Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 48.dp)
+            Modifier.fillMaxWidth().padding(16.dp).heightIn(min = comfortTarget)
                 .border(1.dp, text.copy(alpha = 0.3f), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
