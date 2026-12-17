@@ -304,6 +304,9 @@ private fun HomeContent(
     var iconsOpen by remember { mutableStateOf(false) }
     var badgesOpen by remember { mutableStateOf(false) }
     var foldersOpen by remember { mutableStateOf(false) }
+    // The setting search opened Folders or Badges at, if any.
+    var foldersHighlight by remember { mutableStateOf<String?>(null) }
+    var badgesHighlight by remember { mutableStateOf<String?>(null) }
     var hiddenAppsOpen by remember { mutableStateOf(false) }
     var hiddenAppsLaunchOpen by remember { mutableStateOf(false) }
     var backupOpen by remember { mutableStateOf(false) }
@@ -860,8 +863,8 @@ private fun HomeContent(
                 access = SettingsAccess(
                     openTheme = { themeOpen = true },
                     openIcons = { iconsOpen = true },
-                    openFolders = { foldersOpen = true },
-                    openBadges = { badgesOpen = true },
+                    openFolders = { foldersHighlight = it; foldersOpen = true },
+                    openBadges = { badgesHighlight = it; badgesOpen = true },
                     openBackup = { backupOpen = true },
                     openAbout = { aboutOpen = true },
                     openHiddenApps = { hiddenAppsOpen = true },
@@ -962,6 +965,7 @@ private fun HomeContent(
             icons = icons,
             isListenerEnabled = access?.isListenerEnabled,
             onOpenListenerSettings = access?.openListenerSettings,
+            highlight = badgesHighlight,
         )
 
         changeIconFor?.let { key ->
@@ -1034,6 +1038,7 @@ private fun HomeContent(
             onClose = { foldersOpen = false },
             apps = ui.visible,
             icons = icons,
+            highlight = foldersHighlight,
         )
 
         if (backupOpen) {

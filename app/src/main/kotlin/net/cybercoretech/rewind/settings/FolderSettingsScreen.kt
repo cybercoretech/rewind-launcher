@@ -81,6 +81,8 @@ fun FolderSettingsScreen(
     icons: IconLoader,
     modifier: Modifier = Modifier,
     blurSupported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+    /** The setting search opened this screen at (`folder-shape` …), or null. */
+    highlight: String? = null,
 ) {
     BackHandler(onBack = onClose)
     val text = RewindTheme.current.tokens.surfaceText
@@ -111,10 +113,10 @@ fun FolderSettingsScreen(
             }
         }
 
-        Group(R.string.folders_shape) {
+        Group(R.string.folders_shape, "folder-shape", highlight) {
             SHAPES.forEach { (v, label) -> Choice(label, "folders-shape-${v.name.lowercase()}", look.shape == v) { onApply { it.copy(shape = v) } } }
         }
-        Group(R.string.folders_color) {
+        Group(R.string.folders_color, "folder-colour", highlight) {
             Choice(R.string.folders_color_theme, "folders-color-theme", look.color == FolderColor.THEME) { onApply { it.copy(color = FolderColor.THEME) } }
             Choice(R.string.folders_color_custom, "folders-color-custom", look.color == FolderColor.CUSTOM) { onApply { it.copy(color = FolderColor.CUSTOM) } }
             if (look.color == FolderColor.CUSTOM) {
@@ -125,21 +127,21 @@ fun FolderSettingsScreen(
                 MoreSwatch(look.customColor.takeIf { other }, other, "folders-swatch-more") { choosing = true }
             }
         }
-        Group(R.string.folders_opacity) {
+        Group(R.string.folders_opacity, "folder-opacity", highlight) {
             FOLDER_OPACITIES.forEach { v -> Choice(OPACITY_LABELS.getValue(v), "folders-opacity-$v", look.opacity == v) { onApply { it.copy(opacity = v) } } }
         }
-        Group(R.string.folders_outline) {
+        Group(R.string.folders_outline, "folder-outline", highlight) {
             listOf(FolderOutline.NONE to R.string.folders_none, FolderOutline.THIN to R.string.folders_outline_thin, FolderOutline.THICK to R.string.folders_outline_thick)
                 .forEach { (v, label) -> Choice(label, "folders-outline-${v.name.lowercase()}", look.outline == v) { onApply { it.copy(outline = v) } } }
         }
-        Group(R.string.folders_effect) {
+        Group(R.string.folders_effect, "folder-effect", highlight) {
             listOf(
                 FolderEffect.NONE to R.string.folders_none, FolderEffect.GLOW to R.string.folders_effect_glow,
                 FolderEffect.SCANLINES to R.string.folders_effect_scanlines, FolderEffect.SHADOW to R.string.folders_effect_shadow,
                 FolderEffect.BEVEL to R.string.folders_effect_bevel,
             ).forEach { (v, label) -> Choice(label, "folders-effect-${v.name.lowercase()}", look.effect == v) { onApply { it.copy(effect = v) } } }
         }
-        Group(R.string.folders_preview) {
+        Group(R.string.folders_preview, "folder-preview", highlight) {
             listOf(
                 FolderPreview.GRID_2 to (R.string.folders_preview_grid2 to "grid2"), FolderPreview.GRID_3 to (R.string.folders_preview_grid3 to "grid3"),
                 FolderPreview.STACK to (R.string.folders_preview_stack to "stack"), FolderPreview.FIRST to (R.string.folders_preview_first to "first"),
@@ -147,23 +149,33 @@ fun FolderSettingsScreen(
                 FolderPreview.RING to (R.string.folders_preview_ring to "ring"), FolderPreview.CASCADE to (R.string.folders_preview_cascade to "cascade"),
             ).forEach { (v, p) -> Choice(p.first, "folders-preview-${p.second}", look.preview == v) { onApply { it.copy(preview = v) } } }
         }
-        Group(R.string.folders_open) {
+        Group(R.string.folders_open, "folder-open", highlight) {
             Choice(R.string.folders_open_popup, "folders-open-popup", look.open == FolderOpen.POPUP) { onApply { it.copy(open = FolderOpen.POPUP) } }
             Choice(R.string.folders_open_full, "folders-open-full", look.open == FolderOpen.FULL_SCREEN) { onApply { it.copy(open = FolderOpen.FULL_SCREEN) } }
         }
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 16.dp).testTag("folders-blur")
-                .toggleable(value = look.blur && blurSupported, enabled = blurSupported, role = Role.Switch) { on -> onApply { it.copy(blur = on) } }
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.folders_blur), color = text.copy(alpha = if (blurSupported) 1f else 0.5f), fontSize = 16.sp)
-                if (!blurSupported) Text(stringResource(R.string.settings_folders_blur_needs_12), color = text.copy(alpha = 0.75f), fontSize = 14.sp)
+        SettingBlock("folder-blur", highlight) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 16.dp).testTag("folders-blur")
+                    .toggleable(value = look.blur && blurSupported, enabled = blurSupported, role = Role.Switch) { on -> onApply { it.copy(blur = on) } }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.folders_blur), color = text.copy(alpha = if (blurSupported) 1f else 0.5f), fontSize = 16.sp)
+                    if (!blurSupported) Text(stringResource(R.string.settings_folders_blur_needs_12), color = text.copy(alpha = 0.75f), fontSize = 14.sp)
+                }
+                // The row is the control; the switch only shows its state.
+                Switch(checked = look.blur && blurSupported, onCheckedChange = null, enabled = blurSupported)
             }
-            // The row is the control; the switch only shows its state.
-            Switch(checked = look.blur && blurSupported, onCheckedChange = null, enabled = blurSupported)
         }
+        ResetSectionButton(
+            section = stringResource(R.string.settings_folders),
+            changes = listOf(
+                stringResource(R.string.folders_shape), stringResource(R.string.folders_color), stringResource(R.string.folders_opacity),
+                stringResource(R.string.folders_outline), stringResource(R.string.folders_effect), stringResource(R.string.folders_preview),
+                stringResource(R.string.folders_open), stringResource(R.string.folders_blur),
+            ),
+        ) { onApply { FolderLook() } }
     }
     if (choosing) {
         ColourChooserSheet(
@@ -180,9 +192,11 @@ fun FolderSettingsScreen(
 
 /** A titled set of radio choices, grouped so TalkBack reads "1 of n". */
 @Composable
-private fun Group(title: Int, content: @Composable () -> Unit) {
-    Section(title)
-    Column(Modifier.selectableGroup()) { content() }
+private fun Group(title: Int, id: String, highlight: String?, content: @Composable () -> Unit) {
+    SettingBlock(id, highlight) {
+        Section(title)
+        Column(Modifier.selectableGroup()) { content() }
+    }
 }
 
 /** The Settings row's value, e.g. "Rounded · Theme · 12%". */

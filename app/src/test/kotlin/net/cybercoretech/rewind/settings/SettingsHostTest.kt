@@ -1,5 +1,11 @@
 package net.cybercoretech.rewind.settings
 
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performTextInput
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextContains
@@ -181,4 +187,75 @@ class SettingsHostTest {
         assertEquals(listOf("badges", "backup", "about"), calls)
         assertTrue(rule.onAllNodesWithTag("settings-page-home").fetchSemanticsNodes().isEmpty())
     }
+
+    // ---- Search ----
+
+    private fun type(q: String) {
+        rule.onNodeWithTag("settings-search").performClick()
+        rule.onNodeWithTag("settings-search-field").performTextInput(q)
+        rule.waitForIdle()
+    }
+
+    @Test fun searchGridOpensHomeScreenAtDesktopGrid() {
+        show()
+        type("grid")
+        rule.onNodeWithTag("settings-hit-grid").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-page-home").assertExists()
+        rule.onNodeWithTag("setting-grid").assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Highlighted"))
+    }
+
+    @Test fun searchFindsARowFarDownAndScrollsToIt() {
+        show()
+        type("layout lock")
+        rule.onNodeWithTag("settings-hit-layout-lock").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("setting-layout-lock").assertIsDisplayed()
+    }
+
+    @Test fun searchIgnoresCaseAndAccents() {
+        show()
+        type("GRÏD")
+        rule.onNodeWithTag("settings-hit-grid").assertExists()
+    }
+
+    @Test fun searchNoMatchSaysSo() {
+        show()
+        type("zzz")
+        rule.onNodeWithTag("settings-search-empty").assertExists()
+    }
+
+    @Test fun emptySearchShowsNothing() {
+        show()
+        rule.onNodeWithTag("settings-search").performClick()
+        rule.onAllNodesWithTag("settings-search-empty").assertCountEquals(0)
+        rule.onAllNodes(hasTestTagPrefix("settings-hit-")).assertCountEquals(0)
+    }
+
+    @Test fun searchFolderShapeOpensFolders() {
+        val opened = mutableListOf<String?>()
+        show(access = SettingsAccess(openFolders = { opened += it }))
+        type("shape")
+        rule.onNodeWithTag("settings-hit-folder-shape").performClick()
+        assertEquals(listOf<String?>("folder-shape"), opened)
+    }
+
+    @Test fun searchHitShowsTheCurrentValue() {
+        show(base.copy(dockSize = 4))
+        type("dock")
+        rule.onNodeWithTag("settings-hit-dock").assertTextContains("4", substring = true)
+    }
+
+    @Test fun backClosesSearchBeforeSettings() {
+        show()
+        type("grid")
+        back()
+        rule.onAllNodesWithTag("settings-search-field").assertCountEquals(0)
+        rule.onNodeWithTag("settings-section-home").assertExists()
+        assertEquals(0, closed)
+    }
+
+    private fun hasTestTagPrefix(prefix: String) =
+        SemanticsMatcher("tag starts with $prefix") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true }
 }

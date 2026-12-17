@@ -1,6 +1,15 @@
 package net.cybercoretech.rewind.settings
 
+import android.annotation.SuppressLint
+import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +39,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -77,10 +87,39 @@ internal fun Kicker(text: Int) {
  * One searchable setting: its rows inside a block tagged `setting-<id>` (see [SETTINGS_INDEX]). [highlight] is the
  * id search opened this screen at, or null.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SettingBlock(id: String, highlight: String?, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().testTag("setting-$id"), content = content)
+    val on = id == highlight
+    val requester = remember { BringIntoViewRequester() }
+    val reduced = RewindTheme.current.reducedMotion
+    val accent = RewindTheme.current.tokens.accent
+    val flash = remember { Animatable(0f) }
+    val said = stringResource(R.string.settings_highlighted)
+    // Only once the row has been laid out is there anything to scroll to (a screen opened at it has no layout yet).
+    var placed by remember { mutableStateOf(false) }
+    // Search opened the screen at this setting: bring it into view, then flash it once (not with Reduce motion).
+    LaunchedEffect(on, placed) {
+        if (!on || !placed) return@LaunchedEffect
+        requester.bringIntoView()
+        if (!reduced) {
+            flash.snapTo(0.3f)
+            flash.animateTo(0f, tween(durationMillis = 1000))
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth().testTag("setting-$id").bringIntoViewRequester(requester)
+            .then(if (on && !placed) Modifier.onPlaced { placed = true } else Modifier)
+            .drawBehind { if (flash.value > 0f) drawRect(accent.copy(alpha = flash.value)) }
+            .then(if (on) Modifier.semantics { stateDescription = said } else Modifier),
+        content = content,
+    )
 }
+
+/** `rw_glyph_<name>` by name, as the icon loader does (glyphs are kept from shrinking by `rewind_keep.xml`); 0 if absent. */
+@SuppressLint("DiscouragedApi")
+internal fun glyphResource(context: Context, name: String): Int =
+    context.resources.getIdentifier("rw_glyph_$name", "drawable", context.packageName)
 
 @Composable
 internal fun Choice(label: Int, tag: String, selected: Boolean, onSelect: () -> Unit) {

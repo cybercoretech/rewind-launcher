@@ -1,5 +1,7 @@
 package net.cybercoretech.rewind.settings
 
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -120,5 +122,23 @@ class FolderSettingsScreenTest {
     @Test fun previewFollowsTheLook() {
         show(FolderLook(preview = FolderPreview.FIRST))
         rule.onAllNodesWithTag("folder-preview-icon", useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test fun folderHighlightScrollsToTheRow() {
+        look = FolderLook()
+        rule.setContent {
+            FolderSettingsScreen(look = look, onApply = {}, onClose = {}, apps = apps, icons = IconLoader.None, highlight = "folder-blur")
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("setting-folder-blur").assertIsDisplayed()
+            .assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, "Highlighted"))
+    }
+
+    @Test fun resetAsksThenRestoresTheDefaults() {
+        show(FolderLook(opacity = 40))
+        click("settings-reset")
+        rule.onNodeWithTag("settings-reset-yes").performClick()
+        rule.waitForIdle()
+        assertEquals(FolderLook(), look)
     }
 }

@@ -426,4 +426,8 @@
     <string name="settings_reset_grid_kept">Desktop grid stays %1$d×%2$d so nothing moves.</string>
     <string name="settings_reset_cancel">Cancel</string>
     <string name="settings_reset_confirm">Reset</string>
+    <string name="settings_highlighted">Highlighted</string>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_search_empty">No settings match</string>
+    <string name="settings_hit_where">%1$s · %2$s</string>
 </resources>

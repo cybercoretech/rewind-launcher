@@ -1,5 +1,17 @@
 package net.cybercoretech.rewind.settings
 
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Box
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -98,8 +110,10 @@ fun SettingsHost(
     var stack by remember(initial) {
         mutableStateOf(if (initial == SettingsRoute.Home) listOf(initial) else listOf(SettingsRoute.Home, initial))
     }
+    // The search query while searching (from the list only); null otherwise.
+    var query by remember(initial) { mutableStateOf<String?>(null) }
     val pop = { if (stack.size > 1) stack = stack.dropLast(1) else onClose() }
-    BackHandler(onBack = pop)
+    BackHandler { if (query != null) query = null else pop() }
     val route = stack.last()
     val tokens = RewindTheme.current.tokens
     Column(
@@ -108,10 +122,28 @@ fun SettingsHost(
             .pointerInput(Unit) { detectTapGestures { } }
             .statusBarsPadding().navigationBarsPadding(),
     ) {
+        val searching = query
+        if (searching != null) {
+            SearchBar(searching, onChange = { query = it }, onBack = { query = null })
+            SearchResults(searching, config, access) { hit ->
+                query = null
+                when (hit.section) {
+                    SettingsSection.HOME, SettingsSection.DRAWER, SettingsSection.LOOK, SettingsSection.GESTURES ->
+                        stack = stack + SettingsRoute.Section(hit.section, highlight = hit.id)
+                    SettingsSection.FOLDERS -> access.openFolders(hit.id)
+                    SettingsSection.BADGES -> access.openBadges(hit.id)
+                    SettingsSection.BACKUP -> access.openBackup()
+                    SettingsSection.ABOUT -> access.openAbout()
+                    SettingsSection.DEFAULT_HOME -> if (access.isHomeRoleHeld()) access.openDefaultApps() else access.requestHomeRole()
+                }
+            }
+            return@Column
+        }
         Header(
             title = if (route is SettingsRoute.Section) stringResource(route.section.title) else stringResource(R.string.settings_title),
             onBack = if (route is SettingsRoute.Section) pop else null,
             onClose = onClose,
+            onSearch = if (route == SettingsRoute.Home) ({ query = "" }) else null,
         )
         // Each screen keeps its own scroll from the top.
         key(stack.size, route) {
@@ -137,7 +169,7 @@ fun SettingsHost(
 }
 
 @Composable
-private fun Header(title: String, onBack: (() -> Unit)?, onClose: () -> Unit) {
+private fun Header(title: String, onBack: (() -> Unit)?, onClose: () -> Unit, onSearch: (() -> Unit)?) {
     val theme = RewindTheme.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
@@ -155,6 +187,20 @@ private fun Header(title: String, onBack: (() -> Unit)?, onClose: () -> Unit) {
             Modifier.weight(1f).padding(start = if (onBack == null) 8.dp else 0.dp).semantics { heading() },
             color = surfaceText, fontFamily = theme.display, fontWeight = FontWeight.SemiBold, fontSize = 24.sp,
         )
+        if (onSearch != null) {
+            val context = LocalContext.current
+            val glyph = remember { glyphResource(context, "search") }
+            val label = stringResource(R.string.settings_search)
+            Box(
+                Modifier.testTag("settings-search").heightIn(min = 48.dp).widthIn(min = 48.dp)
+                    .semantics { contentDescription = label }
+                    .clickable(role = Role.Button, onClick = onSearch),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (glyph != 0) Icon(painterResource(glyph), contentDescription = null, tint = theme.tokens.accent, modifier = Modifier.size(24.dp))
+                else Text("⌕", color = theme.tokens.accent, fontSize = 22.sp)
+            }
+        }
         val close = stringResource(R.string.settings_close)
         Text(
             stringResource(R.string.overlay_close),
@@ -268,4 +314,105 @@ private fun summary(section: SettingsSection, config: RewindConfig, access: Sett
     SettingsSection.BACKUP -> stringResource(R.string.settings_backup_summary)
     SettingsSection.DEFAULT_HOME -> stringResource(if (homeHeld) R.string.settings_default_home_set else R.string.settings_default_home_unset)
     SettingsSection.ABOUT -> stringResource(R.string.settings_about_summary, access.version)
+}
+
+/** The search field, with a chevron that leaves search. */
+@Composable
+private fun SearchBar(query: String, onChange: (String) -> Unit, onBack: () -> Unit) {
+    val theme = RewindTheme.current
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        val back = stringResource(R.string.settings_back)
+        Text(
+            "‹",
+            Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).semantics { contentDescription = back }
+                .clickable(role = Role.Button, onClick = onBack).padding(vertical = 4.dp),
+            color = theme.tokens.accent, fontSize = 30.sp, textAlign = TextAlign.Center,
+        )
+        val hint = stringResource(R.string.settings_search)
+        BasicTextField(
+            value = query,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = TextStyle(color = surfaceText, fontSize = 18.sp, fontFamily = theme.body),
+            cursorBrush = SolidColor(theme.tokens.accent),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("settings-search-field").focusRequester(focus)
+                .semantics { contentDescription = hint }
+                .border(1.dp, theme.tokens.accent.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            decorationBox = { inner ->
+                if (query.isEmpty()) Text(hint, color = surfaceText.copy(alpha = 0.5f), fontSize = 18.sp)
+                inner()
+            },
+        )
+    }
+}
+
+/** Every setting that matches [query]: its section's glyph, its name, where it lives and its current value. */
+@Composable
+private fun ColumnScope.SearchResults(query: String, config: RewindConfig, access: SettingsAccess, onOpen: (SettingEntry) -> Unit) {
+    val context = LocalContext.current
+    val hits = remember(query) { searchSettings(query) { context.getString(it) } }
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+        if (query.isNotBlank() && hits.isEmpty()) Text(
+            stringResource(R.string.settings_search_empty),
+            Modifier.padding(16.dp).testTag("settings-search-empty"), color = surfaceText.copy(alpha = 0.75f), fontSize = 16.sp,
+        )
+        for (hit in hits) {
+            val label = stringResource(hit.label)
+            val where = stringResource(hit.section.title)
+            val value = settingValue(hit.id, config, access)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("settings-hit-${hit.id}")
+                    .clickable(role = Role.Button) { onOpen(hit) }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                GlyphTile(where, hit.section.glyph, 36.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(label, color = surfaceText, fontSize = 16.sp)
+                    Text(
+                        if (value.isEmpty()) where else stringResource(R.string.settings_hit_where, where, value),
+                        color = surfaceText.copy(alpha = 0.7f), fontSize = 13.sp,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A setting's current value as search shows it; empty for settings that open a screen of their own. */
+@Composable
+private fun settingValue(id: String, config: RewindConfig, access: SettingsAccess): String {
+    @Composable fun onOff(on: Boolean) = stringResource(if (on) R.string.settings_state_on else R.string.settings_state_off)
+    return when (id) {
+        "grid" -> "${config.gridColumns}×${config.gridRows}"
+        "dock" -> config.dockSize.toString()
+        "icon-size" -> config.iconScale.name
+        "label-size" -> config.labelScale.name
+        "grid-labels" -> onOff(config.showGridLabels)
+        "favourites-limit" -> config.favouritesLimit.toString()
+        "favourites-icons" -> onOff(config.listIcons)
+        "infinite-scroll" -> onOff(config.infiniteScroll)
+        "layout-lock" -> onOff(config.layoutLocked)
+        "drawer-style" -> stringResource(
+            when (config.drawerStyle) {
+                net.cybercoretech.rewind.model.DrawerStyle.LIST -> R.string.settings_style_list
+                net.cybercoretech.rewind.model.DrawerStyle.GRID -> R.string.settings_style_grid
+                net.cybercoretech.rewind.model.DrawerStyle.MODULES -> R.string.settings_style_modules
+            },
+        )
+        "drawer-columns" -> config.drawerColumns.toString()
+        "scroller-side" -> stringResource(if (config.scrollerSide == net.cybercoretech.rewind.model.Side.LEFT) R.string.settings_side_left else R.string.settings_side_right)
+        "hidden-apps" -> config.hiddenApps.size.toString()
+        "theme" -> RewindTheme.current.pack.name
+        "icons" -> iconsLabel(config.iconChoice, access.installedIconPacks)
+        "reduce-motion" -> onOff(config.reducedMotion)
+        "plain-font" -> onOff(config.plainFont)
+        "swipe-up" -> stringResource(gestureLabel(config.swipeUp))
+        "swipe-down" -> stringResource(gestureLabel(config.swipeDown))
+        else -> ""
+    }
 }
