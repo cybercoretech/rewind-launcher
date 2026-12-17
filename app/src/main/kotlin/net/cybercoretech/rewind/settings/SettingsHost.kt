@@ -129,7 +129,7 @@ fun SettingsHost(
             SearchResults(searching, config, access) { hit ->
                 query = null
                 when (hit.section) {
-                    SettingsSection.HOME, SettingsSection.DRAWER, SettingsSection.LOOK, SettingsSection.GESTURES ->
+                    SettingsSection.HOME, SettingsSection.DRAWER, SettingsSection.LOOK, SettingsSection.GESTURES, SettingsSection.COMFORT ->
                         stack = stack + SettingsRoute.Section(hit.section, highlight = hit.id)
                     SettingsSection.FOLDERS -> access.openFolders(hit.id)
                     SettingsSection.BADGES -> access.openBadges(hit.id)
@@ -160,6 +160,7 @@ fun SettingsHost(
                         SettingsSection.DRAWER -> DrawerSection(config, onApply, route.highlight, access.openHiddenApps)
                         SettingsSection.LOOK -> LookSection(config, onApply, route.highlight, access)
                         SettingsSection.GESTURES -> GesturesSection(config, onApply, route.highlight)
+                        SettingsSection.COMFORT -> ComfortSection(config, onApply, route.highlight)
                         // The rest open their own screens over Settings and never become a route.
                         else -> Unit
                     }
@@ -219,7 +220,7 @@ private fun SettingsList(config: RewindConfig, access: SettingsAccess, open: (Se
     val homeHeld by rememberOnResume(access.isHomeRoleHeld)
     if (!homeHeld) HomeBanner(access.requestHomeRole)
     Kicker(R.string.settings_kicker_setup)
-    for (s in listOf(SettingsSection.HOME, SettingsSection.DRAWER, SettingsSection.FOLDERS, SettingsSection.LOOK, SettingsSection.GESTURES, SettingsSection.BADGES)) {
+    for (s in listOf(SettingsSection.HOME, SettingsSection.DRAWER, SettingsSection.FOLDERS, SettingsSection.LOOK, SettingsSection.GESTURES, SettingsSection.COMFORT, SettingsSection.BADGES)) {
         SectionRow(s, summary(s, config, access, homeHeld)) {
             when (s) {
                 SettingsSection.FOLDERS -> access.openFolders(null)
@@ -304,6 +305,7 @@ private fun summary(section: SettingsSection, config: RewindConfig, access: Sett
         stringResource(gestureLabel(config.swipeUp)).lowercase(),
         stringResource(gestureLabel(config.swipeDown)).lowercase(),
     )
+    SettingsSection.COMFORT -> comfortSummary(config)
     SettingsSection.BADGES -> {
         val badges = badgesSummary(config.badges)
         val listener = access.isListenerEnabled
@@ -414,6 +416,9 @@ private fun settingValue(id: String, config: RewindConfig, access: SettingsAcces
         "plain-font" -> onOff(config.plainFont)
         "swipe-up" -> stringResource(gestureLabel(config.swipeUp))
         "swipe-down" -> stringResource(gestureLabel(config.swipeDown))
+        "hold-time" -> stringResource(holdWord(config.comfort.holdTime))
+        "wobble" -> stringResource(wobbleWord(config.comfort.wobble))
+        "large-touch" -> onOff(config.comfort.largeTouch)
         else -> ""
     }
 }

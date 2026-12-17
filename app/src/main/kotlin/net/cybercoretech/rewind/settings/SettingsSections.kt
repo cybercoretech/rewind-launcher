@@ -206,7 +206,7 @@ internal fun DrawerSection(config: RewindConfig, onApply: Apply, highlight: Stri
     ) { onApply { it.resetDrawerSection() } }
 }
 
-/** Look & feel: theme, icons, wallpaper, reduce motion and plain font. */
+/** Look & feel: theme, icons and wallpaper (reduce motion and plain font are in Comfort). */
 @Composable
 internal fun LookSection(config: RewindConfig, onApply: Apply, highlight: String?, access: SettingsAccess) {
     SettingBlock("theme", highlight) {
@@ -218,19 +218,11 @@ internal fun LookSection(config: RewindConfig, onApply: Apply, highlight: String
     SettingBlock("wallpaper", highlight) {
         ValueRow(stringResource(R.string.sheet_wallpaper), "settings-wallpaper", "", access.openWallpaper)
     }
-    SettingBlock("reduce-motion", highlight) {
-        SwitchRow(R.string.settings_reduce_motion, "settings-reduce-motion", config.reducedMotion) { on -> onApply { it.copy(reducedMotion = on) } }
-    }
-    SettingBlock("plain-font", highlight) {
-        SwitchRow(R.string.settings_plain_font, "settings-plain-font", config.plainFont) { on -> onApply { it.copy(plainFont = on) } }
-    }
     ResetSectionButton(
         section = stringResource(R.string.settings_section_look),
         changes = listOf(
             stringResource(R.string.settings_theme),
             stringResource(R.string.settings_icons),
-            stringResource(R.string.settings_reduce_motion),
-            stringResource(R.string.settings_plain_font),
         ),
     ) { onApply { it.resetLookSection() } }
 }
