@@ -448,4 +448,10 @@
     <string name="comfort_wobble_big">Big</string>
     <string name="comfort_large_touch">Larger touch areas</string>
     <string name="comfort_large_touch_hint">Settings, menus and sheets get bigger buttons. Home pages stay as they are.</string>
+    <string name="comfort_try_it">Try it</string>
+    <string name="comfort_try_hint">Hold the pad, then let go or move your finger.</string>
+    <string name="comfort_try_pad">Try it: hold here</string>
+    <string name="comfort_try_hold">Hold</string>
+    <string name="comfort_try_drag">Drag</string>
+    <string name="comfort_try_short">Too short — keep holding</string>
 </resources>

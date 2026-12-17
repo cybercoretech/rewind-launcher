@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import net.cybercoretech.rewind.model.ComfortSettings
 import net.cybercoretech.rewind.model.HoldTime
 import net.cybercoretech.rewind.model.Wobble
@@ -110,5 +111,54 @@ class ComfortSectionTest {
         assertFalse(config.reducedMotion)
         assertFalse(config.plainFont)
         assertEquals("vhs", config.packId)
+    }
+
+    // ---- Try it pad ----
+
+    private fun showPad(comfort: ComfortSettings = ComfortSettings()) {
+        config = base.copy(comfort = comfort)
+        rule.setContent {
+            net.cybercoretech.rewind.theme.ui.ComfortProvider(config.comfort) {
+                SettingsHost(config = config, onApply = { op -> config = op(config) }, onClose = {}, access = SettingsAccess(), initial = SettingsRoute.Section(SettingsSection.COMFORT))
+            }
+        }
+        rule.onNodeWithTag("comfort-try-pad").performScrollTo()
+        rule.waitForIdle()
+    }
+
+    private fun result() = rule.onNodeWithTag("comfort-try-result", useUnmergedTree = true)
+
+    @Test fun holdingStillSaysHold() {
+        showPad()
+        rule.onNodeWithTag("comfort-try-pad").performTouchInput { down(center); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100); up() }
+        rule.waitForIdle()
+        result().assertTextEquals("Hold")
+    }
+
+    @Test fun movingAfterTheHoldSaysDrag() {
+        showPad()
+        rule.onNodeWithTag("comfort-try-pad").performTouchInput {
+            down(center); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            moveBy(androidx.compose.ui.geometry.Offset(viewConfiguration.touchSlop * 2, 0f)); up()
+        }
+        rule.waitForIdle()
+        result().assertTextEquals("Drag")
+    }
+
+    @Test fun liftingEarlySaysTooShort() {
+        showPad()
+        rule.onNodeWithTag("comfort-try-pad").performTouchInput { down(center); advanceEventTime(100); up() }
+        rule.waitForIdle()
+        result().assertTextEquals("Too short — keep holding")
+    }
+
+    @Test fun longHoldTimeIsHonoured() {
+        showPad(ComfortSettings(holdTime = HoldTime.LONG))
+        rule.onNodeWithTag("comfort-try-pad").performTouchInput { down(center); advanceEventTime(600); up() }
+        rule.waitForIdle()
+        result().assertTextEquals("Too short — keep holding")
+        rule.onNodeWithTag("comfort-try-pad").performTouchInput { down(center); advanceEventTime(900); up() }
+        rule.waitForIdle()
+        result().assertTextEquals("Hold")
     }
 }

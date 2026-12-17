@@ -1,5 +1,35 @@
 package net.cybercoretech.rewind.settings
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import net.cybercoretech.rewind.pages.grid.edit.holdOrDrag
+import net.cybercoretech.rewind.theme.ui.RewindTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,6 +98,11 @@ internal fun ComfortSection(config: RewindConfig, onApply: ((RewindConfig) -> Re
             }
         }
     }
+    SettingBlock("try-it", highlight) {
+        Section(R.string.comfort_try_it)
+        Text(stringResource(R.string.comfort_try_hint), Modifier.padding(horizontal = 16.dp), color = surfaceText.copy(alpha = 0.75f), fontSize = 14.sp)
+        TryItPad(Modifier.padding(16.dp))
+    }
     SettingBlock("large-touch", highlight) {
         HintSwitch(R.string.comfort_large_touch, R.string.comfort_large_touch_hint, "comfort-large-touch", comfort.largeTouch) { on ->
             onApply { it.copy(comfort = it.comfort.copy(largeTouch = on)) }
@@ -89,6 +124,65 @@ internal fun ComfortSection(config: RewindConfig, onApply: ((RewindConfig) -> Re
             stringResource(R.string.settings_plain_font),
         ),
     ) { onApply { it.resetComfortSection() } }
+}
+
+private enum class TryResult(val text: Int) { HOLD(R.string.comfort_try_hold), DRAG(R.string.comfort_try_drag), SHORT(R.string.comfort_try_short) }
+
+/**
+ * Hold it and a ring fills over the hold time; afterwards it says Hold, Drag, or Too short. The hold and the drag come
+ * from the launcher's own hold-or-drag gesture, so the pad feels exactly like holding an app.
+ */
+@Composable
+internal fun TryItPad(modifier: Modifier = Modifier) {
+    val tokens = RewindTheme.current.tokens
+    val reduced = RewindTheme.current.reducedMotion
+    val timeout = LocalViewConfiguration.current.longPressTimeoutMillis
+    val ring = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    var result by remember { mutableStateOf<TryResult?>(null) }
+    val label = stringResource(R.string.comfort_try_pad)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        Box(
+            Modifier.size(120.dp).testTag("comfort-try-pad")
+                .semantics { contentDescription = label; role = Role.Button }
+                .background(tokens.surface, RoundedCornerShape(16.dp))
+                .border(1.dp, tokens.accent.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                // Watches the finger without taking it: starts the ring on the way down, and on the way up says
+                // Too short if the hold-or-drag gesture below didn't answer.
+                .pointerInput(timeout, reduced) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        result = null
+                        val fill = scope.launch {
+                            ring.snapTo(0f)
+                            if (reduced) { delay(timeout); ring.snapTo(1f) } else ring.animateTo(1f, tween(timeout.toInt(), easing = LinearEasing))
+                        }
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                        } while (event.changes.any { it.pressed })
+                        fill.cancel()
+                        scope.launch {
+                            ring.snapTo(0f)
+                            if (result == null) result = TryResult.SHORT
+                        }
+                    }
+                }
+                .holdOrDrag(onHold = { result = TryResult.HOLD }, onDragStart = {}, onDrag = {}, onDrop = { result = TryResult.DRAG })
+                .drawBehind {
+                    val stroke = 6.dp.toPx()
+                    drawArc(
+                        tokens.accent, startAngle = -90f, sweepAngle = 360f * ring.value, useCenter = false,
+                        topLeft = Offset(stroke * 2, stroke * 2), size = Size(size.width - stroke * 4, size.height - stroke * 4),
+                        style = Stroke(stroke),
+                    )
+                },
+        )
+        Text(
+            result?.let { stringResource(it.text) } ?: "",
+            Modifier.weight(1f).testTag("comfort-try-result").semantics { liveRegion = LiveRegionMode.Polite },
+            color = tokens.accent, fontSize = 20.sp,
+        )
+    }
 }
 
 /** A radio row whose label is already text (Choice takes a string resource). */

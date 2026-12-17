@@ -60,6 +60,7 @@ val SETTINGS_INDEX: List<SettingEntry> = listOf(
     SettingEntry("swipe-down", R.string.advanced_swipe_down, null, SettingsSection.GESTURES),
     comfort("hold-time", R.string.comfort_hold_time),
     comfort("wobble", R.string.comfort_wobble, R.string.comfort_wobble_hint),
+    comfort("try-it", R.string.comfort_try_it, R.string.comfort_try_hint),
     comfort("large-touch", R.string.comfort_large_touch, R.string.comfort_large_touch_hint),
     comfort("reduce-motion", R.string.settings_reduce_motion),
     comfort("plain-font", R.string.settings_plain_font),
