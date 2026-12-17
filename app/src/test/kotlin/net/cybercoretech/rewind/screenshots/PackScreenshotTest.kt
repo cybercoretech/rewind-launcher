@@ -38,7 +38,10 @@ import net.cybercoretech.rewind.ThemedIconLoader
 import net.cybercoretech.rewind.catalog.AppEntry
 import net.cybercoretech.rewind.catalog.ProfileKind
 import net.cybercoretech.rewind.home.PageEditSheet
-import net.cybercoretech.rewind.settings.AdvancedOptionsSheet
+import net.cybercoretech.rewind.settings.SettingsAccess
+import net.cybercoretech.rewind.settings.SettingsHost
+import net.cybercoretech.rewind.settings.SettingsRoute
+import net.cybercoretech.rewind.settings.SettingsSection
 import net.cybercoretech.rewind.model.ModulesContent
 import net.cybercoretech.rewind.model.AppItem
 import net.cybercoretech.rewind.model.AppKey
@@ -275,15 +278,16 @@ class PackScreenshotTest(private val packId: String) {
         shoot("grid-xl", icons, dockKeys + keys.take(8)) { HomePages("g", icons, it, iconScale = IconScale.XL) }
     }
 
-    @Test fun advancedOptions() {
+    @Test fun homeScreenSettings() {
         val pack = pack()
         val icons = fakeIcons(pack)
-        shoot("advanced-options", icons, emptySet()) {
-            AdvancedOptionsSheet(
+        shoot("settings-home", icons, emptySet()) {
+            SettingsHost(
                 config = config("l"),
                 onApply = {},
-                onHiddenApps = {},
                 onClose = {},
+                access = SettingsAccess(),
+                initial = SettingsRoute.Section(SettingsSection.HOME),
             )
         }
     }

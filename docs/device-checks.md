@@ -321,3 +321,18 @@ S25 (RFGL93GWEPV), checked 2026-12-12 by adb script on Fossify Home (already ins
 - [x] Found and fixed: the chooser's title sat under the status bar; the flip digits were small on tall cards (Fossify's 4 x 2 is 252 x 216 dp).
 - [ ] **Reconfigure**: Fossify has none (only Resize and Remove); left for a launcher that offers it, to avoid changing the owner's One UI Home layout. The same chooser flow is covered by tests.
 - [ ] Battery after unplugging, within 15 minutes: not waited for (covered by tests of the refresh).
+
+## Settings hub
+
+S25 (RFGL93GWEPV), checked 2026-12-16 by adb script, Rewind's config backed up first and restored byte for byte afterwards; Rewind home again afterwards:
+
+- [x] Page menu has no Advanced options; Settings opens the list, and every summary matched the phone's setup (Grid 5×6 · 7 dock apps · Lock off, List · 6 columns · Scroller right, Rewind ✓ …).
+- [x] Home screen, App drawer, Look & feel and Gestures each open, and Back returns to the list; Back on the list closes Settings.
+- [x] Search "grid" lists Desktop grid (Home screen · 5×6), Show grid labels and Drawer style; opening Desktop grid lands on the row.
+- [x] Search "blur" opens Folders at Blur behind open folder; "preview" opens Notification badges at Notification previews. Back from each returns to the list. (Both rows land at the bottom edge of the screen.)
+- [x] Home screen preview drew the real home apps and dock, and dropped to 6 dock slots when the dock went 7 → 6 (set back to 7).
+- [x] Reset Home screen lists the nine settings; Cancel left config.json byte-identical; Reset changed only dockSize, favouritesLimit and infiniteScroll — pages and dock apps untouched.
+- [x] Page menu → Theme opens the picker; Back leaves Look & feel open.
+- [x] Look & feel → Wallpaper opens the system chooser; Back returns to Look & feel.
+- [x] Hidden apps from App drawer returns to App drawer.
+- [ ] TalkBack announcing the highlighted row: not checked (needs TalkBack on).

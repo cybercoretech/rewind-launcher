@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.Lifecycle
 import net.cybercoretech.rewind.model.BADGE_COLORS
 import net.cybercoretech.rewind.model.BadgeContent
 import net.cybercoretech.rewind.model.BadgeLook
@@ -118,13 +119,61 @@ class BadgeSettingsScreenTest {
         var opened = 0
         val config = RewindConfig(pages = listOf(Page("l", ListContent(emptyList()))), homePageId = "l")
         var current by mutableStateOf(config)
-        rule.setContent { SettingsScreen(config = current, onApply = { current = it(current) }, onClose = {}, onOpenBadges = { opened++ }) }
-        rule.onNodeWithTag("settings-badges").performScrollTo()
-        rule.onNodeWithTag("settings-badges-value", useUnmergedTree = true).assertTextEquals("Grows with count · Theme pack")
-        rule.onNodeWithTag("settings-badges").performClick()
+        rule.setContent {
+            SettingsHost(config = current, onApply = { current = it(current) }, onClose = {}, access = SettingsAccess(openBadges = { opened++ }))
+        }
+        val value = rule.onNodeWithTag("settings-section-badges-summary", useUnmergedTree = true)
+        value.performScrollTo().assertTextEquals("Grows with count · Theme pack")
+        rule.onNodeWithTag("settings-section-badges").performClick()
         assertEquals(1, opened)
         current = config.copy(badges = BadgeSettings(enabled = false))
         rule.waitForIdle()
-        rule.onNodeWithTag("settings-badges-value", useUnmergedTree = true).assertTextEquals("Off")
+        value.assertTextEquals("Off")
+    }
+
+    // ---- Notification previews and reset (moved here from the old Settings page) ----
+
+    private var previewsOn = false
+    private var previewSettingsOpened = 0
+
+    private fun showWithPreviews(initial: BadgeSettings = BadgeSettings()) {
+        settings = initial
+        rule.setContent {
+            BadgeSettingsScreen(
+                settings = settings, onApply = { settings = it(settings) }, onClose = {}, icons = IconLoader.None,
+                isListenerEnabled = { previewsOn }, onOpenListenerSettings = { previewSettingsOpened++ },
+            )
+        }
+    }
+
+    @Test fun notificationPreviewsRowShowsOffThenOnAfterResume() {
+        showWithPreviews()
+        rule.onNodeWithTag("settings-previews-state", useUnmergedTree = true).performScrollTo().assertTextEquals("Off")
+        previewsOn = true
+        val scenario = rule.activityRule.scenario
+        scenario.moveToState(Lifecycle.State.STARTED)
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-previews-state", useUnmergedTree = true).assertTextEquals("On")
+    }
+
+    @Test fun notificationPreviewsRowOpensListenerSettings() {
+        showWithPreviews()
+        rule.onNodeWithTag("settings-previews").performScrollTo().performClick()
+        assertEquals(1, previewSettingsOpened)
+    }
+
+    @Test fun previewsRowShowsEvenWithBadgesOff() {
+        showWithPreviews(BadgeSettings(enabled = false))
+        rule.onNodeWithTag("settings-previews").performScrollTo()
+    }
+
+    @Test fun resetAsksThenRestoresTheDefaults() {
+        show(BadgeSettings(enabled = false))
+        click("settings-reset")
+        assertEquals(false, settings.enabled)
+        rule.onNodeWithTag("settings-reset-yes").performClick()
+        rule.waitForIdle()
+        assertEquals(BadgeSettings(), settings)
     }
 }

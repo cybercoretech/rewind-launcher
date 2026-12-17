@@ -57,7 +57,7 @@ Then open Rewind and pick it as your home app. Android 11 or newer.
 
 Every page picks its own layout; swipe sideways between them and up for the drawer.
 
-- **List:** a big clock and your favourites, each with its icon (Settings → Layout → Favourites icons turns them off), and a letter scroller.
+- **List:** a big clock and your favourites, each with its icon (Settings → Home screen → Favourites icons turns them off), and a letter scroller.
 - **Grid:** free placement of apps, folders and widgets on a grid you size yourself.
 - **Modules:** your modules on a page of their own, one swipe from the favourites; hold an app and drag to rearrange it, also into a sub-folder's section (see [Modules](#️-modules)).
 
@@ -65,7 +65,7 @@ Hold an empty spot on a Grid page for **This page**:
 
 - ➕ **Add app:** tick as many apps as you like, then press **Add (n)**. They fill the free spots in the order you ticked them; if the page runs out of room, the ones that fit go in and Rewind says how many didn't.
 - 📁 **Add folder:** name it (it starts as "Folder", up to 40 characters), tick at least 2 apps and press **Done**. Dragging one app onto another still makes a folder too.
-- Plus **Add widget**, **Change to List**, **Add page**, **Add Modules page**, **Remove page**, **Set as home**, moving the page, **Hide dock**, **Wallpaper**, **Theme**, **Advanced options** and **Settings**.
+- Plus **Add widget**, **Change to List**, **Add page**, **Add Modules page**, **Remove page**, **Set as home**, moving the page, **Hide dock**, **Wallpaper**, **Theme**, **Settings** and **About**.
 
 Hold an app for **Rename** (that tile only; **Reset name** puts the app's own name back), **Change icon**, **App info** or **Remove**. Hold a folder for **Rename**, **Change icon**, **Folder options** or **Remove folder**. TalkBack offers the same moves as actions and reads the name you gave.
 
@@ -122,7 +122,7 @@ In an open folder, hold an app and drag it to rearrange; hold and let go for **M
 
 ## 🗄️ Drawer
 
-Swipe up on any page (or down, to start typing a search). The drawer is the theme's panel colour at 85 %, so the wallpaper shows through a little; a theme whose colours would make names hard to read over a bright or dark wallpaper is drawn more solid instead. **Settings → Drawer style** picks one of three:
+Swipe up on any page (or down, to start typing a search). The drawer is the theme's panel colour at 85 %, so the wallpaper shows through a little; a theme whose colours would make names hard to read over a bright or dark wallpaper is drawn more solid instead. **Settings → App drawer → Drawer style** picks one of three:
 
 - **List:** every app A to Z, each row its icon then its name, with the wave scroller on the side you choose.
 - **Grid:** icons in 3 to 7 columns.
@@ -329,7 +329,7 @@ Tune a look of your own on the phone. In the theme picker, open a card's **⋮**
 
 ## 🧩 Icons
 
-**Settings → Icons** picks a source:
+**Settings → Look & feel → Icons** picks a source:
 
 - **Rewind:** 85 original glyphs, shared by kind of app (phone, browser, AI, terminal, bank…), tinted by the theme inside its frame. An app is matched by Rewind's list of 600+ apps, then the role it plays (default dialer, camera, browser…), then the category it declares. An app with no match shows its one-colour icon drawn like a glyph, or else a two-tone version of its icon in the theme's colours.
 - **System:** each app's own icon, with no frame, only a faint tile behind it.
@@ -355,7 +355,7 @@ Long-press any app (drawer, favourites, dock or a Grid page) → **Change icon**
 
 ## 🔴 Notification badges
 
-With notification access on, icons, folders and List rows show how many notifications are waiting. **Settings → Badges** sets:
+With notification access on, icons, folders and List rows show how many notifications are waiting. **Settings → Notification badges** sets:
 
 - **What it shows:** a dot, a number, or a dot that grows into a number.
 - **Look:** the theme's own style, **Heat up** (blue, purple, then a hot pink pulse at 50+), **My colour and shape**, or a retro style (LED digits, Terminal `[7]`, 8-bit).
@@ -365,22 +365,30 @@ TalkBack reads "Messages, 7 notifications". Counts come from the notifications a
 
 <p align="center"><img src="docs/screenshots/m3/badges-neon-grid.png" width="720" alt="Badge settings preview in Neon Grid"></p>
 
-## 📐 Layout and advanced options
+## ⚙️ Settings
 
-**Settings → Layout:**
+Long-press empty space → **Settings**. Each section shows a one-line summary of what it is set to; tap it to open it. A **🔍 search** button finds any setting by name (capitals and accents don't matter), shows its current value, and jumps straight to it with a short flash. While Rewind isn't your home app, a banner at the top sets it in one tap.
 
-- 🔲 **Desktop grid:** quick picks 4×4, 4×5, 5×5, 5×6, 6×6 and 6×7, or columns 3–8 and rows 3–10. Making it smaller never removes an app: what still fits stays put, the rest moves to the first free spot or onto a new page right after.
-- 🧮 **Drawer columns:** 3–7 for the Grid drawer. ⚓ **Dock apps:** 3–7; a smaller dock hides the extra apps without forgetting them.
+- 🏠 **Home screen**, with a live preview of your home page that follows every change:
+  - 🔲 **Desktop grid:** quick picks 4×4, 4×5, 5×5, 5×6, 6×6 and 6×7, or columns 3–8 and rows 3–10. Making it smaller never removes an app: what still fits stays put, the rest moves to the first free spot or onto a new page right after.
+  - ⚓ **Dock apps:** 3–7; a smaller dock hides the extra apps without forgetting them.
+  - 🔍 **Icon size** from Small to XL, **label size** from Small to Large, and **Show grid labels**.
+  - ⭐ **Favourites limit** and **Favourites icons** for List pages.
+  - ♾️ **Infinite scroll:** swiping past the last page wraps to the first.
+  - 🔒 **Layout lock:** stops moving, removing and editing while apps still launch.
+- 🗂️ **App drawer:** List, Grid or Modules, drawer columns (3–7), scroller side, and 🕶️ **Hidden apps**: hide apps from the drawer, search and pickers without removing them from pages or folders; they stay launchable from the optional **Hidden apps** row. Hiding is for tidiness, not access control.
+- 📁 **Folders** and 🔔 **Notification badges** (with Notification previews) are described above.
+- 🎨 **Look & feel:** Theme, Icons, Wallpaper (the system chooser), Reduce motion and Plain font.
+- 👆 **Gestures:** swipe up and swipe down open the drawer, focus search, open notifications, or do nothing.
+- 💾 **Backup & restore**, **Default home app** and **About**.
 
-**Settings → Advanced** (also in **This page**):
+Every section except Backup and About ends with **Reset this section to defaults**. It asks first and lists what will change; your pages, apps and modules stay put, and Home screen keeps a bigger grid if going back to 5×6 would move anything.
 
-- 🔒 **Lock the layout** while keeping apps launchable.
-- 🔍 **Icon sizes** from Small to XL and **label sizes** from Small to Large.
-- 🕶️ **Hide apps** from the drawer, search and pickers without removing them from pages or folders; they stay launchable from the optional **Hidden apps** row. Hiding is for tidiness, not access control.
-- 👆 **Swipe up / down:** open the drawer, focus search, open notifications, or do nothing.
-- ♾️ **Infinite scrolling:** swiping past the last page wraps to the first.
-
-<p align="center"><img src="docs/screenshots/settings/neon-grid-advanced-options.png" width="190" alt="The Advanced options screen"></p>
+<p align="center">
+  <img src="docs/screenshots/settings/neon-grid-settings.png" width="190" alt="The Settings list with section summaries">
+  <img src="docs/screenshots/settings/neon-grid-settings-home.png" width="190" alt="Home screen settings with the live preview">
+  <img src="docs/screenshots/settings/neon-grid-settings-search.png" width="190" alt="Searching settings for grid">
+</p>
 
 ## 💾 Backup & restore
 

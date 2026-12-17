@@ -24,6 +24,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +49,7 @@ import net.cybercoretech.rewind.model.BadgeSize
 import net.cybercoretech.rewind.model.BadgeType
 import net.cybercoretech.rewind.model.Corner
 import net.cybercoretech.rewind.model.RetroLook
+import net.cybercoretech.rewind.onboarding.rememberOnResume
 import net.cybercoretech.rewind.pages.AppImage
 import net.cybercoretech.rewind.pages.BadgeFrame
 import net.cybercoretech.rewind.pages.IconLoader
@@ -78,6 +80,9 @@ fun BadgeSettingsScreen(
     onClose: () -> Unit,
     icons: IconLoader,
     modifier: Modifier = Modifier,
+    isListenerEnabled: (() -> Boolean)? = null,
+    onOpenListenerSettings: (() -> Unit)? = null,
+    highlight: String? = null,
 ) {
     BackHandler(onBack = onClose)
     val text = RewindTheme.current.tokens.surfaceText
@@ -101,44 +106,87 @@ fun BadgeSettingsScreen(
             )
         }
         Preview(settings, icons)
-        SwitchRow(R.string.badges_show, "badges-enabled", settings.enabled) { on -> onApply { it.copy(enabled = on) } }
-        if (!settings.enabled) return@Column
+        SettingBlock("badges-show", highlight) {
+            SwitchRow(R.string.badges_show, "badges-enabled", settings.enabled) { on -> onApply { it.copy(enabled = on) } }
+        }
+        if (settings.enabled) BadgeOptions(settings, onApply, highlight)
+        if (isListenerEnabled != null && onOpenListenerSettings != null) SettingBlock("previews", highlight) {
+            PreviewsRow(isListenerEnabled, onOpenListenerSettings)
+        }
+        ResetSectionButton(
+            section = stringResource(R.string.settings_section_badges),
+            changes = listOf(
+                stringResource(R.string.badges_show), stringResource(R.string.badges_content), stringResource(R.string.badges_look),
+                stringResource(R.string.badges_type), stringResource(R.string.badges_size),
+            ),
+        ) { onApply { BadgeSettings() } }
+    }
+}
 
+/** Notification previews: whether Rewind may read notifications, and the system page where that is changed. */
+@Composable
+private fun PreviewsRow(isListenerEnabled: () -> Boolean, onOpen: () -> Unit) {
+    val text = RewindTheme.current.tokens.surfaceText
+    val on by rememberOnResume(isListenerEnabled)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("settings-previews")
+            .clickable(role = Role.Button, onClick = onOpen)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.settings_previews), Modifier.weight(1f), color = text, fontSize = 16.sp)
+        Text(
+            stringResource(if (on) R.string.settings_previews_on else R.string.settings_previews_off),
+            Modifier.testTag("settings-previews-state"), color = text.copy(alpha = 0.75f), fontSize = 16.sp,
+        )
+    }
+}
+
+/** Everything but the switch: shown only while badges are on. */
+@Composable
+private fun BadgeOptions(settings: BadgeSettings, onApply: ((BadgeSettings) -> BadgeSettings) -> Unit, highlight: String?) {
+    SettingBlock("badges-content", highlight) {
         Section(R.string.badges_content)
         listOf(BadgeContent.DOT to R.string.badges_content_dot, BadgeContent.NUMBER to R.string.badges_content_number, BadgeContent.GROWS to R.string.badges_content_grows)
             .forEach { (v, label) -> Choice(label, tag("content", v), settings.content == v) { onApply { it.copy(content = v) } } }
+    }
 
+    SettingBlock("badges-look", highlight) {
         Section(R.string.badges_look)
         listOf(BadgeLook.PACK to R.string.badges_look_pack, BadgeLook.HEAT to R.string.badges_look_heat, BadgeLook.CUSTOM to R.string.badges_look_custom, BadgeLook.RETRO to R.string.badges_look_retro)
             .forEach { (v, label) -> Choice(label, tag("look", v), settings.look == v) { onApply { it.copy(look = v) } } }
-        if (settings.look == BadgeLook.CUSTOM) {
-            Section(R.string.badges_colour)
-            BADGE_COLORS.forEachIndexed { i, hex ->
-                Swatch(COLOR_NAMES[i], hex, settings.customColor.equals(hex, ignoreCase = true)) { onApply { it.copy(customColor = hex) } }
-            }
-            Section(R.string.badges_shape)
-            listOf(BadgeShape.CIRCLE to R.string.badges_shape_circle, BadgeShape.SQUARE to R.string.badges_shape_square, BadgeShape.HEXAGON to R.string.badges_shape_hexagon, BadgeShape.DIAMOND to R.string.badges_shape_diamond)
-                .forEach { (v, label) -> Choice(label, tag("shape", v), settings.customShape == v) { onApply { it.copy(customShape = v) } } }
+    }
+    if (settings.look == BadgeLook.CUSTOM) {
+        Section(R.string.badges_colour)
+        BADGE_COLORS.forEachIndexed { i, hex ->
+            Swatch(COLOR_NAMES[i], hex, settings.customColor.equals(hex, ignoreCase = true)) { onApply { it.copy(customColor = hex) } }
         }
-        if (settings.look == BadgeLook.RETRO) {
-            Section(R.string.badges_retro)
-            listOf(RetroLook.LED to R.string.badges_retro_led, RetroLook.BRACKET to R.string.badges_retro_bracket, RetroLook.PIXEL to R.string.badges_retro_pixel)
-                .forEach { (v, label) -> Choice(label, tag("retro", v), settings.retro == v) { onApply { it.copy(retro = v) } } }
-        }
+        Section(R.string.badges_shape)
+        listOf(BadgeShape.CIRCLE to R.string.badges_shape_circle, BadgeShape.SQUARE to R.string.badges_shape_square, BadgeShape.HEXAGON to R.string.badges_shape_hexagon, BadgeShape.DIAMOND to R.string.badges_shape_diamond)
+            .forEach { (v, label) -> Choice(label, tag("shape", v), settings.customShape == v) { onApply { it.copy(customShape = v) } } }
+    }
+    if (settings.look == BadgeLook.RETRO) {
+        Section(R.string.badges_retro)
+        listOf(RetroLook.LED to R.string.badges_retro_led, RetroLook.BRACKET to R.string.badges_retro_bracket, RetroLook.PIXEL to R.string.badges_retro_pixel)
+            .forEach { (v, label) -> Choice(label, tag("retro", v), settings.retro == v) { onApply { it.copy(retro = v) } } }
+    }
 
+    SettingBlock("badges-type", highlight) {
         Section(R.string.badges_type)
         listOf(BadgeType.BUBBLE to R.string.badges_type_bubble, BadgeType.RING to R.string.badges_type_ring, BadgeType.RIBBON to R.string.badges_type_ribbon, BadgeType.UNDERBAR to R.string.badges_type_underbar)
             .forEach { (v, label) -> Choice(label, tag("type", v), settings.type == v) { onApply { it.copy(type = v) } } }
+    }
 
+    SettingBlock("badges-size", highlight) {
         Section(R.string.badges_size)
         listOf(BadgeSize.SMALL to R.string.badges_size_small, BadgeSize.MEDIUM to R.string.badges_size_medium, BadgeSize.LARGE to R.string.badges_size_large)
             .forEach { (v, label) -> Choice(label, tag("size", v), settings.size == v) { onApply { it.copy(size = v) } } }
+    }
 
-        if (settings.type == BadgeType.BUBBLE || settings.type == BadgeType.RIBBON) {
-            Section(R.string.badges_corner)
-            listOf(Corner.TOP_LEFT to R.string.badges_corner_top_left, Corner.TOP_RIGHT to R.string.badges_corner_top_right, Corner.BOTTOM_LEFT to R.string.badges_corner_bottom_left, Corner.BOTTOM_RIGHT to R.string.badges_corner_bottom_right)
-                .forEach { (v, label) -> Choice(label, tag("corner", v), settings.corner == v) { onApply { it.copy(corner = v) } } }
-        }
+    if (settings.type == BadgeType.BUBBLE || settings.type == BadgeType.RIBBON) {
+        Section(R.string.badges_corner)
+        listOf(Corner.TOP_LEFT to R.string.badges_corner_top_left, Corner.TOP_RIGHT to R.string.badges_corner_top_right, Corner.BOTTOM_LEFT to R.string.badges_corner_bottom_left, Corner.BOTTOM_RIGHT to R.string.badges_corner_bottom_right)
+            .forEach { (v, label) -> Choice(label, tag("corner", v), settings.corner == v) { onApply { it.copy(corner = v) } } }
     }
 }
 

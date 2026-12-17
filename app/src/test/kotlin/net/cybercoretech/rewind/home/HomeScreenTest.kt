@@ -350,9 +350,12 @@ class HomeScreenTest {
         rule.waitForIdle()
         rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
         rule.waitForIdle()
+        rule.onNodeWithTag("settings-section-drawer").performClick()
         rule.onNodeWithTag("settings-drawer-grid").performClick()
-        rule.onNodeWithTag("settings-side-left").performClick()
-        rule.onNodeWithTag("settings-labels").performClick()
+        rule.onNodeWithTag("settings-side-left").performScrollTo().performClick()
+        rule.onNodeWithTag("settings-back").performClick()
+        rule.onNodeWithTag("settings-section-home").performClick()
+        rule.onNodeWithTag("settings-labels").performScrollTo().performClick()
         rule.onNodeWithTag("settings-limit-plus").performScrollTo().performClick()
         assertEquals(DrawerStyle.GRID, ui.config.drawerStyle)
         assertEquals(net.cybercoretech.rewind.model.Side.LEFT, ui.config.scrollerSide)
@@ -734,6 +737,7 @@ class HomeScreenTest {
         rule.waitForIdle()
         rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
         rule.waitForIdle()
+        rule.onNodeWithTag("settings-section-look").performScrollTo().performClick()
         rule.onNodeWithTag("settings-icons").performScrollTo().performClick()
         rule.waitForIdle()
         // Dock (Maps, Mail), then the home grid's Phone.
@@ -795,7 +799,7 @@ class HomeScreenTest {
         rule.waitForIdle()
         rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("settings-backup").performScrollTo().performClick()
+        rule.onNodeWithTag("settings-section-backup").performScrollTo().performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("backup-screen").assertExists()
     }
@@ -808,29 +812,72 @@ class HomeScreenTest {
         rule.onAllNodesWithTag("settings-screen").assertCountEquals(0)
     }
 
-    // ---- Advanced options ----
+    // ---- Settings sections (Advanced options folded in) ----
 
-    @Test fun thisPageOpensAdvancedOptions() {
+    @Test fun pageMenuHasNoAdvancedOptions() {
         show(gridHome())
         longPressEmptyGrid()
         rule.waitForIdle()
-        rule.onNodeWithTag("sheet-advanced").performScrollTo().performClick()
-        rule.waitForIdle()
-        rule.onNodeWithTag("advanced-options").assertExists()
-        rule.onNodeWithTag("adv-lock").performClick()
-        rule.waitForIdle()
-        assertTrue(ui.config.layoutLocked)
+        rule.onAllNodesWithTag("sheet-advanced").assertCountEquals(0)
     }
 
-    @Test fun settingsOpensAdvancedOptions() {
+    @Test fun layoutLockLivesInHomeScreenSettings() {
         show(gridHome())
         longPressEmptyGrid()
         rule.waitForIdle()
         rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("settings-advanced").performScrollTo().performClick()
+        rule.onNodeWithTag("settings-section-home").performClick()
+        rule.onNodeWithTag("adv-lock").performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("advanced-options").assertExists()
+        assertTrue(ui.config.layoutLocked)
+    }
+
+    @Test fun pageMenuThemeOpensLookAndFeelUnderThePicker() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-theme").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("theme-picker").assertExists()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("theme-picker").assertCountEquals(0)
+        rule.onNodeWithTag("setting-theme").assertExists()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-section-look").assertExists()
+    }
+
+    @Test fun settingsBannerFallsBackToDefaultAppsWhenThePromptIsRefused() {
+        var opened = 0
+        // The prompt answers at once without granting, as Android does after repeated refusals.
+        access = PlatformAccess(
+            isHomeRoleHeld = { false }, isListenerEnabled = { true },
+            requestHomeRole = { it() }, openListenerSettings = {}, openDefaultApps = { opened++ },
+        )
+        show(gridHome().copy(onboarded = true))
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-home-banner").performClick()
+        rule.waitForIdle()
+        assertEquals(1, opened)
+    }
+
+    @Test fun hiddenAppsFromAppDrawerSettingsReturnsThere() {
+        show(gridHome())
+        longPressEmptyGrid()
+        rule.waitForIdle()
+        rule.onNodeWithTag("sheet-settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("settings-section-drawer").performClick()
+        rule.onNodeWithTag("adv-hidden").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("setting-hidden-apps").assertExists()
     }
 
     // ---- Layout lock ----

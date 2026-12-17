@@ -155,6 +155,7 @@ class HomeThemesTest {
         rule.onNodeWithTag("theme-editor").assertExists()
         rule.onNodeWithTag("theme-picker").assertDoesNotExist()
         rule.onNodeWithTag("page-grid").assertDoesNotExist()
+        rule.onNodeWithTag("settings-screen").assertDoesNotExist()
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
         rule.onNodeWithTag("theme-picker").assertExists()
