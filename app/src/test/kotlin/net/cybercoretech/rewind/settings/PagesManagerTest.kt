@@ -13,6 +13,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Offset
 import net.cybercoretech.rewind.model.GridContent
 import net.cybercoretech.rewind.model.ListContent
 import net.cybercoretech.rewind.model.ModulesContent
@@ -216,5 +220,59 @@ class PagesManagerTest {
         config = config.removePage("m")
         rule.waitForIdle()
         rule.onNodeWithTag("item-menu").assertDoesNotExist()
+    }
+
+    // ---- reorder ----
+
+    private fun dragRow(id: String, rows: Float) {
+        val h = rule.onNodeWithTag("pages-row-$id").fetchSemanticsNode().size.height.toFloat()
+        rule.onNodeWithTag("pages-row-$id").performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(10) { moveBy(Offset(0f, h * rows / 10)); advanceEventTime(16) }
+            up()
+        }
+        rule.waitForIdle()
+    }
+
+    @Test fun draggingARowDownMovesThatPage() {
+        show()
+        dragRow("l", 1.6f)
+        assertEquals(listOf("g1", "l", "m", "g2"), config.pages.map { it.id })
+        assertEquals("g1", config.homePageId)
+        rule.onNodeWithTag("item-menu").assertDoesNotExist()
+    }
+
+    @Test fun holdWithoutMovingOpensTheMenu() {
+        show()
+        rule.onNodeWithTag("pages-row-m").performTouchInput {
+            down(center); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100); up()
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("item-menu").assertExists()
+        assertEquals(base, config)
+    }
+
+    private fun customAction(id: String, label: String) =
+        rule.onNodeWithTag("pages-row-$id").fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions)?.firstOrNull { it.label == label }
+
+    @Test fun moveDownActionMovesThePage() {
+        show()
+        assertEquals(null, customAction("l", "Move up"))
+        assertEquals(null, customAction("g2", "Move down"))
+        rule.runOnUiThread { customAction("l", "Move down")!!.action() }
+        rule.waitForIdle()
+        assertEquals(listOf("g1", "l", "m", "g2"), config.pages.map { it.id })
+        rule.runOnUiThread { customAction("g2", "Move up")!!.action() }
+        rule.waitForIdle()
+        assertEquals(listOf("g1", "l", "g2", "m"), config.pages.map { it.id })
+    }
+
+    @Test fun lockedListDoesNotDrag() {
+        val locked = base.copy(layoutLocked = true)
+        show(locked)
+        dragRow("l", 1.6f)
+        assertEquals(locked, config)
+        assertEquals(null, customAction("l", "Move down"))
     }
 }

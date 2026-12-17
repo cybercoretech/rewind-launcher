@@ -468,4 +468,6 @@
     <string name="pages_home">Home</string>
     <string name="pages_dock">Dock</string>
     <string name="pages_locked_note">The layout is locked. Unlock it to change your pages.</string>
+    <string name="pages_move_up">Move up</string>
+    <string name="pages_move_down">Move down</string>
 </resources>

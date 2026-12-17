@@ -15,6 +15,18 @@ import net.cybercoretech.rewind.model.removePage
 import net.cybercoretech.rewind.model.setHome
 import net.cybercoretech.rewind.pages.grid.edit.ItemMenu
 import net.cybercoretech.rewind.pages.grid.edit.MenuAction
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import net.cybercoretech.rewind.model.movePage
+import net.cybercoretech.rewind.pages.reorder.ReorderAutoScroll
+import net.cybercoretech.rewind.pages.reorder.ReorderState
+import net.cybercoretech.rewind.pages.reorder.reorderable
+import net.cybercoretech.rewind.pages.reorder.rememberReorderState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,8 +99,15 @@ internal fun PagesManager(config: RewindConfig, onApply: ((RewindConfig) -> Rewi
     val menuPage = menuFor?.let { id -> config.pages.firstOrNull { it.id == id } }
     if (menuFor != null && (menuPage == null || locked)) menuFor = null
     if (locked) adding = false
+    val reorder = rememberReorderState()
+    val viewport = remember { floatArrayOf(0f, 0f) }
+    ReorderAutoScroll(reorder, scroll) { if (viewport[1] > viewport[0]) viewport[0]..viewport[1] else null }
     Box(modifier) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 16.dp)) {
+        Column(
+            Modifier.fillMaxSize()
+                .onPlaced { c -> val y = c.positionInWindow().y; viewport[0] = y; viewport[1] = y + c.size.height }
+                .verticalScroll(scroll).padding(bottom = 16.dp),
+        ) {
             if (locked) {
                 Text(
                     stringResource(R.string.pages_locked_note),
@@ -97,7 +116,9 @@ internal fun PagesManager(config: RewindConfig, onApply: ((RewindConfig) -> Rewi
                 )
                 ValueRow(stringResource(R.string.sheet_unlock), "pages-unlock", "") { onApply { it.copy(layoutLocked = false) } }
             }
-            config.pages.forEach { page -> PageRow(config, page, locked, onApply) { menuFor = page.id } }
+            config.pages.forEachIndexed { index, page ->
+                PageRow(config, page, index, locked, reorder, onApply) { menuFor = page.id }
+            }
             if (!locked) ValueRow(stringResource(R.string.sheet_add_page), "pages-add", "") { adding = true }
         }
         if (menuPage != null) {
@@ -143,16 +164,44 @@ internal fun PagesManager(config: RewindConfig, onApply: ((RewindConfig) -> Rewi
 }
 
 @Composable
-private fun PageRow(config: RewindConfig, page: Page, locked: Boolean, onApply: ((RewindConfig) -> RewindConfig) -> Unit, onMenu: () -> Unit) {
+private fun PageRow(
+    config: RewindConfig,
+    page: Page,
+    index: Int,
+    locked: Boolean,
+    reorder: ReorderState,
+    onApply: ((RewindConfig) -> RewindConfig) -> Unit,
+    onMenu: () -> Unit,
+) {
     val tokens = RewindTheme.current.tokens
     val context = LocalContext.current
     val glyph = remember(page.type) { glyphResource(context, page.type.glyph) }
     val name = pageName(config, page)
     val isHome = config.homePageId == page.id
     val homeWord = stringResource(R.string.pages_home)
+    val count = config.pages.size
+    var extentPx by remember { mutableFloatStateOf(0f) }
+    val moveUp = stringResource(R.string.pages_move_up)
+    val moveDown = stringResource(R.string.pages_move_down)
+    fun move(to: Int) = onApply { it.movePage(page.id, to) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = comfortTarget + 8.dp).testTag("pages-row-${page.id}")
+            .onSizeChanged { extentPx = it.height.toFloat() }
             .clickable(enabled = !locked, role = Role.Button, onClick = onMenu)
+            // Hold and drag to move the page; hold without moving opens its menu, as a tap does.
+            .then(
+                if (locked) Modifier else Modifier.reorderable(
+                    index, count, Orientation.Vertical, extentPx, reorder,
+                    onMove = { from, to -> onApply { c -> c.pages.getOrNull(from)?.let { c.movePage(it.id, to) } ?: c } },
+                    onLongPressNoMove = onMenu,
+                ),
+            )
+            .semantics {
+                if (!locked) customActions = buildList {
+                    if (index > 0) add(CustomAccessibilityAction(moveUp) { move(index - 1); true })
+                    if (index < count - 1) add(CustomAccessibilityAction(moveDown) { move(index + 1); true })
+                }
+            }
             .padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
