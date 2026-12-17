@@ -47,9 +47,12 @@ fun RewindConfig.resetDrawerSection(): RewindConfig = fresh().let { d ->
     copy(drawerStyle = d.drawerStyle, drawerColumns = d.drawerColumns, scrollerSide = d.scrollerSide, showHiddenRow = d.showHiddenRow)
 }
 
-/** Look & feel: theme, icons, reduce motion, plain font; custom themes and icon overrides stay. */
-fun RewindConfig.resetLookSection(): RewindConfig = fresh().let { d ->
-    copy(packId = BuiltInPacks.DEFAULT_ID, iconChoice = d.iconChoice, reducedMotion = d.reducedMotion, plainFont = d.plainFont)
+/** Look & feel: theme and icons; custom themes and icon overrides stay. */
+fun RewindConfig.resetLookSection(): RewindConfig = fresh().let { d -> copy(packId = BuiltInPacks.DEFAULT_ID, iconChoice = d.iconChoice) }
+
+/** Comfort: hold time, wobble, larger touch areas, reduce motion and plain font. */
+fun RewindConfig.resetComfortSection(): RewindConfig = fresh().let { d ->
+    copy(comfort = ComfortSettings(), reducedMotion = d.reducedMotion, plainFont = d.plainFont)
 }
 
 /** Gestures: swipe up and swipe down. */

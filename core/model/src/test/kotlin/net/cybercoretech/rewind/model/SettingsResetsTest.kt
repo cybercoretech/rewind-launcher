@@ -85,8 +85,6 @@ class SettingsResetsTest {
         val out = c.resetLookSection()
         assertEquals(BuiltInPacks.DEFAULT_ID, out.packId)
         assertEquals(defaults.iconChoice, out.iconChoice)
-        assertFalse(out.reducedMotion)
-        assertFalse(out.plainFont)
         assertEquals(custom, out.customPacks)
         assertEquals(c.iconOverrides, out.iconOverrides)
     }
@@ -102,5 +100,24 @@ class SettingsResetsTest {
         assertEquals(FolderLook(), c.resetFoldersSection().folders)
         assertEquals(BadgeSettings(), c.resetBadgesSection().badges)
         assertEquals(c.pages, c.resetFoldersSection().resetBadgesSection().pages)
+    }
+
+    @Test fun lookResetLeavesMotionAndFont() {
+        val out = base().copy(packId = "vhs", reducedMotion = true, plainFont = true).resetLookSection()
+        assertTrue(out.reducedMotion)
+        assertTrue(out.plainFont)
+    }
+
+    @Test fun comfortResetRestoresComfortMotionAndFont() {
+        val c = base().copy(
+            comfort = ComfortSettings(HoldTime.LONG, Wobble.BIG, largeTouch = true), reducedMotion = true, plainFont = true, packId = "vhs",
+        )
+        val out = c.resetComfortSection()
+        assertEquals(ComfortSettings(), out.comfort)
+        assertFalse(out.reducedMotion)
+        assertFalse(out.plainFont)
+        assertEquals(c.pages, out.pages)
+        assertEquals(c.dock, out.dock)
+        assertEquals("vhs", out.packId)
     }
 }
