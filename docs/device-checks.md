@@ -321,3 +321,17 @@ S25 (RFGL93GWEPV), checked 2026-12-12 by adb script on Fossify Home (already ins
 - [x] Found and fixed: the chooser's title sat under the status bar; the flip digits were small on tall cards (Fossify's 4 x 2 is 252 x 216 dp).
 - [ ] **Reconfigure**: Fossify has none (only Resize and Remove); left for a launcher that offers it, to avoid changing the owner's One UI Home layout. The same chooser flow is covered by tests.
 - [ ] Battery after unplugging, within 15 minutes: not waited for (covered by tests of the refresh).
+
+## Settings hub
+
+S25 (RFGL93GWEPV), by adb script, Rewind's config backed up first and restored afterwards:
+
+- [ ] Page menu → Settings opens the list; every section summary matches what is set.
+- [ ] Each section opens, scrolls, and Back returns to the list; Back on the list closes Settings.
+- [ ] Search "grid" lists Desktop grid with its value; opening it lands on the row with a flash.
+- [ ] Search a Folders and a Badges setting: each opens its screen at the row.
+- [ ] Home screen preview follows grid, dock, icon size and labels as they change.
+- [ ] Reset Home screen asks first; Cancel changes nothing; Reset restores the defaults and keeps pages.
+- [ ] Page menu → Theme opens the picker over Look & feel; closing it leaves Look & feel open.
+- [ ] Look & feel → Wallpaper opens the system chooser.
+- [ ] Hidden apps from App drawer returns to App drawer.

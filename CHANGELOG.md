@@ -5,6 +5,14 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### ⚙️ Settings
+- **A new Settings:** sections for Home screen, App drawer, Folders, Look & feel, Gestures, Notification badges, Backup & restore, Default home app and About, each with a Rewind glyph and a one-line summary of what it is set to.
+- **Search every setting:** find any setting by name (capitals and accents don't matter), see its current value, and jump straight to it with a short flash (no flash with Reduce motion).
+- **Reset a section to defaults:** asks first and lists what will change. Your pages, apps and modules stay put, and Home screen keeps a bigger grid if going back to 5×6 would move anything.
+- **Live home preview** in Home screen settings: follows the grid, dock size, icon and label size and labels as you change them.
+- **Home app banner:** while Rewind isn't your home app, Settings says so and sets it in one tap.
+- **Advanced options is folded in:** layout lock, icon and label size and infinite scroll are in Home screen, hidden apps in App drawer, swipes in Gestures. The page menu loses its Advanced options entry; its **Theme** now opens over Look & feel. **Wallpaper** is in Look & feel too, and Notification previews moved to Notification badges.
+
 ### 🧩 Modules
 - **Rearrange apps on the Modules page:** hold an app and drag it to a new place in its module, including into a sub-folder's section. The other apps make room as you drag, the list scrolls when you hold near its top or bottom, and a light tick marks the lift. Hold and let go without moving still opens the app menu; letting go off the apps leaves everything as it was. TalkBack gets **Move earlier** and **Move later**. A locked layout doesn't drag.
 
