@@ -21,7 +21,7 @@
     "glyph": ["#22e6ff", "#9b6bff", "#ff2bd6"],
     "scanlines": true
   },
-  "surface": { "effect": "horizon-grid", "panel": "glow" },
+  "surface": { "effect": "none", "panel": "glow" },
   "motion": { "page": "fade", "scroller": "wave", "cursor": false },
   "indicator": "dots"
 }

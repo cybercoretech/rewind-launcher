@@ -244,7 +244,7 @@ Pick a theme in Settings or from the page sheet's **Theme** row. Themes are plai
 |---|---|---|---|
 | **Plain** | Dark, system fonts, soft shadows | Dots | Rounded tile |
 | **Phosphor** | Green CRT terminal: scanlines, glow, VT323 and IBM Plex Mono, blinking block cursor | LED bars | Dark tile, green outline, scanline-cut glyph |
-| **Neon Grid** | Synthwave: Orbitron and Exo 2, violet glow, horizon grid behind the dock | Dots | Dark rounded tile, violet rim, gradient glyph |
+| **Neon Grid** | Synthwave: Orbitron and Exo 2, violet glow, nothing drawn over your wallpaper | Dots | Dark rounded tile, violet rim, gradient glyph |
 | **Beveled** | 90s desktop: teal backdrop, grey 3D panels, navy title bars, Silkscreen | `001/002` counter | Raised grey bevel |
 | **Memphis** | 80s shapes: squiggles, triangles, dots and half rings in yellow, pink and cyan; cream panels, Exo 2 | Dots | Round cream tile, dark rim |
 | **Mall Rat** | 90s food-court confetti on deep purple; teal glowing panels, Silkscreen | Dots | Teal rounded tile |

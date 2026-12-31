@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import kotlin.math.abs
+import net.cybercoretech.rewind.theme.SurfaceEffect
 import net.cybercoretech.rewind.theme.ThemePack
 import net.cybercoretech.rewind.theme.scrimAlpha
 import org.junit.Assert.assertEquals
@@ -64,9 +65,19 @@ class SurfacesTest {
         assertEquals(px[50, 1], px[50, 4])
     }
 
+    /** Neon Grid's colours with the editor's Horizon grid backdrop, which the built-in theme no longer uses. */
+    private fun horizonPack() =
+        bundledPack("neon-grid").let { it.copy(surface = it.surface.copy(effect = SurfaceEffect.HORIZON_GRID)) }
+
+    @Test
+    fun neonGridDrawsNothingOverTheWallpaperButItsScrim() {
+        val px = backdropPixels(bundledPack("neon-grid"), 100, 100)
+        for (y in 0 until 100) for (x in 0 until 100) assertTrue("($x,$y) differs from (0,0)", close(px[x, y], px[0, 0]))
+    }
+
     @Test
     fun horizonGridOnlyInBottom35Percent() {
-        val pack = bundledPack("neon-grid")
+        val pack = horizonPack()
         val px = backdropPixels(pack, 100, 100)
         val scrim = androidx.compose.ui.graphics.Color(
             android.graphics.Color.parseColor(pack.palette.background),
@@ -81,7 +92,7 @@ class SurfacesTest {
 
     @Test
     fun horizonGridDrawsAllEightRows() {
-        val px = backdropPixels(bundledPack("neon-grid"), 100, 400)
+        val px = backdropPixels(horizonPack(), 100, 400)
         val scrim = Color(android.graphics.Color.parseColor(bundledPack("neon-grid").palette.background))
             .copy(alpha = bundledPack("neon-grid").scrimAlpha()).compositeOver(Color.White)
         // Columns picked so no diagonal crosses all four at the same y: only full-width rows qualify.

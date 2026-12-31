@@ -5,6 +5,9 @@ previews: expect rough edges, and back up your setup (Settings → Backup) befor
 
 ## Unreleased
 
+### 🎨 Neon Grid
+- **The grid lines behind the dock are gone,** so your wallpaper shows all the way down. The theme editor still offers **Horizon grid** as a backdrop, and themes you saved with it keep it.
+
 ### 📄 Pages manager
 - **Settings → Home screen → Pages** lists every page in order with its type and a Home marker, and gives each page its own **Dock** switch.
 - **Move pages** by holding and dragging them (the list scrolls near its edges); TalkBack gets **Move up** and **Move down**.
