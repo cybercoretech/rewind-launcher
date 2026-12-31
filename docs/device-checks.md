@@ -44,7 +44,6 @@ Each item: `[S25] [Ultra]`.
 - [ ] [ ] Each of the 20 Rewind glyphs reads clearly at the real home-grid icon size under all four packs.
 - [ ] [ ] 120 Hz paging under each pack: swipe between pages under Plain, Phosphor, Neon Grid and Beveled and confirm no dropped frames (Phosphor scanlines and Neon Grid lines are drawn every frame).
 - [ ] [ ] Third-party icon pack: install one free ADW/Nova icon pack, pick it under Settings, Icons, and confirm themed icons, the fallback for apps it lacks, and the switch back to Rewind.
-- [ ] [ ] Neon Grid legibility: with a bright wallpaper, confirm the horizon-grid lines behind the dock do not hurt the dock icons or the page indicator.
 - [ ] [ ] TalkBack: on a favourite row, Options on hold and the Move up / Move down actions; on a dock icon, Options and the Move left / Move right actions; on the page sheet, Move page left / right.
 - [ ] [ ] Pack body fonts on the home pages: row labels, previews and the date use IBM Plex Mono under Phosphor and Exo 2 under Neon Grid; Plain font mode gives the system font.
 - [ ] Ultra only: S Pen tap and long-press-drag behave like a finger when reordering favourites and the dock.
